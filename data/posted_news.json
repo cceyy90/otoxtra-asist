@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Renault birinci, Togg ikinci; Tesla ilk 10'da yok",
-      "url": "https://otopodyum.com.tr/yasamsektor-haberleri/renault-birinci-togg-ikinci-tesla-ilk-10da-yok-5423h",
-      "topic_fingerprint": "birinci-ikinci-renault-tesla-togg-yok",
-      "source": "otopodyum",
-      "score": 84,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T09:03:28.569411+03:00",
-      "fb_post_id": "678053852057751_122184906314916499",
-      "image_source": "meta_og",
-      "image_count": 4,
-      "hook": "RENAULT BİRİNCİ, TOGG İKİNCİ OLURKEN TESLA İLK 10'DA YOK."
-    },
-    {
       "title": "Chery, %10'dan %97'ye 7 dakikadan kısa sürede şarj olan araç bataryasını tanıttı. Ancak firmanın yeni çözümünün arkasında CATL teknolojisi yatıyor. Dünyanın en büyük batarya üreticisi CATL, aynı zamanda Chery'nin en büyük 7. ortağı (%3,7 hisse). Rhino Battery ismiyle lanse edilen ultra hızlı şarj desteğine sahip araç bataryaları da CATL Shenxing II teknolojisini temel alıyor. 2029'a kadar 20.000 ultra hızlı şarj istasyonu kuracağını açıklayan Chery, böylece BYD ve Geely'den sonra ultra hızlı şarj yatırımı açıklayan üçüncü büyük Çinli otomobil üreticisi oldu.",
       "url": "https://x.com/DoluBatarya/status/2113521569720844710",
       "topic_fingerprint": "000-2029-aciklayan-aciklayan-aliyor-arac-arac-arkasinda-ayni-batarya-bataryalari-bataryasini-battery-boylece-byd-catl-catl-catl-chery-chery-chery-cinli-cozumunun-dakikadan-destegine-dunyanin-edilen-firmanin-geely-hisse-hizli-hizli-hizli-ismiyle-istasyonu-kisa-kuracagini-lanse-ortagi-otomobil-rhino-sahip-sarj-sarj-sarj-sarj-shenxing-surede-tanitti-teknolojisi-teknolojisini-temel-ucuncu-ultra-ultra-ultra-ureticisi-ureticisi-yatirimi-yatiyor-zamanda",
@@ -2878,7 +2865,7 @@
     "2026-11-21": 10,
     "2026-11-22": 2
   },
-  "last_check_time": "2026-11-22T08:03:28.517485+03:00",
+  "last_check_time": "2026-11-22T09:03:36.605674+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2911,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 3
+      "2026-11-22": 4
     },
     "weekly": {
       "2026-W32": {
@@ -3110,13 +3097,13 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 63,
+        "actions": 64,
         "shares": 20,
         "error_total": 0,
         "errors": {},
-        "skip_total": 3,
+        "skip_total": 4,
         "skips": {
-          "no_article_found": 3
+          "no_article_found": 4
         },
         "report_sent": false,
         "report_sent_at": null

@@ -1,8 +1,8 @@
 {
-  "run_id": "2026-11-22-08:00",
+  "run_id": "2026-11-22-09:00",
   "status": "error",
-  "started_at": "2026-11-22T08:00:59.596482+03:00",
-  "updated_at": "2026-11-22T08:03:28.086562+03:00",
+  "started_at": "2026-11-22T09:00:59.471119+03:00",
+  "updated_at": "2026-11-22T09:03:36.152958+03:00",
   "stages": {
     "fetch": {
       "status": "error",
@@ -74,11 +74,11 @@
             "instance": ""
           },
           "Emre Ozpeynirci": {
-            "status": "error",
-            "count": 0,
-            "detail": "unknown_error: 429 Client Error: Too Many Requests for url: https://nitter.kareem.one/eozpeynirci/rss",
+            "status": "ok",
+            "count": 10,
+            "detail": "",
             "attempts": 1,
-            "instance": ""
+            "instance": "nitter.netbub.com"
           },
           "Dolu Batarya": {
             "status": "ok",
@@ -90,7 +90,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by NameResol",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nt.vern.cc', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by SSLError",
             "attempts": 1,
             "instance": ""
           },
@@ -102,11 +102,11 @@
             "instance": ""
           },
           "TaylanOzgurDil": {
-            "status": "ok",
-            "count": 10,
-            "detail": "",
+            "status": "error",
+            "count": 0,
+            "detail": "unknown_error: Nitter failover: TaylanOzgurDil icin tum instance'lar basarisiz",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": ""
           },
           "HakanDOgu": {
             "status": "ok",
@@ -145,7 +145,7 @@
           },
           "_metrics": {
             "found": 147,
-            "after_keyword": 91,
+            "after_keyword": 93,
             "after_time": 3,
             "after_posted": 0,
             "after_duplicate": 0,
@@ -154,7 +154,7 @@
         },
         "metrics": {
           "found": 147,
-          "after_keyword": 91,
+          "after_keyword": 93,
           "after_time": 3,
           "after_posted": 0,
           "after_duplicate": 0,
@@ -162,7 +162,7 @@
         }
       },
       "error": "No article found",
-      "updated_at": "2026-11-22T08:03:28.086562+03:00"
+      "updated_at": "2026-11-22T09:03:36.152958+03:00"
     },
     "score": {
       "status": "waiting",
