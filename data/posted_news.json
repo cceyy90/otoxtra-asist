@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "BMW, çalışanlarına 650.000 euro'luk gönüllü istifa teklif etti: Yoğun ilgi sistemi çökertti",
-      "url": "https://www.donanimhaber.com/bmw-calisanlarina-650-000-euro-luk-gonullu-istifa-teklif-etti--212018",
-      "topic_fingerprint": "000-650-bmw-calisanlarina-cokertti-etti-euro-gonullu-ilgi-istifa-luk-sistemi-teklif-yogun",
-      "source": "Donanimhaber",
-      "score": 87,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T19:03:14.302678+03:00",
-      "fb_post_id": "678053852057751_122184963890916499",
-      "image_source": "article_img",
-      "image_count": 4,
-      "hook": "650.000 EURO TEKLİF EDİLDİ, SİSTEM ÇÖKTÜ."
-    },
-    {
       "title": "Subaru'nun elektrikli station wagon'u 510 bg güç sunacak!",
       "url": "https://tr.motor1.com/news/813080/subaru-ev-station-510hp-teaser/",
       "topic_fingerprint": "510-elektrikli-guc-station-subaru-sunacak-wagon",
@@ -2833,6 +2820,19 @@
       "image_source": "no_image",
       "image_count": 0,
       "hook": "670 beygir gücündeki hibritsiz V6 motoruyla Ferrari 296 Challenge Stradale ve EVO modelleri Barselona'da tanıtıldı."
+    },
+    {
+      "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+      "url": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
+      "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
+      "source": "Donanimhaber",
+      "score": 70,
+      "trend_count": 1,
+      "posted_at": "2026-11-22T19:12:43.173296+03:00",
+      "fb_post_id": "678053852057751_122189227076916499",
+      "image_source": "article_img",
+      "image_count": 1,
+      "hook": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF."
     }
   ],
   "daily_counts": {
@@ -2863,9 +2863,9 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 6
+    "2026-11-22": 7
   },
-  "last_check_time": "2026-11-22T17:04:01.984941+03:00",
+  "last_check_time": "2026-11-22T19:13:07.180490+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2898,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 8
+      "2026-11-22": 9
     },
     "weekly": {
       "2026-W32": {
@@ -3097,8 +3097,8 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 68,
-        "shares": 24,
+        "actions": 69,
+        "shares": 25,
         "error_total": 0,
         "errors": {},
         "skip_total": 4,

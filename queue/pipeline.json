@@ -1,31 +1,54 @@
 {
-  "run_id": "2026-11-22-17:00",
+  "run_id": "2026-11-22-19:01",
   "status": "completed",
-  "started_at": "2026-11-22T17:00:57.928930+03:00",
-  "updated_at": "2026-11-22T17:04:01.982284+03:00",
+  "started_at": "2026-11-22T19:01:02.701951+03:00",
+  "updated_at": "2026-11-22T19:13:07.176336+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
           {
-            "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
-            "link": "https://otomobilkolik.com/ferrari-296-challenge-stradale-evo-ozellikleri/",
+            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
+            "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-22T13:08:19+00:00",
-            "summary": "Ferrari 296 Challenge Stradale ve Challenge EVO tanıtıldı: hibritsiz V6 motor, 670 bg güç ve 1.330 kg kuru ağırlık. Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
-            "image_url": "",
-            "rss_image_url": "",
-            "image_candidates": [],
-            "image_source": "none",
-            "source_name": "otomobilkolik",
+            "published": "2026-11-22T16:00:00+00:00",
+            "summary": "Motorola Moto Tag 3, Amazon İngiltere ve İtalya'daki ürün listelerinde ortaya çıktı. İşte yeni takip cihazının beklenen teknik özellikleri ve renk seçenekleri:",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg",
+            "image_candidates": [
+              "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "296-challenge-ferrari-hibritsiz-stradale"
+            "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
+          },
+          {
+            "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+            "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T15:30:00+00:00",
+            "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+            "image_candidates": [
+              "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk"
           },
           {
             "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
@@ -47,51 +70,9 @@
             "trend_count": 1,
             "trend_bonus": 0,
             "topic_fingerprint": "aliyor-charge-show-togg-trugo-yerini"
-          },
-          {
-            "title": "Dacia, 2027 yılı için neler planlıyor?",
-            "link": "https://tr.motor1.com/news/816353/dacia-2027-planlar/",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T11:00:00+00:00",
-            "summary": "Striker ve yeni Spring bayilere gelecek ve Hipster bir adım daha yaklaşacak.",
-            "image_url": "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg",
-            "rss_image_url": "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg",
-            "image_candidates": [
-              "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Motor1 TR",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "2027-dacia-neler-planliyor-yili"
-          },
-          {
-            "title": "R to @murattosunMSE: Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım.",
-            "link": "https://x.com/murattosunMSE/status/2124451547098612213",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124451547098612213#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-22T10:34:53+00:00",
-            "summary": "Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım. Video",
-            "image_url": "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large",
-            "image_candidates": [
-              "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large"
-            ],
-            "image_source": "rss",
-            "source_name": "MuratTosun",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "alir-elektrikli-hyundai-inster-kac-miyim-modele-murattosunmse-puan-satin-surus-suv-tanitim-verdim"
           }
         ],
-        "count": 4,
+        "count": 3,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -152,7 +133,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/teknotagstr/rss",
+            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://nitter.freedit.eu/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -161,19 +142,19 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.kareem.one"
+            "instance": "nitter.jaydenha.uk"
           },
           "Dolu Batarya": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.kareem.one"
+            "instance": "nitter.jaydenha.uk"
           },
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by NameResol",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
             "instance": ""
           },
@@ -228,266 +209,268 @@
           },
           "_metrics": {
             "found": 157,
-            "after_keyword": 96,
-            "after_time": 6,
-            "after_posted": 4,
-            "after_duplicate": 4,
-            "after_shared_variant_cooldown": 4
+            "after_keyword": 97,
+            "after_time": 5,
+            "after_posted": 3,
+            "after_duplicate": 3,
+            "after_shared_variant_cooldown": 3
           }
         },
         "metrics": {
           "found": 157,
-          "after_keyword": 96,
-          "after_time": 6,
-          "after_posted": 4,
-          "after_duplicate": 4,
-          "after_shared_variant_cooldown": 4
+          "after_keyword": 97,
+          "after_time": 5,
+          "after_posted": 3,
+          "after_duplicate": 3,
+          "after_shared_variant_cooldown": 3
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T17:02:39.572540+03:00"
+      "updated_at": "2026-11-22T19:03:10.271187+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
-          "link": "https://otomobilkolik.com/ferrari-296-challenge-stradale-evo-ozellikleri/",
+          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T13:08:19+00:00",
-          "summary": "Ferrari 296 Challenge Stradale ve Challenge EVO tanıtıldı: hibritsiz V6 motor, 670 bg güç ve 1.330 kg kuru ağırlık. Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
-          "image_url": "",
-          "rss_image_url": "",
-          "image_candidates": [],
-          "image_source": "none",
-          "source_name": "otomobilkolik",
+          "published": "2026-11-22T15:30:00+00:00",
+          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "image_candidates": [
+            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+          ],
+          "image_source": "rss",
+          "source_name": "Donanimhaber",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "296-challenge-ferrari-hibritsiz-stradale",
-          "base_ai_score": 74,
+          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
+          "base_ai_score": 65,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 18,
+            "benzersizlik": 15,
+            "gundem_gucu": 11,
+            "paylasilabilirlik": 6
           },
-          "score": 79,
+          "score": 70,
           "score_reason": "ai_scored",
-          "score_explanation": "Ferrari'nin hibritsiz ve yüksek performanslı yeni modeli otomobil tutkunları arasında büyük heyecan yaratacak bir viral içeriğe sahip.",
+          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "score": 79,
-        "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
+        "score": 70,
+        "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
         "trend_count": 1,
         "trend_bonus": 1,
         "freshness_bonus": 10,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 20,
-          "benzersizlik": 16,
-          "gundem_gucu": 15,
-          "paylasilabilirlik": 8
+          "etkilesim_potansiyeli": 18,
+          "benzersizlik": 15,
+          "gundem_gucu": 11,
+          "paylasilabilirlik": 6
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Ferrari'nin hibritsiz ve yüksek performanslı yeni modeli otomobil tutkunları arasında büyük heyecan yaratacak bir viral içeriğe sahip.",
+        "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
         "skipped": false,
         "threshold": 40,
         "top_articles": [
           {
-            "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
-            "score": 79,
+            "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+            "score": 70,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 20,
-              "benzersizlik": 16,
-              "gundem_gucu": 15,
-              "paylasilabilirlik": 8
+              "etkilesim_potansiyeli": 18,
+              "benzersizlik": 15,
+              "gundem_gucu": 11,
+              "paylasilabilirlik": 6
             }
           },
           {
             "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
-            "score": 49,
+            "score": 57,
             "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 10,
-              "benzersizlik": 6,
-              "gundem_gucu": 9,
-              "paylasilabilirlik": 4
+              "guncellik": 19,
+              "etkilesim_potansiyeli": 14,
+              "benzersizlik": 8,
+              "gundem_gucu": 11,
+              "paylasilabilirlik": 5
             }
           },
           {
-            "title": "Dacia, 2027 yılı için neler planlıyor?",
-            "score": 43,
+            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
+            "score": 41,
             "score_breakdown": {
-              "guncellik": 14,
-              "etkilesim_potansiyeli": 10,
-              "benzersizlik": 8,
-              "gundem_gucu": 7,
-              "paylasilabilirlik": 4
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 8,
+              "benzersizlik": 5,
+              "gundem_gucu": 5,
+              "paylasilabilirlik": 3
             }
           }
         ],
-        "scored_count": 4,
+        "scored_count": 3,
         "cooldown_candidates": [
           {
             "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
             "link": "https://tr.motor1.com/news/816357/ev-charge-show-2026-trugo/",
-            "score": 49,
+            "score": 57,
             "score_reason": "ai_scored",
             "source_name": "Motor1 TR",
             "topic_fingerprint": "aliyor-charge-show-togg-trugo-yerini"
           },
           {
-            "title": "Dacia, 2027 yılı için neler planlıyor?",
-            "link": "https://tr.motor1.com/news/816353/dacia-2027-planlar/",
-            "score": 43,
+            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
+            "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
+            "score": 41,
             "score_reason": "ai_scored",
-            "source_name": "Motor1 TR",
-            "topic_fingerprint": "2027-dacia-neler-planliyor-yili"
-          },
-          {
-            "title": "R to @murattosunMSE: Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım.",
-            "link": "https://x.com/murattosunMSE/status/2124451547098612213",
-            "score": 30,
-            "score_reason": "ai_scored",
-            "source_name": "MuratTosun",
-            "topic_fingerprint": "alir-elektrikli-hyundai-inster-kac-miyim-modele-murattosunmse-puan-satin-surus-suv-tanitim-verdim"
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
           }
         ]
       },
       "error": null,
-      "updated_at": "2026-11-22T17:02:42.328941+03:00"
+      "updated_at": "2026-11-22T19:03:12.556143+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
-          "link": "https://otomobilkolik.com/ferrari-296-challenge-stradale-evo-ozellikleri/",
+          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T13:08:19+00:00",
-          "summary": "Ferrari 296 Challenge Stradale ve Challenge EVO tanıtıldı: hibritsiz V6 motor, 670 bg güç ve 1.330 kg kuru ağırlık. Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
-          "image_url": "",
-          "rss_image_url": "",
-          "image_candidates": [],
-          "image_source": "none",
-          "source_name": "otomobilkolik",
+          "published": "2026-11-22T15:30:00+00:00",
+          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "image_candidates": [
+            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+          ],
+          "image_source": "rss",
+          "source_name": "Donanimhaber",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "296-challenge-ferrari-hibritsiz-stradale",
-          "base_ai_score": 74,
+          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
+          "base_ai_score": 65,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 18,
+            "benzersizlik": 15,
+            "gundem_gucu": 11,
+            "paylasilabilirlik": 6
           },
-          "score": 79,
+          "score": 70,
           "score_reason": "ai_scored",
-          "score_explanation": "Ferrari'nin hibritsiz ve yüksek performanslı yeni modeli otomobil tutkunları arasında büyük heyecan yaratacak bir viral içeriğe sahip.",
+          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "Ferrari, 2026 Finali Mondiali etkinliğinde Circuit de Barcelona-Catalunya’da iki yeni 296 türevini birlikte tanıttı: trafiğe çıkabilen296 Challenge Stradaleve yalnızca pistlere özel296 Challenge EVO. Her iki model de elektrik motoru ve çekiş bataryası olmadan çalışan 3,0 litrelik çift turbo V6 motor kullanıyor; 670 bg gücündeki Stradale 1.330 kg kuru ağırlığa, 617 kg yere basma kuvvetine ve 2,8 saniyelik 0-100 km/s hızlanmaya sahip. İki otomobil birlikte geliştirilse de kullanım amaçları farklı: Stradale trafik tesciline uygun bir süper otomobil olarak sunulurken, EVO 2027 sezonundan itibaren Ferrari Challenge Trofeo Pirelli’de yarışacak saf bir yarış aracı. 296 Challenge Stradale, güncel ürün gamının yarış otomobiline en yakın yol modeli olarak konumlandırılıyor. Standart 296 GTB, V6 motorunu elektrik motoruyla destekleyen plug-in hibrit bir güç sistemine sahip. Challenge Stradale’de ise elektrik motoru, yüksek voltajlı batarya ve hibrit donanımlar tamamen çıkarıldı. Bu karar toplam sistem gücünü düşürse de otomobili hafifletiyor, mekanik karmaşıklığı azaltıyor ve gaz pedalı ile arka tekerlekler arasında daha doğrudan bir bağlantı kuruyor. Ferrari, otomobili yalnızca en yüksek güç rakamına göre değil; tepki hızı, fren hissi, tur sürekliliği ve sürücünün fiziksel katılımı etrafında geliştirdi. Hibrit sistemin kaldırılması nedeniyle klima için mekanik kompresör ile marş motoru ve alternatör görevlerini birleştiren kayış tahrikli yeni bir BSG ünitesi geliştirildi; marka bu çözümün yol otomobillerinde ilk kez kullanıldığını belirtiyor. 296 Challenge Stradale, silindir sıraları arasında 120 derece açı bulunan 2.992 cc çift turbo V6 motordan güç alıyor; turbo ünitelerinin motorun ortasına yerleştirildiği “hot-V” mimarisi korunuyor. Motor yönetimi, düşük devir torkunu ve turbo tepkisini güçlendirmek için tamamen yeniden kalibre edildi. Ferrari’ye göre aynı hızlanma talebinde dinamik tork, 296 GTB’ye kıyasla yüzde 32’den fazla artırıldı. Formula 1 deneyiminden aktarılan vuruntu kontrolü, motorun her yanma çevriminde mümkün olan performansı üretirken iç parçaların dayanıklılığını korumayı hedefliyor; turbo ve ısı kalkanlarının önemli bölümü yarış otomobili 296 Challenge’dan türetildi. 8 ileri çift kavramalı şanzıman, yüksek yük ve devirlerde yarış otomobilinden aktarılan vites değiştirme mantığını kullanıyor; bu durumda geçiş süreleri yaklaşık 170 milisaniyeye düşüyor. Düşük ve orta devirlerde ise SF90 XX Stradale’den türetilen daha akıcı bir spor vites stratejisi devreye giriyor ve geçişler yaklaşık 250 milisaniye sürüyor. Çift çıkışlı yeni egzoz sistemi geri basıncı azaltırken, kabine motor sesini aktaran “hot tube” sistemi 8.500 d/d’ye yaklaşırken daha yüksek frekanslı V6 karakterini öne çıkarıyor. Challenge Stradale’nin Fiorano tur zamanı, 296 Speciale’den yaklaşık yarım saniye daha iyi. Ferrari’nin geliştirme yaklaşımında tek bir hızlı turdan çok performansın art arda tekrarlanabilmesi öne çıkıyor. Açıklanan 1.330 kg’lık kuru ağırlık, 296 GTB’den 140 kg daha düşük; karbon fiber arka kanat ve motor kaputu elemanları, dövme jantlar, yarış tipi kabin ve karbon fiber boru yapılı koltuklar bu tasarrufu sağlıyor. 296 Challenge Stradale, 250 km/s hızda 617 kg aerodinamik yere basma kuvveti üretiyor; bu rakam 296 GTB’den yüzde 72 daha yüksek. Sabit karbon fiber arka kanat, geniş ön splitter, ön tampondaki yönlendirici kanatçıklar, aero damper sistemi, vortex jeneratörleri ve yeniden tasarlanan arka difüzör bu performansı sağlıyor. Arka kanat tek başına yaklaşık 270 kg yere basma kuvvetine katkıda bulunuyor. Ferrari, otomobilin dinamik geliştirmesinde yarış araçlarına benzer bir yöntem kullandı. Yay sertliği önceki uygulamalara kıyasla yaklaşık 2 kat artırılırken yarı aktif amortisörler modele özel ayarlandı. 296 GTB ile karşılaştırıldığında azami yanal performans yüzde 7, stabilite yüzde 34 arttı; gövde yuvarlanma eğimi ise yüzde 68 azaldı. Önde 245/35 R20, arkada 305/35 R20 ölçülerinde Pirelli P Zero R ve yarı slick P Zero Trofeo RS lastikler kullanılıyor. Challenge Stradale’nin iç mekânı 296 GTB’nin temel yerleşimini koruyor ancak gereksiz görülen parçalar azaltılmış. Tek parça karbon fiber kapı panellerinde kol dayama veya saklama gözü bulunmuyor. Opsiyonel daha radikal kabin paketinde koltuk altındaki kaplamalar, halının alt bölümü ve orta konsol çevresindeki bazı trimler çıkarılarak şasinin bir bölümü doğrudan görülebiliyor. Buna rağmen adaptif hız sabitleyici, otomatik acil fren, kör nokta uyarısı ve Matrix LED far gibi günlük kullanım sistemleri de sunuluyor. 296 Challenge EVO, yol otomobili değil; Ferrari Challenge Trofeo Pirelli için geliştirilen yarış aracı. Temel motor mimarisi Stradale ile aynı olsa da daha yüksek güç ve 7 ileri yarış şanzımanı kullanıyor. EVO’nun motoru 7.500 d/d’de 700 bg, 6.000 d/d’de 740 Nm üretiyor; litre başına 234 bg’lik özgül güç değeriyle 296 Challenge ailesinin yüksek performans yaklaşımını sürdürüyor. EVO’nun aerodinamik paketi iki temel ayara sahip: teknik pistlerde azami yere..."
+          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. 129,9 metre uzunluğundaki ve 13.250 DWT yük taşıma kapasitesine sahip gemi, Norveç kıyılarında mermer taşımacılığında kullanılacak. Geminin en dikkat çekici özelliklerinden biri ise uzun mesafeli deniz taşımacılığını tamamen elektrik enerjisiyle gerçekleştirecek olması. Berge Rederi, güzergahın her iki ucuna kurulacakşarj istasyonlarısayesinde geminin ihtiyaç duyduğuenerjiyi limanlarda depolayacağınıbelirtiyor. BRF Froan, batarya sisteminin yanı sıra rüzgar enerjisinden yararlananiki rotor yelkeniylede öne çıkıyor. Her biri 24 metre yüksekliğinde ve 4 metre genişliğinde olan silindirik yapılar, dönerken rüzgarın oluşturduğu aerodinamik kuvvetten yararlanarak gemiye ek itiş sağlayacak. Böylece ana tahrik sisteminin ihtiyaç duyduğu elektrik miktarı azaltılacak. Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor.Yılda binlerce ton emisyonu önleyecekBRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor.Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek.BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor. BRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor. Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek. BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor. Ekranlı ve mikrofonlu akıllı yüzük https://www.amazon.com.tr/dp/B0GX1HKXYF https://www.amazon.com.tr/promotion/psp/A3M8Y2UMR9174Y https://www.amazon.com.tr/dp/B0CBMJDR6T https://www.amazon.com.tr/dp/B0GFP3BR7M https://www.macrocenter.com.tr/18-kasim-31-aralik-tulliana-kavanoz-bal-cesitlerinde-ayni-urunden-1-alana-1-hediye-l-bbcd1eb"
         },
-        "post_text": "670 beygir gücündeki hibritsiz V6 motoruyla Ferrari 296 Challenge Stradale ve EVO modelleri Barselona'da tanıtıldı.\n\nElektrik sistemlerinden arındırılan 3,0 litrelik çift turbo V6, 1.330 kilogram kuru ağırlık sunuyor.\n\nStradale modeli, yol tesciline uygun yapısıyla pist genetiğini doğrudan sokağa taşıyor.",
-        "post_text_length": 306,
-        "story_card_title": "Pist genetiği sokağa iniyor!",
-        "story_card_subtitle": "Ferrari, elektrik destekli sistemleri tamamen bir kenara bırakarak hazırladığı yeni 296 modellerini Barselona'da görücüye çıkardı. Sadece 1.330 kilogramlık kuru ağırlığa sahip olan araç, gücünü 3,0 litrelik çift turbo beslemeli V6 motordan alıyor. Hibritsiz yapısıyla dikkat çeken bu özel makine, tam 670 beygir güç üretiyor.",
+        "post_text": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
+        "post_text_length": 452,
+        "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
+        "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-22T17:03:16.262305+03:00"
+      "updated_at": "2026-11-22T19:07:02.796333+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı",
-          "link": "https://otomobilkolik.com/ferrari-296-challenge-stradale-evo-ozellikleri/",
+          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T13:08:19+00:00",
-          "summary": "Ferrari 296 Challenge Stradale ve Challenge EVO tanıtıldı: hibritsiz V6 motor, 670 bg güç ve 1.330 kg kuru ağırlık. Ferrari 296 Challenge Stradale Hibritsiz V6 İle Tanıtıldı yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
-          "image_url": "",
-          "rss_image_url": "",
-          "image_candidates": [],
-          "image_source": "no_image",
-          "source_name": "otomobilkolik",
+          "published": "2026-11-22T15:30:00+00:00",
+          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "image_candidates": [
+            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+          ],
+          "image_source": "article_img",
+          "source_name": "Donanimhaber",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "296-challenge-ferrari-hibritsiz-stradale",
-          "base_ai_score": 74,
+          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
+          "base_ai_score": 65,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 18,
+            "benzersizlik": 15,
+            "gundem_gucu": 11,
+            "paylasilabilirlik": 6
           },
-          "score": 79,
+          "score": 70,
           "score_reason": "ai_scored",
-          "score_explanation": "Ferrari'nin hibritsiz ve yüksek performanslı yeni modeli otomobil tutkunları arasında büyük heyecan yaratacak bir viral içeriğe sahip.",
+          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "Ferrari, 2026 Finali Mondiali etkinliğinde Circuit de Barcelona-Catalunya’da iki yeni 296 türevini birlikte tanıttı: trafiğe çıkabilen296 Challenge Stradaleve yalnızca pistlere özel296 Challenge EVO. Her iki model de elektrik motoru ve çekiş bataryası olmadan çalışan 3,0 litrelik çift turbo V6 motor kullanıyor; 670 bg gücündeki Stradale 1.330 kg kuru ağırlığa, 617 kg yere basma kuvvetine ve 2,8 saniyelik 0-100 km/s hızlanmaya sahip. İki otomobil birlikte geliştirilse de kullanım amaçları farklı: Stradale trafik tesciline uygun bir süper otomobil olarak sunulurken, EVO 2027 sezonundan itibaren Ferrari Challenge Trofeo Pirelli’de yarışacak saf bir yarış aracı. 296 Challenge Stradale, güncel ürün gamının yarış otomobiline en yakın yol modeli olarak konumlandırılıyor. Standart 296 GTB, V6 motorunu elektrik motoruyla destekleyen plug-in hibrit bir güç sistemine sahip. Challenge Stradale’de ise elektrik motoru, yüksek voltajlı batarya ve hibrit donanımlar tamamen çıkarıldı. Bu karar toplam sistem gücünü düşürse de otomobili hafifletiyor, mekanik karmaşıklığı azaltıyor ve gaz pedalı ile arka tekerlekler arasında daha doğrudan bir bağlantı kuruyor. Ferrari, otomobili yalnızca en yüksek güç rakamına göre değil; tepki hızı, fren hissi, tur sürekliliği ve sürücünün fiziksel katılımı etrafında geliştirdi. Hibrit sistemin kaldırılması nedeniyle klima için mekanik kompresör ile marş motoru ve alternatör görevlerini birleştiren kayış tahrikli yeni bir BSG ünitesi geliştirildi; marka bu çözümün yol otomobillerinde ilk kez kullanıldığını belirtiyor. 296 Challenge Stradale, silindir sıraları arasında 120 derece açı bulunan 2.992 cc çift turbo V6 motordan güç alıyor; turbo ünitelerinin motorun ortasına yerleştirildiği “hot-V” mimarisi korunuyor. Motor yönetimi, düşük devir torkunu ve turbo tepkisini güçlendirmek için tamamen yeniden kalibre edildi. Ferrari’ye göre aynı hızlanma talebinde dinamik tork, 296 GTB’ye kıyasla yüzde 32’den fazla artırıldı. Formula 1 deneyiminden aktarılan vuruntu kontrolü, motorun her yanma çevriminde mümkün olan performansı üretirken iç parçaların dayanıklılığını korumayı hedefliyor; turbo ve ısı kalkanlarının önemli bölümü yarış otomobili 296 Challenge’dan türetildi. 8 ileri çift kavramalı şanzıman, yüksek yük ve devirlerde yarış otomobilinden aktarılan vites değiştirme mantığını kullanıyor; bu durumda geçiş süreleri yaklaşık 170 milisaniyeye düşüyor. Düşük ve orta devirlerde ise SF90 XX Stradale’den türetilen daha akıcı bir spor vites stratejisi devreye giriyor ve geçişler yaklaşık 250 milisaniye sürüyor. Çift çıkışlı yeni egzoz sistemi geri basıncı azaltırken, kabine motor sesini aktaran “hot tube” sistemi 8.500 d/d’ye yaklaşırken daha yüksek frekanslı V6 karakterini öne çıkarıyor. Challenge Stradale’nin Fiorano tur zamanı, 296 Speciale’den yaklaşık yarım saniye daha iyi. Ferrari’nin geliştirme yaklaşımında tek bir hızlı turdan çok performansın art arda tekrarlanabilmesi öne çıkıyor. Açıklanan 1.330 kg’lık kuru ağırlık, 296 GTB’den 140 kg daha düşük; karbon fiber arka kanat ve motor kaputu elemanları, dövme jantlar, yarış tipi kabin ve karbon fiber boru yapılı koltuklar bu tasarrufu sağlıyor. 296 Challenge Stradale, 250 km/s hızda 617 kg aerodinamik yere basma kuvveti üretiyor; bu rakam 296 GTB’den yüzde 72 daha yüksek. Sabit karbon fiber arka kanat, geniş ön splitter, ön tampondaki yönlendirici kanatçıklar, aero damper sistemi, vortex jeneratörleri ve yeniden tasarlanan arka difüzör bu performansı sağlıyor. Arka kanat tek başına yaklaşık 270 kg yere basma kuvvetine katkıda bulunuyor. Ferrari, otomobilin dinamik geliştirmesinde yarış araçlarına benzer bir yöntem kullandı. Yay sertliği önceki uygulamalara kıyasla yaklaşık 2 kat artırılırken yarı aktif amortisörler modele özel ayarlandı. 296 GTB ile karşılaştırıldığında azami yanal performans yüzde 7, stabilite yüzde 34 arttı; gövde yuvarlanma eğimi ise yüzde 68 azaldı. Önde 245/35 R20, arkada 305/35 R20 ölçülerinde Pirelli P Zero R ve yarı slick P Zero Trofeo RS lastikler kullanılıyor. Challenge Stradale’nin iç mekânı 296 GTB’nin temel yerleşimini koruyor ancak gereksiz görülen parçalar azaltılmış. Tek parça karbon fiber kapı panellerinde kol dayama veya saklama gözü bulunmuyor. Opsiyonel daha radikal kabin paketinde koltuk altındaki kaplamalar, halının alt bölümü ve orta konsol çevresindeki bazı trimler çıkarılarak şasinin bir bölümü doğrudan görülebiliyor. Buna rağmen adaptif hız sabitleyici, otomatik acil fren, kör nokta uyarısı ve Matrix LED far gibi günlük kullanım sistemleri de sunuluyor. 296 Challenge EVO, yol otomobili değil; Ferrari Challenge Trofeo Pirelli için geliştirilen yarış aracı. Temel motor mimarisi Stradale ile aynı olsa da daha yüksek güç ve 7 ileri yarış şanzımanı kullanıyor. EVO’nun motoru 7.500 d/d’de 700 bg, 6.000 d/d’de 740 Nm üretiyor; litre başına 234 bg’lik özgül güç değeriyle 296 Challenge ailesinin yüksek performans yaklaşımını sürdürüyor. EVO’nun aerodinamik paketi iki temel ayara sahip: teknik pistlerde azami yere...",
-          "post_text_for_card": "670 beygir gücündeki hibritsiz V6 motoruyla Ferrari 296 Challenge Stradale ve EVO modelleri Barselona'da tanıtıldı.\n\nElektrik sistemlerinden arındırılan 3,0 litrelik çift turbo V6, 1.330 kilogram kuru ağırlık sunuyor.\n\nStradale modeli, yol tesciline uygun yapısıyla pist genetiğini doğrudan sokağa taşıyor.",
-          "story_card_title": "Pist genetiği sokağa iniyor!",
-          "story_card_subtitle": "Ferrari, elektrik destekli sistemleri tamamen bir kenara bırakarak hazırladığı yeni 296 modellerini Barselona'da görücüye çıkardı. Sadece 1.330 kilogramlık kuru ağırlığa sahip olan araç, gücünü 3,0 litrelik çift turbo beslemeli V6 motordan alıyor. Hibritsiz yapısıyla dikkat çeken bu özel makine, tam 670 beygir güç üretiyor.",
+          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. 129,9 metre uzunluğundaki ve 13.250 DWT yük taşıma kapasitesine sahip gemi, Norveç kıyılarında mermer taşımacılığında kullanılacak. Geminin en dikkat çekici özelliklerinden biri ise uzun mesafeli deniz taşımacılığını tamamen elektrik enerjisiyle gerçekleştirecek olması. Berge Rederi, güzergahın her iki ucuna kurulacakşarj istasyonlarısayesinde geminin ihtiyaç duyduğuenerjiyi limanlarda depolayacağınıbelirtiyor. BRF Froan, batarya sisteminin yanı sıra rüzgar enerjisinden yararlananiki rotor yelkeniylede öne çıkıyor. Her biri 24 metre yüksekliğinde ve 4 metre genişliğinde olan silindirik yapılar, dönerken rüzgarın oluşturduğu aerodinamik kuvvetten yararlanarak gemiye ek itiş sağlayacak. Böylece ana tahrik sisteminin ihtiyaç duyduğu elektrik miktarı azaltılacak. Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor.Yılda binlerce ton emisyonu önleyecekBRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor.Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek.BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor. BRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor. Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek. BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor. Ekranlı ve mikrofonlu akıllı yüzük https://www.amazon.com.tr/dp/B0GX1HKXYF https://www.amazon.com.tr/promotion/psp/A3M8Y2UMR9174Y https://www.amazon.com.tr/dp/B0CBMJDR6T https://www.amazon.com.tr/dp/B0GFP3BR7M https://www.macrocenter.com.tr/18-kasim-31-aralik-tulliana-kavanoz-bal-cesitlerinde-ayni-urunden-1-alana-1-hediye-l-bbcd1eb",
+          "post_text_for_card": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
+          "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
+          "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
           "image_sources": [
-            "no_image"
+            "article_img"
           ],
-          "prepared_image_count": 0,
-          "original_image_urls": []
+          "prepared_image_count": 1,
+          "original_image_urls": [
+            "https://www.donanimhaber.com/images/images/haber/213234/src/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor213234_1.jpg"
+          ]
         },
-        "post_text": "670 beygir gücündeki hibritsiz V6 motoruyla Ferrari 296 Challenge Stradale ve EVO modelleri Barselona'da tanıtıldı.\n\nElektrik sistemlerinden arındırılan 3,0 litrelik çift turbo V6, 1.330 kilogram kuru ağırlık sunuyor.\n\nStradale modeli, yol tesciline uygun yapısıyla pist genetiğini doğrudan sokağa taşıyor.",
-        "story_card_title": "Pist genetiği sokağa iniyor!",
-        "story_card_subtitle": "Ferrari, elektrik destekli sistemleri tamamen bir kenara bırakarak hazırladığı yeni 296 modellerini Barselona'da görücüye çıkardı. Sadece 1.330 kilogramlık kuru ağırlığa sahip olan araç, gücünü 3,0 litrelik çift turbo beslemeli V6 motordan alıyor. Hibritsiz yapısıyla dikkat çeken bu özel makine, tam 670 beygir güç üretiyor.",
-        "image_path": "",
-        "image_paths": [],
-        "image_source": "no_image",
-        "image_count": 0
+        "post_text": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
+        "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
+        "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
+        "image_path": "/tmp/otoxtra_img_6b6hbcz2.jpg",
+        "image_paths": [
+          "/tmp/otoxtra_img_6b6hbcz2.jpg"
+        ],
+        "image_source": "article_img",
+        "image_count": 1
       },
       "error": null,
-      "updated_at": "2026-11-22T17:03:56.451355+03:00"
+      "updated_at": "2026-11-22T19:12:38.451943+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189214986916499",
+        "post_id": "678053852057751_122189227076916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
-            "success": false,
-            "id": "",
-            "error": "story_card_missing"
+            "success": true,
+            "id": "17984211564128213",
+            "error": ""
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
-            "success": false,
-            "id": "",
-            "error": "story_card_missing"
+            "success": true,
+            "id": "1644043086826266",
+            "error": ""
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T17:04:01.982284+03:00"
+      "updated_at": "2026-11-22T19:13:07.176336+03:00"
     }
   }
 }
