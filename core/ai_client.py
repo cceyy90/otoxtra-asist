@@ -22,30 +22,32 @@ import requests
 from core.logger import log
 
 # ========== GEMINI STACK ==========
+# Kasim 2026: 2.0 kapatildi, 2.5 yeni projelere kisitli -> son care olarak en sonda.
 GEMINI_MODELS_SCORING = [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
     "gemini-2.5-flash-lite",
-    "gemini-2.0-flash-lite",
 ]
 
 GEMINI_MODELS_WRITING = [
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-2.5-flash",
 ]
 
 GEMINI_MODELS_DEFAULT = [
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
 ]
 
 GROQ_MODELS = [
     "llama-3.3-70b-versatile",
-    "llama-3.1-70b-versatile",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
     "llama-3.1-8b-instant",
 ]
 
@@ -165,6 +167,26 @@ def _is_thinking_model(model_name: str) -> bool:
     return "2.5" in model_name
 
 
+def _gemini_thinking_config(types, model_name: str):
+    """Modele uygun dusuk-dusunme ayari. Donus: (ThinkingConfig|None, ekstra_token).
+
+    - 2.5: thinking_budget=0 (kapali)
+    - 3.5-lite / 3.1-lite / 3.6: thinking_level=MINIMAL
+    - 3.7 / 3.8: MINIMAL desteklenmez -> LOW (dusunme tokenlari icin ek pay)
+    """
+    name = model_name or ""
+    try:
+        if "2.5" in name:
+            return types.ThinkingConfig(thinking_budget=0), 0
+        if "3.8" in name or "3.7" in name:
+            return types.ThinkingConfig(thinking_level="LOW"), 1500
+        if "3.6" in name or "3.5" in name or "3.1" in name:
+            return types.ThinkingConfig(thinking_level="MINIMAL"), 300
+    except Exception as exc:
+        log(f"ThinkingConfig olusturulamadi ({name}): {exc}", "WARNING")
+    return None, 0
+
+
 def _get_gemini_client():
     """v6.3: Singleton Client. Sadece 1 kere yaratılır."""
     global _gemini_client_instance
@@ -203,27 +225,18 @@ def _try_gemini_single_model(prompt: str, model_name: str, cfg: Dict[str, Any], 
         return None
 
     try:
-        if _is_thinking_model(model_name):
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=temperature,
-                    max_output_tokens=max_tokens,
-                    thinking_config=types.ThinkingConfig(
-                        thinking_budget=0,
-                    ),
-                ),
-            )
-        else:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=temperature,
-                    max_output_tokens=max_tokens,
-                ),
-            )
+        thinking_cfg, extra_tokens = _gemini_thinking_config(types, model_name)
+        cfg_kwargs = {
+            "temperature": temperature,
+            "max_output_tokens": max_tokens + extra_tokens,
+        }
+        if thinking_cfg is not None:
+            cfg_kwargs["thinking_config"] = thinking_cfg
+        response = client.models.generate_content(
+            model=model_name,
+            contents=prompt,
+            config=types.GenerateContentConfig(**cfg_kwargs),
+        )
 
         text = (getattr(response, "text", "") or "").strip()
         return text or None
@@ -353,7 +366,7 @@ def _try_openrouter(prompt: str, cfg: Dict[str, Any], max_tokens_override: Optio
     if not api_key:
         return None
 
-    model_name = str(cfg.get("openrouter_model", "openai/gpt-4o-mini")).strip()
+    model_name = str(cfg.get("openrouter_model", "openai/gpt-5.4-mini")).strip()
     temperature = _safe_float(cfg.get("temperature", 0.65), 0.65)
     if max_tokens_override is not None:
         max_tokens = max_tokens_override
@@ -392,31 +405,39 @@ def _try_huggingface(prompt: str, cfg: Dict[str, Any], max_tokens_override: Opti
     if not api_key:
         return None
 
-    model_name = str(cfg.get("hf_model", "mistralai/Mistral-7B-Instruct-v0.2")).strip()
+    # Eski api-inference.huggingface.co kapandi (HTTP 410). Yeni: router (OpenAI uyumlu).
+    model_name = str(cfg.get("hf_model", "openai/gpt-oss-120b")).strip()
+    temperature = _safe_float(cfg.get("temperature", 0.65), 0.65)
     if max_tokens_override is not None:
         max_tokens = max_tokens_override
     else:
         max_tokens = _safe_int(cfg.get("max_output_tokens", 1400), 1400)
 
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    payload = {"inputs": prompt, "parameters": {"max_new_tokens": max_tokens, "return_full_text": False}}
+    payload = {
+        "model": model_name,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
 
-    data = _post_json(f"https://api-inference.huggingface.co/models/{model_name}", headers=headers, payload=payload, timeout=60)
-    if not data:
+    data = _post_json("https://router.huggingface.co/v1/chat/completions", headers=headers, payload=payload, timeout=60)
+    if not data or not isinstance(data, dict):
         return None
 
-    if isinstance(data, list) and data:
-        text = (data[0].get("generated_text", "") or "").strip()
-        return text or None
-    return None
+    choices = data.get("choices", [])
+    if not choices:
+        return None
+    text = ((choices[0].get("message", {}) or {}).get("content", "") or "").strip()
+    return text or None
 
 
 # ========== VISION (GÖRSEL DOĞRULAMA) ==========
 GEMINI_MODELS_VISION = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
     "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash-lite",
 ]
 
 _VISION_MAX_BYTES = 8 * 1024 * 1024
@@ -486,25 +507,18 @@ def ask_ai_with_image(prompt: str, image_path: str, max_tokens: Optional[int] = 
 
     for model_name in GEMINI_MODELS_VISION:
         try:
-            if _is_thinking_model(model_name):
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        temperature=0.2,
-                        max_output_tokens=tokens,
-                        thinking_config=types.ThinkingConfig(thinking_budget=0),
-                    ),
-                )
-            else:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(
-                        temperature=0.2,
-                        max_output_tokens=tokens,
-                    ),
-                )
+            thinking_cfg, extra_tokens = _gemini_thinking_config(types, model_name)
+            cfg_kwargs = {
+                "temperature": 0.2,
+                "max_output_tokens": tokens + extra_tokens,
+            }
+            if thinking_cfg is not None:
+                cfg_kwargs["thinking_config"] = thinking_cfg
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(**cfg_kwargs),
+            )
             text = (getattr(response, "text", "") or "").strip()
             if text:
                 log(f"✅ Vision success: {model_name}", "INFO")
@@ -513,8 +527,52 @@ def ask_ai_with_image(prompt: str, image_path: str, max_tokens: Optional[int] = 
             log(f"Vision {model_name} hatası: {exc}", "WARNING")
             continue
 
-    log("Vision: tüm Gemini modelleri başarısız", "WARNING")
-    return ""
+    log("Vision: tüm Gemini modelleri başarısız, OpenRouter vision yedeği deneniyor", "WARNING")
+    return _try_openrouter_vision(prompt, image_bytes, tokens, cfg)
+
+
+def _try_openrouter_vision(prompt: str, image_bytes: bytes, max_tokens: int, cfg: Dict[str, Any]) -> str:
+    """Gemini vision çalışmazsa (kota/model hatası) OpenRouter üzerinden görsel doğrulama.
+
+    Hata durumunda boş string döner (çağıran fail-closed/soft-accept kararını verir).
+    """
+    if not _is_enabled(cfg, "enable_openrouter", True):
+        return ""
+    api_key = _get_env_str("OPENROUTER_API_KEY")
+    if not api_key:
+        return ""
+
+    import base64
+
+    model_name = str(cfg.get("openrouter_vision_model", cfg.get("openrouter_model", "openai/gpt-5.4-mini"))).strip()
+    data_url = "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode("ascii")
+    payload = {
+        "model": model_name,
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": data_url}},
+            ],
+        }],
+        "temperature": 0.2,
+        "max_tokens": max(max_tokens, 600),
+    }
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    try:
+        data = _post_json("https://openrouter.ai/api/v1/chat/completions", headers=headers, payload=payload, timeout=60)
+        if not data or not isinstance(data, dict):
+            return ""
+        choices = data.get("choices", [])
+        if not choices:
+            return ""
+        text = ((choices[0].get("message", {}) or {}).get("content", "") or "").strip()
+        if text:
+            log(f"✅ Vision success (OpenRouter): {model_name}", "INFO")
+        return text
+    except Exception as exc:
+        log(f"OpenRouter vision hatası: {exc}", "WARNING")
+        return ""
 
 
 # ========== MAIN AI CLIENT ==========

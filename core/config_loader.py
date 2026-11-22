@@ -163,6 +163,8 @@ def _sanitize_settings(data: Any) -> dict:
             "max_article_scrapes_per_feed": _as_int(images.get("max_article_scrapes_per_feed"), 6, 0, 50),
             "max_images_per_news": _as_int(images.get("max_images_per_news"), 1, 1, 10),
             "perceptual_hash_threshold": _as_int(images.get("perceptual_hash_threshold"), 6, 0, 64),
+            "fallback_require_vision": _as_bool(images.get("fallback_require_vision"), True),
+            "brand_card_fallback": _as_bool(images.get("brand_card_fallback"), True),
         },
         "news": {
             "max_article_age_hours": _as_int(news.get("max_article_age_hours"), 16, 1, 168),

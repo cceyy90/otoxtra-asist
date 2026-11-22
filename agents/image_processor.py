@@ -204,3 +204,101 @@ def add_logo(image_path: str) -> str:
     except Exception as exc:
         log(f"Logo ekleme hatasi: {exc}", "WARNING")
         return image_path
+
+
+# ── v9.3: BAŞLIK KARTI (SON ÇARE GÖRSEL) ─────────────────────────────────────
+# Haber için hiçbir uygun fotoğraf bulunamazsa görselsiz paylaşmak yerine,
+# haber başlığını taşıyan markalı bir kart üretilir. Bu kart HER ZAMAN haberle
+# alakalıdır (içeriği başlığın kendisidir), alakasız fotoğraf riski yoktur.
+def create_headline_card(title: str, width: int = 1200, height: int = 630) -> str:
+    """Başlık + logo içeren markalı feed kartı üretir; geçici dosya yolunu döndürür.
+
+    Hata olursa boş string döner (çağıran text-only'ye düşer).
+    """
+    from PIL import ImageFont
+
+    title = " ".join((title or "").split()).strip()
+    if not title:
+        return ""
+
+    root = get_project_root()
+    font_path = os.path.join(root, "assets", "Roboto-Bold.ttf")
+    small_font_path = os.path.join(root, "assets", "Roboto-Medium.ttf")
+
+    try:
+        img = Image.new("RGB", (width, height), (18, 25, 36))
+        draw = ImageDraw.Draw(img)
+
+        # Üstten alta hafif gradyan
+        for y in range(height):
+            shade = int(18 + (y / height) * 14)
+            draw.line([(0, y), (width, y)], fill=(shade, shade + 7, shade + 18))
+
+        # Sol aksan şeridi
+        draw.rectangle([0, 0, 14, height], fill=(230, 57, 70))
+
+        margin_x = 80
+        max_w = width - margin_x * 2
+
+        # Başlığa göre font boyutunu uydur (en fazla 5 satır)
+        font_size = 76
+        lines: list = []
+        font = None
+        while font_size >= 40:
+            font = ImageFont.truetype(font_path, font_size)
+            words = title.split(" ")
+            lines, current = [], ""
+            for word in words:
+                trial = f"{current} {word}".strip()
+                if draw.textlength(trial, font=font) <= max_w:
+                    current = trial
+                else:
+                    if current:
+                        lines.append(current)
+                    current = word
+            if current:
+                lines.append(current)
+            if len(lines) <= 5:
+                break
+            font_size -= 6
+
+        if len(lines) > 5:
+            lines = lines[:5]
+            lines[-1] = lines[-1].rstrip(" .,;:") + "..."
+
+        line_h = int(font_size * 1.22)
+        block_h = line_h * len(lines)
+        y = max(150, (height - block_h) // 2 + 20)
+        for ln in lines:
+            draw.text((margin_x + 2, y + 2), ln, font=font, fill=(0, 0, 0))
+            draw.text((margin_x, y), ln, font=font, fill=(255, 255, 255))
+            y += line_h
+
+        # Üst satır: marka adı
+        try:
+            brand_font = ImageFont.truetype(small_font_path, 34)
+        except Exception:
+            brand_font = ImageFont.truetype(font_path, 34)
+        draw.text((margin_x, 62), "otoXtra", font=brand_font, fill=(230, 57, 70))
+
+        # Sağ üst logo
+        for logo_name in ("logo.png", "logo_solid.png"):
+            logo_path = os.path.join(root, "assets", logo_name)
+            if os.path.exists(logo_path):
+                try:
+                    with Image.open(logo_path) as logo_src:
+                        logo = logo_src.convert("RGBA")
+                        logo.thumbnail((96, 96), Image.LANCZOS)
+                        img.paste(logo, (width - margin_x - logo.width, 44), logo)
+                except Exception as exc:
+                    log(f"Baslik karti logo eklenemedi: {exc}", "WARNING")
+                break
+
+        out = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False, prefix="otoxtra_headline_")
+        out_path = out.name
+        out.close()
+        img.save(out_path, "JPEG", quality=90)
+        return out_path
+    except Exception as exc:
+        log(f"Baslik karti uretilemedi: {exc}", "WARNING")
+        return ""

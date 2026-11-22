@@ -37,7 +37,7 @@ from agents.image_utils import (
     _adaptive_perceptual_threshold, _should_resize_for_platform, _score_image_quality,
     _safe_unlink, _upsert_candidate
 )
-from agents.image_processor import resize_and_crop, add_logo
+from agents.image_processor import resize_and_crop, add_logo, create_headline_card
 from agents.image_scraper import scrape_article_image_urls, _collect_article_candidates
 from agents.image_search import (
     get_duckduckgo_image_candidates,
@@ -216,6 +216,12 @@ def _smart_search_fallback(
 
     vision_checks = 0
     rejected = 0
+    # v9.3 SOFT-ACCEPT: Vision hiç cevap veremezse (kota/servis hatası) etiketli
+    # yapısal kaynak görseli (Wikipedia/Commons/CarAPI, URL'de marka+model tokeni
+    # olan) tamamen reddetmek yerine yedek olarak saklanır. Vision açıkça
+    # "alakasız" (False) derse ASLA kullanılmaz.
+    structured_types = {c.get("url"): c.get("source_type", "") for c in structured_candidates if c.get("url")}
+    soft_candidate = None  # (path, url)
     for idx, cand_url in enumerate(candidate_urls, start=1):
         if len(prepared_paths) >= 1:  # Yedek aramadan tek görsel yeter
             break
@@ -235,8 +241,17 @@ def _smart_search_fallback(
             rejected += 1
             if verdict is False:
                 log("Yedek arama adayi VISION tarafindan REDDEDILDI (alakasiz gorsel)", "WARNING")
-            else:
-                log("Yedek arama adayi vision dogrulanamadigi icin REDDEDILDI (fail-closed)", "WARNING")
+                _safe_unlink(downloaded)
+                continue
+            is_structured = structured_types.get(cand_url, "") in {"wikipedia", "commons", "commons_category", "carapi"}
+            if (
+                verdict is None and is_structured and soft_candidate is None
+                and _url_signal_score(cand_url, search_queries) > 0
+            ):
+                log("Yedek arama adayi vision dogrulanamadi; etiketli kaynak, SOFT yedek olarak saklandi", "WARNING")
+                soft_candidate = (downloaded, cand_url)
+                continue
+            log("Yedek arama adayi vision dogrulanamadigi icin REDDEDILDI (fail-closed)", "WARNING")
             _safe_unlink(downloaded)
             continue
 
@@ -250,6 +265,21 @@ def _smart_search_fallback(
             article["image_source"] = "smart_search"
             log("Yedek arama gorseli VISION onayiyla kabul edildi!")
             return
+
+    if soft_candidate and not prepared_paths:
+        soft_path, soft_url = soft_candidate
+        processed = _finalize_search_image(
+            soft_path, feed_image_width, feed_image_height, resize_limits,
+            should_add_logo, test_mode, article, "smart_search_soft",
+        )
+        if processed:
+            prepared_paths.append(processed)
+            used_sources.append("smart_search")
+            article["image_source"] = "smart_search"
+            log(f"Vision yokken etiketli yapisal kaynak gorseli SOFT kabul edildi: {soft_url[:90]}")
+            return
+    elif soft_candidate:
+        _safe_unlink(soft_candidate[0])
 
     log(f"Akilli arama: hicbir aday kabul edilmedi (denenen={len(candidate_urls)}, red={rejected})", "WARNING")
 
@@ -498,6 +528,35 @@ def prepare_images(article: dict) -> list[str]:
 
     if accepted:
         accepted_sorted = sorted(accepted, key=lambda x: x.get("score", 0.0), reverse=True)
+
+        # v9.3: Haberin kendi görselleri de VISION ile sırayla doğrulanır.
+        # False (alakasız) olanlar elenir; None (doğrulanamadı) kabul edilir.
+        # Hepsi alakasızsa accepted boşalır -> akıllı yedek arama devreye girer.
+        if _read_bool_env("ARTICLE_IMAGE_VISION_CHECK") is not False:
+            checked = []
+            vision_budget = 4
+            for item in accepted_sorted:
+                if len(checked) >= max_images_per_news:
+                    break
+                if vision_budget <= 0:
+                    checked.append(item)
+                    continue
+                vision_budget -= 1
+                verdict = verify_image_relevance(item["path"], article, source="article")
+                if verdict is False:
+                    log(f"Haber gorseli VISION tarafindan REDDEDILDI: {item.get('url', '')[:90]}", "WARNING")
+                    _safe_unlink(item["path"])
+                    continue
+                checked.append(item)
+            rejected_paths = {id(x) for x in accepted_sorted} - {id(x) for x in checked}
+            for item in accepted_sorted:
+                if id(item) in rejected_paths:
+                    path = item.get("path", "")
+                    if path and os.path.exists(path):
+                        _safe_unlink(path)
+            accepted = checked
+            accepted_sorted = checked
+
         selected = accepted_sorted[:max_images_per_news]
         discarded = accepted_sorted[max_images_per_news:]
         for item in selected:
@@ -555,6 +614,22 @@ def prepare_images(article: dict) -> list[str]:
                         log("AI gorsel basarili! Gorsel hazirlandi.")
             else:
                 log(f"AI gorsel indirilemedi: {reason}", "WARNING")
+
+    # v9.3 SON ÇARE: Uygun fotoğraf yoksa görselsiz paylaşmak yerine haber
+    # başlığını taşıyan markalı kart üretilir (her zaman alakalı).
+    brand_card_enabled = _read_bool_env("BRAND_CARD_FALLBACK")
+    if brand_card_enabled is None:
+        brand_card_enabled = bool(images_settings.get("brand_card_fallback", True))
+    if not prepared_paths and brand_card_enabled:
+        log("Uygun fotograf bulunamadi. Baslik karti (marka karti) uretiliyor...", "INFO")
+        card = create_headline_card(
+            article.get("title", ""), feed_image_width, feed_image_height,
+        )
+        if card and os.path.exists(card):
+            prepared_paths.append(card)
+            used_sources.append("headline_card")
+            article["image_source"] = "headline_card"
+            log("Baslik karti hazirlandi (son care gorsel).", "INFO")
 
     if not prepared_paths:
         log("GORSEL YOK: Bu haber icin hicbir gorsel bulunamadi. Text-only paylasim yapilacak.", "WARNING")

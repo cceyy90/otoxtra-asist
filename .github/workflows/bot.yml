@@ -138,7 +138,7 @@ jobs:
           NEWS_MAX_AGE_HOURS: '24'
           SHARED_VARIANT_COOLDOWN_HOURS: '72'
           ENABLE_FETCH_ARTICLE_IMAGE_SCRAPE: 'false'
-          MAX_IMAGES_PER_NEWS: '4'
+          MAX_IMAGES_PER_NEWS: '1'
 
           # Feed/Nitter fetch dayanıklılık ayarları
           FEED_FETCH_DELAY_SECONDS: '0.35'
