@@ -1,12 +1,12 @@
 {
   "instances": {
     "nitter.zebes.info": {
-      "failures": 22,
+      "failures": 23,
       "successes": 0,
-      "state": "degraded",
-      "reason": "readtimeout",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-21T17:01:29+00:00",
+      "state": "blocked",
+      "reason": "http_429",
+      "blocked_until": 1795320188.8916254,
+      "last_change": "2026-11-22T03:03:08+00:00",
       "last_status": 429
     },
     "nitter.kabii.moe": {
@@ -14,8 +14,8 @@
       "successes": 788,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795284118.2383704,
-      "last_change": "2026-11-21T17:01:58+00:00",
+      "blocked_until": 1795320074.3316233,
+      "last_change": "2026-11-22T03:01:14+00:00",
       "last_status": 403
     },
     "nitter.wisq.net": {
@@ -40,8 +40,8 @@
       "successes": 0,
       "state": "blocked",
       "reason": "http_429",
-      "blocked_until": 1795284120.538166,
-      "last_change": "2026-11-21T17:02:00+00:00",
+      "blocked_until": 1795320078.058746,
+      "last_change": "2026-11-22T03:01:18+00:00",
       "last_status": 429
     },
     "nitter.freedit.eu": {
@@ -49,17 +49,17 @@
       "successes": 0,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795284122.5015178,
-      "last_change": "2026-11-21T17:02:02+00:00",
+      "blocked_until": 1795320081.6514874,
+      "last_change": "2026-11-22T03:01:21+00:00",
       "last_status": 403
     },
     "x.n0g.xyz": {
-      "failures": 359,
+      "failures": 360,
       "successes": 111,
       "state": "degraded",
       "reason": "connectionerror",
       "blocked_until": 0.0,
-      "last_change": "2026-11-21T17:03:32+00:00",
+      "last_change": "2026-11-22T03:02:03+00:00",
       "last_status": 200
     },
     "tw.eir-nya.gay": {
@@ -67,35 +67,35 @@
       "successes": 0,
       "state": "blocked",
       "reason": "bot_challenge",
-      "blocked_until": 1795284125.2617395,
-      "last_change": "2026-11-21T17:02:05+00:00",
+      "blocked_until": 1795320085.1630049,
+      "last_change": "2026-11-22T03:01:25+00:00",
       "last_status": 200
     },
     "nitter.kareem.one": {
-      "failures": 6,
+      "failures": 2,
       "successes": 105,
       "state": "blocked",
       "reason": "http_429",
-      "blocked_until": 1795284175.4734085,
-      "last_change": "2026-11-21T17:02:55+00:00",
+      "blocked_until": 1795320097.4964056,
+      "last_change": "2026-11-22T03:01:37+00:00",
       "last_status": 429
     },
     "nitter.meowing.monster": {
-      "failures": 0,
-      "successes": 1374,
-      "state": "ok",
-      "reason": "",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-21T17:04:08+00:00",
-      "last_status": 404
+      "failures": 2,
+      "successes": 1376,
+      "state": "blocked",
+      "reason": "http_429",
+      "blocked_until": 1795320136.1372404,
+      "last_change": "2026-11-22T03:02:16+00:00",
+      "last_status": 429
     },
     "nitter.netbub.com": {
-      "failures": 0,
-      "successes": 759,
-      "state": "ok",
-      "reason": "",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-21T16:03:38+00:00",
+      "failures": 1,
+      "successes": 764,
+      "state": "blocked",
+      "reason": "http_403",
+      "blocked_until": 1795320180.2792397,
+      "last_change": "2026-11-22T03:03:00+00:00",
       "last_status": 403
     },
     "shitter.thepixora.com": {
@@ -103,18 +103,18 @@
       "successes": 171,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795284128.4956808,
-      "last_change": "2026-11-21T17:02:08+00:00",
+      "blocked_until": 1795320121.7823536,
+      "last_change": "2026-11-22T03:02:01+00:00",
       "last_status": 403
     },
     "nitter.jaydenha.uk": {
-      "failures": 15,
+      "failures": 17,
       "successes": 192,
-      "state": "degraded",
-      "reason": "http_404",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-21T17:03:35+00:00",
-      "last_status": 404
+      "state": "blocked",
+      "reason": "http_403",
+      "blocked_until": 1795320186.13174,
+      "last_change": "2026-11-22T03:03:06+00:00",
+      "last_status": 403
     },
     "nitter.gravitywell.xyz": {
       "failures": 0,
@@ -126,14 +126,14 @@
       "last_status": 200
     },
     "nitter.mizuki.st": {
-      "failures": 0,
+      "failures": 1,
       "successes": 0,
-      "state": "ok",
-      "reason": "",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-19T04:06:17+00:00",
+      "state": "blocked",
+      "reason": "bot_challenge",
+      "blocked_until": 1795320179.0075269,
+      "last_change": "2026-11-22T03:02:59+00:00",
       "last_status": 200
     }
   },
-  "updated_at": "2026-11-21T17:04:08+00:00"
+  "updated_at": "2026-11-22T03:03:08+00:00"
 }

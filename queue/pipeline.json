@@ -1,24 +1,45 @@
 {
-  "run_id": "2026-11-21-20:00",
+  "run_id": "2026-11-22-06:00",
   "status": "completed",
-  "started_at": "2026-11-21T20:00:54.187295+03:00",
-  "updated_at": "2026-11-21T20:04:54.561019+03:00",
+  "started_at": "2026-11-22T06:00:57.751236+03:00",
+  "updated_at": "2026-11-22T06:03:39.544513+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
           {
-            "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
-            "link": "https://tr.motor1.com/news/816328/hyundai-nvision74-uretim-iptal/",
+            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
+            "link": "https://www.donanimhaber.com/tesla-fsd-v15-tanitildi-iste-tum-yenilikler--213229",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-21T15:00:00+00:00",
-            "summary": "Tasarım merkezi başkanı Simon Loasby, N Vision 74'ün üretime geçmeyeceğini söyledi.",
-            "image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
-            "rss_image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
+            "published": "2026-11-21T23:01:46+00:00",
+            "summary": "Tesla, FSD V15 güncellemesini yayınladı. Yeni sürüm çukurları ve trafik kameralarını daha iyi algılıyor. Tesla ayrıca güvenlik açısından kritik müdahalelerde 25 kat iyileşme sağlandığını öne sürüyor.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg",
             "image_candidates": [
-              "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg"
+              "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "fsd-otonom-ste-surus-tanitti-tesla-v15-yazilimi-yenilikler"
+          },
+          {
+            "title": "Fiat, 2027 yılı için neler planlıyor?",
+            "link": "https://tr.motor1.com/news/816332/fiat-2027-planlar/",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-21T17:00:00+00:00",
+            "summary": "Fiat Grizzly ve Grizzly Fastback bayilere geliyor, Koala'nın da konsept olarak çıkış yapması muhtemel.",
+            "image_url": "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg",
+            "rss_image_url": "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg",
+            "image_candidates": [
+              "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg"
             ],
             "image_source": "rss",
             "source_name": "Motor1 TR",
@@ -27,14 +48,14 @@
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "hayalleri-hyundai-kalkti-otomobil-rafa-super"
+            "topic_fingerprint": "2027-fiat-neler-planliyor-yili"
           },
           {
             "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
             "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-21T20:00:54.246769+03:00",
+            "published": "2026-11-22T06:00:57.809821+03:00",
             "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
             "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
             "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
@@ -49,9 +70,51 @@
             "trend_count": 1,
             "trend_bonus": 0,
             "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom"
+          },
+          {
+            "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+            "link": "https://x.com/eozpeynirci/status/2124182678333235594",
+            "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
+            "source_instance": "nitter.mizuki.st",
+            "published": "2026-11-21T16:46:30+00:00",
+            "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
+            "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Emre Ozpeynirci",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti"
+          },
+          {
+            "title": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin.",
+            "link": "https://x.com/murattosunMSE/status/2124244795136598243",
+            "nitter_url": "https://nitter.netbub.com/murattosunMSE/status/2124244795136598243#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-21T20:53:20+00:00",
+            "summary": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin. Murat Tosun (@murattosunMSE) ARALIK 2026 0 KM KAMPANYALARI NASIL OLUR? 📷Çok iyi olacak. 📷Bazı markalarda iyi olacak. 📷Uzun zamandır bu ayı bekliyorum. 📷Hiçbir şey olmaz. 📷Beni hiç ilgilendirmiyor. 📷Kredi olsa belki. — https://nitter.netbub.com/murattosunMSE/status/2124086424706367927#m",
+            "image_url": "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "100-100-adrenalin-bazen-boyle-denk-dorukta-elektrikli-geliyor-heyecan-heyecan-kesin-nefis-orasi-otomobil-sey"
           }
         ],
-        "count": 2,
+        "count": 5,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -112,16 +175,16 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /teknotagstr/rss (Caused by NameResoluti",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
           "Emre Ozpeynirci": {
-            "status": "error",
-            "count": 0,
-            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://shitter.thepixora.com/eozpeynirci/rss",
+            "status": "ok",
+            "count": 10,
+            "detail": "",
             "attempts": 1,
-            "instance": ""
+            "instance": "nitter.mizuki.st"
           },
           "Dolu Batarya": {
             "status": "ok",
@@ -149,297 +212,323 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "HakanDOgu": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "MuratTosun": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "VeyselKarani": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "Sekizsilindir": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "otopodyum": {
             "status": "ok",
-            "count": 10,
+            "count": 7,
             "detail": "",
             "attempts": 1,
             "instance": ""
           },
           "_metrics": {
-            "found": 150,
-            "after_keyword": 92,
-            "after_time": 5,
-            "after_posted": 2,
-            "after_duplicate": 2,
-            "after_shared_variant_cooldown": 2
+            "found": 157,
+            "after_keyword": 99,
+            "after_time": 7,
+            "after_posted": 5,
+            "after_duplicate": 5,
+            "after_shared_variant_cooldown": 5
           }
         },
         "metrics": {
-          "found": 150,
-          "after_keyword": 92,
-          "after_time": 5,
-          "after_posted": 2,
-          "after_duplicate": 2,
-          "after_shared_variant_cooldown": 2
+          "found": 157,
+          "after_keyword": 99,
+          "after_time": 7,
+          "after_posted": 5,
+          "after_duplicate": 5,
+          "after_shared_variant_cooldown": 5
         }
       },
       "error": null,
-      "updated_at": "2026-11-21T20:04:09.560035+03:00"
+      "updated_at": "2026-11-22T06:02:39.080699+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
-          "link": "https://tr.motor1.com/news/816328/hyundai-nvision74-uretim-iptal/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-21T15:00:00+00:00",
-          "summary": "Tasarım merkezi başkanı Simon Loasby, N Vision 74'ün üretime geçmeyeceğini söyledi.",
-          "image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
-          "rss_image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
+          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
+          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-21T16:46:30+00:00",
+          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
+          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
           "image_candidates": [
-            "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg"
+            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Motor1 TR",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "hayalleri-hyundai-kalkti-otomobil-rafa-super",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
+            "etkilesim_potansiyeli": 23,
             "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 7
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 80,
+          "score": 87,
           "score_reason": "ai_scored",
-          "score_explanation": "Otomobil tutkunlarının büyük heyecanla beklediği N Vision 74 konseptinin üretiminin iptal edilmesi sosyal medyada hayal kırıklığı ve yoğun tartışma yaratacak.",
-          "freshness_bonus": 7,
+          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
+          "freshness_bonus": 1,
           "trend_bonus_raw": 1
         },
-        "score": 80,
-        "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
+        "score": 87,
+        "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
         "trend_count": 1,
         "trend_bonus": 1,
-        "freshness_bonus": 7,
+        "freshness_bonus": 1,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 22,
+          "etkilesim_potansiyeli": 23,
           "benzersizlik": 16,
-          "gundem_gucu": 15,
-          "paylasilabilirlik": 7
+          "gundem_gucu": 16,
+          "paylasilabilirlik": 12
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Otomobil tutkunlarının büyük heyecanla beklediği N Vision 74 konseptinin üretiminin iptal edilmesi sosyal medyada hayal kırıklığı ve yoğun tartışma yaratacak.",
+        "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
         "skipped": false,
-        "threshold": 40,
+        "threshold": 30,
         "top_articles": [
           {
-            "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
-            "score": 80,
+            "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+            "score": 87,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 22,
+              "etkilesim_potansiyeli": 23,
               "benzersizlik": 16,
-              "gundem_gucu": 15,
-              "paylasilabilirlik": 7
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 12
+            }
+          },
+          {
+            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
+            "score": 81,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 20,
+              "benzersizlik": 15,
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 10
             }
           },
           {
             "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-            "score": 67,
+            "score": 61,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 14,
+              "etkilesim_potansiyeli": 12,
               "benzersizlik": 10,
-              "gundem_gucu": 16,
-              "paylasilabilirlik": 7
+              "gundem_gucu": 11,
+              "paylasilabilirlik": 8
             }
           }
         ],
-        "scored_count": 2,
+        "scored_count": 5,
         "cooldown_candidates": [
+          {
+            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
+            "link": "https://www.donanimhaber.com/tesla-fsd-v15-tanitildi-iste-tum-yenilikler--213229",
+            "score": 81,
+            "score_reason": "ai_scored",
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "fsd-otonom-ste-surus-tanitti-tesla-v15-yazilimi-yenilikler"
+          },
           {
             "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
             "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-            "score": 67,
+            "score": 61,
             "score_reason": "ai_scored",
             "source_name": "LogDergisi",
             "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom"
+          },
+          {
+            "title": "Fiat, 2027 yılı için neler planlıyor?",
+            "link": "https://tr.motor1.com/news/816332/fiat-2027-planlar/",
+            "score": 44,
+            "score_reason": "ai_scored",
+            "source_name": "Motor1 TR",
+            "topic_fingerprint": "2027-fiat-neler-planliyor-yili"
+          },
+          {
+            "title": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin.",
+            "link": "https://x.com/murattosunMSE/status/2124244795136598243",
+            "score": 22,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "100-100-adrenalin-bazen-boyle-denk-dorukta-elektrikli-geliyor-heyecan-heyecan-kesin-nefis-orasi-otomobil-sey"
           }
         ]
       },
       "error": null,
-      "updated_at": "2026-11-21T20:04:11.823691+03:00"
+      "updated_at": "2026-11-22T06:02:42.794690+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
-          "link": "https://tr.motor1.com/news/816328/hyundai-nvision74-uretim-iptal/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-21T15:00:00+00:00",
-          "summary": "Tasarım merkezi başkanı Simon Loasby, N Vision 74'ün üretime geçmeyeceğini söyledi.",
-          "image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
-          "rss_image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
+          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
+          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-21T16:46:30+00:00",
+          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
+          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
           "image_candidates": [
-            "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg"
+            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Motor1 TR",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "hayalleri-hyundai-kalkti-otomobil-rafa-super",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
+            "etkilesim_potansiyeli": 23,
             "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 7
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 80,
+          "score": 87,
           "score_reason": "ai_scored",
-          "score_explanation": "Otomobil tutkunlarının büyük heyecanla beklediği N Vision 74 konseptinin üretiminin iptal edilmesi sosyal medyada hayal kırıklığı ve yoğun tartışma yaratacak.",
-          "freshness_bonus": 7,
+          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
+          "freshness_bonus": 1,
           "trend_bonus_raw": 1,
-          "full_text": "Banner reklamlar, kişiselleştirilmiş takip ve video reklamlar olmadan bu ve diğer birçok web sitesinde gezinin. Otomotiv üretmek de günün sonunda bir \"iş\", yani markaların para kazanması gerek. Bu da demek oluyor ki, gördüğümüz her pahalı, düşük hacimli spor araba konsepti üretime geçmeyecek. Hyundai'nin radikal N Vision 74 modeli, ekonominin son kurbanı olabilir. The Driveile yapılan bir röportajda, Hyundai Tasarım Merkezi başkanı Simon Loasby, bu konsepti bir üretim arabasına dönüştürme planlarının olmadığını söyledi. Hyundai'nin retro esintili EV'yi üretmeyi düşündüğüne dair söylentiler 2023'ten beri dolanıyordu. Şirket o dönemde bu raporu yalanladı ancak olası bir üretim modeli hakkında spekülasyonlar durmadı. Ardından, Ağustos 2024'te Hyundai, Yatırımcı Günü sunumundaN Vision 74'tenbahsetti ancak yeni bir Hyundai süper otomobil hayali bugün itibarıyla sona erdi. Loasby şöyle dedi: ‘Bu, işin ticari tarafını nasıl değerlendirdiğinizle ilgili bir matematik meselesi. Sadece o arabanın ticari durumu, hacmi ve etkisi açısından çok sıkı olursanız, hiç şansınız yok. Eğer bunu markanın genel profil değerini arttırmaya açarsanız, şansınız artar.’ Hyundai, konseptin tanıtımından sonra projeye oldukça büyük bir çaba harcadı ve birkaç prototip bile üretti. Loasby'e göre, “Gerçekten üzerinde çalışıyorduk. Üretim kil modeli, dış tasarım, iç tasarım gibi unsurlar hazırdı.” Hyundaibu arabayı üretme planı olmasa da, N Vision 74 gelecekteki modelleri etkiliyor. Yeni Elantra benzer bir tasarım dili taşıyor ve bu stil yeni Elantra N modelinde daha da belirgin olabilir. Diğer gelecek modellerde de bu tasarım ipuçlarını görmeyi bekliyoruz. Hyundai N Vision 74, Temmuz 2022'de hidrojenle çalışan tam elektrikli bir araç olarak tanıtıldı. Bir hidrojen yakıt hücresi, bir batarya ve her bir arka tekerleği güçlendiren 2 elektromotora sahipti. Hyundai, 74 modelinin 680 beygir gücü ürettiğini ve tam dolu batarya ve yakıt hücresi ile 600 km'ye kadar menzil sunacağını söyledi. Şirketin 100 adet üretim yapacağına dair söylentiler vardı, ancak bu gerçekleşmedi. Hyundai'ye kızgınsanız, kendinizeuzaktan kumandalı bir N Vision 74 oyuncak arabaalabilirsiniz. Banner reklamlar, kişiselleştirilmiş takip ve video reklamlar olmadan bu ve diğer birçok web sitesinde gezinin."
+          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress."
         },
-        "post_text": "🚗 2023'TEN BERİ KONUŞULAN N VISION 74 ÜRETİME GEÇMİYOR.\n\nHyundai Tasarım Merkezi başkanı Simon Loasby, retro esintili konsepti banttan indirme planlarının olmadığını net biçimde açıkladı.\n\nHer radikal tasarımı yollarda göreceğimiz beklentisi, günün sonunda otomotivin ticari matematiğine takılıyor.\n\nDüşük hacimli her spor araba konsepti bir gün gerçeğe dönüşecek diye bir kural yok.",
-        "post_text_length": 383,
-        "story_card_title": "N Vision 74 hayalleri suya düştü!",
-        "story_card_subtitle": "2023'ten beri otomotiv dünyasını heyecanlandıran retro esintili konseptin üretime geçmeyeceği resmen açıklandı. Hyundai Tasarım Merkezi başkanı Simon Loasby, bu ikonik tasarımı banttan indirme planlarının olmadığını net biçimde belirtti. Her radikal konseptin yollarda göreceğimiz beklentisi, günün sonunda otomotivin katı ticari matematiğine takılıyor.",
+        "post_text": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
+        "post_text_length": 459,
+        "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
+        "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-21T20:04:14.465798+03:00"
+      "updated_at": "2026-11-22T06:02:57.785405+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Hyundai'nin süper otomobil hayalleri rafa kalktı!",
-          "link": "https://tr.motor1.com/news/816328/hyundai-nvision74-uretim-iptal/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-21T15:00:00+00:00",
-          "summary": "Tasarım merkezi başkanı Simon Loasby, N Vision 74'ün üretime geçmeyeceğini söyledi.",
-          "image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
-          "rss_image_url": "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg",
+          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
+          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-21T16:46:30+00:00",
+          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
+          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
           "image_candidates": [
-            "https://cdn.motor1.com/images/mgl/YA3J9j/s3/hyundai-n-vision-74-supercar-concept.jpg"
+            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
           ],
-          "image_source": "meta_og",
-          "source_name": "Motor1 TR",
+          "image_source": "nitter_still",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "hayalleri-hyundai-kalkti-otomobil-rafa-super",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
+            "etkilesim_potansiyeli": 23,
             "benzersizlik": 16,
-            "gundem_gucu": 15,
-            "paylasilabilirlik": 7
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 80,
+          "score": 87,
           "score_reason": "ai_scored",
-          "score_explanation": "Otomobil tutkunlarının büyük heyecanla beklediği N Vision 74 konseptinin üretiminin iptal edilmesi sosyal medyada hayal kırıklığı ve yoğun tartışma yaratacak.",
-          "freshness_bonus": 7,
+          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
+          "freshness_bonus": 1,
           "trend_bonus_raw": 1,
-          "full_text": "Banner reklamlar, kişiselleştirilmiş takip ve video reklamlar olmadan bu ve diğer birçok web sitesinde gezinin. Otomotiv üretmek de günün sonunda bir \"iş\", yani markaların para kazanması gerek. Bu da demek oluyor ki, gördüğümüz her pahalı, düşük hacimli spor araba konsepti üretime geçmeyecek. Hyundai'nin radikal N Vision 74 modeli, ekonominin son kurbanı olabilir. The Driveile yapılan bir röportajda, Hyundai Tasarım Merkezi başkanı Simon Loasby, bu konsepti bir üretim arabasına dönüştürme planlarının olmadığını söyledi. Hyundai'nin retro esintili EV'yi üretmeyi düşündüğüne dair söylentiler 2023'ten beri dolanıyordu. Şirket o dönemde bu raporu yalanladı ancak olası bir üretim modeli hakkında spekülasyonlar durmadı. Ardından, Ağustos 2024'te Hyundai, Yatırımcı Günü sunumundaN Vision 74'tenbahsetti ancak yeni bir Hyundai süper otomobil hayali bugün itibarıyla sona erdi. Loasby şöyle dedi: ‘Bu, işin ticari tarafını nasıl değerlendirdiğinizle ilgili bir matematik meselesi. Sadece o arabanın ticari durumu, hacmi ve etkisi açısından çok sıkı olursanız, hiç şansınız yok. Eğer bunu markanın genel profil değerini arttırmaya açarsanız, şansınız artar.’ Hyundai, konseptin tanıtımından sonra projeye oldukça büyük bir çaba harcadı ve birkaç prototip bile üretti. Loasby'e göre, “Gerçekten üzerinde çalışıyorduk. Üretim kil modeli, dış tasarım, iç tasarım gibi unsurlar hazırdı.” Hyundaibu arabayı üretme planı olmasa da, N Vision 74 gelecekteki modelleri etkiliyor. Yeni Elantra benzer bir tasarım dili taşıyor ve bu stil yeni Elantra N modelinde daha da belirgin olabilir. Diğer gelecek modellerde de bu tasarım ipuçlarını görmeyi bekliyoruz. Hyundai N Vision 74, Temmuz 2022'de hidrojenle çalışan tam elektrikli bir araç olarak tanıtıldı. Bir hidrojen yakıt hücresi, bir batarya ve her bir arka tekerleği güçlendiren 2 elektromotora sahipti. Hyundai, 74 modelinin 680 beygir gücü ürettiğini ve tam dolu batarya ve yakıt hücresi ile 600 km'ye kadar menzil sunacağını söyledi. Şirketin 100 adet üretim yapacağına dair söylentiler vardı, ancak bu gerçekleşmedi. Hyundai'ye kızgınsanız, kendinizeuzaktan kumandalı bir N Vision 74 oyuncak arabaalabilirsiniz. Banner reklamlar, kişiselleştirilmiş takip ve video reklamlar olmadan bu ve diğer birçok web sitesinde gezinin.",
-          "post_text_for_card": "🚗 2023'TEN BERİ KONUŞULAN N VISION 74 ÜRETİME GEÇMİYOR.\n\nHyundai Tasarım Merkezi başkanı Simon Loasby, retro esintili konsepti banttan indirme planlarının olmadığını net biçimde açıkladı.\n\nHer radikal tasarımı yollarda göreceğimiz beklentisi, günün sonunda otomotivin ticari matematiğine takılıyor.\n\nDüşük hacimli her spor araba konsepti bir gün gerçeğe dönüşecek diye bir kural yok.",
-          "story_card_title": "N Vision 74 hayalleri suya düştü!",
-          "story_card_subtitle": "2023'ten beri otomotiv dünyasını heyecanlandıran retro esintili konseptin üretime geçmeyeceği resmen açıklandı. Hyundai Tasarım Merkezi başkanı Simon Loasby, bu ikonik tasarımı banttan indirme planlarının olmadığını net biçimde belirtti. Her radikal konseptin yollarda göreceğimiz beklentisi, günün sonunda otomotivin katı ticari matematiğine takılıyor.",
+          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress.",
+          "post_text_for_card": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
+          "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
+          "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
           "image_sources": [
-            "meta_og",
-            "article_script",
-            "article_img",
-            "article_img"
+            "nitter_still"
           ],
-          "prepared_image_count": 4,
+          "prepared_image_count": 1,
           "original_image_urls": [
-            "https://cdn.motor1.com/images/mgl/YA3J9j/s1/hyundai-n-vision-74-supercar-concept.jpg",
-            "https://cdn.motor1.com/images/mgl/YA3J9j/s1/4x3/hyundai-n-vision-74-supercar-concept.webp",
-            "https://cdn.motor1.com/images/mgl/YAAmNW/s3/hyundai-n-vision-74-concept.jpg",
-            "https://cdn.motor1.com/images/mgl/MkVV4p/s3/hyundai-n-vision-74-concept.jpg"
+            "https://pbs.twimg.com/media/HXqcvWPXoAADB7S.jpg?name=orig"
           ]
         },
-        "post_text": "🚗 2023'TEN BERİ KONUŞULAN N VISION 74 ÜRETİME GEÇMİYOR.\n\nHyundai Tasarım Merkezi başkanı Simon Loasby, retro esintili konsepti banttan indirme planlarının olmadığını net biçimde açıkladı.\n\nHer radikal tasarımı yollarda göreceğimiz beklentisi, günün sonunda otomotivin ticari matematiğine takılıyor.\n\nDüşük hacimli her spor araba konsepti bir gün gerçeğe dönüşecek diye bir kural yok.",
-        "story_card_title": "N Vision 74 hayalleri suya düştü!",
-        "story_card_subtitle": "2023'ten beri otomotiv dünyasını heyecanlandıran retro esintili konseptin üretime geçmeyeceği resmen açıklandı. Hyundai Tasarım Merkezi başkanı Simon Loasby, bu ikonik tasarımı banttan indirme planlarının olmadığını net biçimde belirtti. Her radikal konseptin yollarda göreceğimiz beklentisi, günün sonunda otomotivin katı ticari matematiğine takılıyor.",
-        "image_path": "/tmp/otoxtra_img_oo2ns6pd.jpg",
+        "post_text": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
+        "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
+        "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
+        "image_path": "/tmp/otoxtra_img_gi1m8gup.jpg",
         "image_paths": [
-          "/tmp/otoxtra_img_oo2ns6pd.jpg",
-          "/tmp/otoxtra_img_6f6ntgp8.jpg",
-          "/tmp/otoxtra_img_trvkajsv.jpg",
-          "/tmp/otoxtra_img_8w1s_g9v.jpg"
+          "/tmp/otoxtra_img_gi1m8gup.jpg"
         ],
-        "image_source": "meta_og",
-        "image_count": 4
+        "image_source": "nitter_still",
+        "image_count": 1
       },
       "error": null,
-      "updated_at": "2026-11-21T20:04:17.847006+03:00"
+      "updated_at": "2026-11-22T06:03:10.678814+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189108564916499",
+        "post_id": "678053852057751_122189160806916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "18065027864562742",
+            "id": "18357326320301898",
             "error": ""
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "1468847105195135",
+            "id": "1639754004582344",
             "error": ""
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-21T20:04:54.561019+03:00"
+      "updated_at": "2026-11-22T06:03:39.544513+03:00"
     }
   }
 }
