@@ -1,12 +1,12 @@
 {
   "instances": {
     "nitter.zebes.info": {
-      "failures": 4,
+      "failures": 5,
       "successes": 0,
       "state": "degraded",
       "reason": "readtimeout",
       "blocked_until": 0.0,
-      "last_change": "2026-11-22T06:02:31+00:00",
+      "last_change": "2026-11-22T08:02:16+00:00",
       "last_status": 429
     },
     "nitter.kabii.moe": {
@@ -14,8 +14,8 @@
       "successes": 788,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795330982.9829967,
-      "last_change": "2026-11-22T06:03:02+00:00",
+      "blocked_until": 1795338088.8210797,
+      "last_change": "2026-11-22T08:01:28+00:00",
       "last_status": 403
     },
     "nitter.wisq.net": {
@@ -28,20 +28,20 @@
       "last_status": 429
     },
     "nt.vern.cc": {
-      "failures": 407,
+      "failures": 408,
       "successes": 0,
       "state": "degraded",
       "reason": "sslerror",
       "blocked_until": 0.0,
-      "last_change": "2026-11-22T06:02:53+00:00"
+      "last_change": "2026-11-22T08:03:29+00:00"
     },
     "nitter.anoxinon.de": {
       "failures": 1,
       "successes": 0,
       "state": "blocked",
       "reason": "http_429",
-      "blocked_until": 1795330986.6067915,
-      "last_change": "2026-11-22T06:03:06+00:00",
+      "blocked_until": 1795338113.0525932,
+      "last_change": "2026-11-22T08:01:53+00:00",
       "last_status": 429
     },
     "nitter.freedit.eu": {
@@ -49,17 +49,17 @@
       "successes": 0,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795330989.1967666,
-      "last_change": "2026-11-22T06:03:09+00:00",
+      "blocked_until": 1795338115.1346948,
+      "last_change": "2026-11-22T08:01:55+00:00",
       "last_status": 403
     },
     "x.n0g.xyz": {
-      "failures": 363,
+      "failures": 364,
       "successes": 111,
       "state": "degraded",
       "reason": "connectionerror",
       "blocked_until": 0.0,
-      "last_change": "2026-11-22T05:02:58+00:00",
+      "last_change": "2026-11-22T08:03:31+00:00",
       "last_status": 200
     },
     "tw.eir-nya.gay": {
@@ -67,17 +67,17 @@
       "successes": 0,
       "state": "blocked",
       "reason": "bot_challenge",
-      "blocked_until": 1795330991.6283376,
-      "last_change": "2026-11-22T06:03:11+00:00",
+      "blocked_until": 1795338076.4226155,
+      "last_change": "2026-11-22T08:01:16+00:00",
       "last_status": 200
     },
     "nitter.kareem.one": {
-      "failures": 1,
+      "failures": 2,
       "successes": 105,
       "state": "blocked",
       "reason": "http_429",
-      "blocked_until": 1795330998.9163067,
-      "last_change": "2026-11-22T06:03:18+00:00",
+      "blocked_until": 1795338096.6993876,
+      "last_change": "2026-11-22T08:01:36+00:00",
       "last_status": 429
     },
     "nitter.meowing.monster": {
@@ -90,30 +90,30 @@
       "last_status": 404
     },
     "nitter.netbub.com": {
-      "failures": 0,
-      "successes": 778,
-      "state": "ok",
-      "reason": "",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-22T06:03:34+00:00",
-      "last_status": 404
+      "failures": 1,
+      "successes": 785,
+      "state": "blocked",
+      "reason": "http_403",
+      "blocked_until": 1795338207.744951,
+      "last_change": "2026-11-22T08:03:27+00:00",
+      "last_status": 403
     },
     "shitter.thepixora.com": {
       "failures": 1,
       "successes": 171,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795330979.597356,
-      "last_change": "2026-11-22T06:02:59+00:00",
+      "blocked_until": 1795338086.5515554,
+      "last_change": "2026-11-22T08:01:26+00:00",
       "last_status": 403
     },
     "nitter.jaydenha.uk": {
-      "failures": 4,
+      "failures": 5,
       "successes": 192,
       "state": "degraded",
       "reason": "http_404",
       "blocked_until": 0.0,
-      "last_change": "2026-11-22T06:02:13+00:00",
+      "last_change": "2026-11-22T08:01:59+00:00",
       "last_status": 404
     },
     "nitter.gravitywell.xyz": {
@@ -135,5 +135,5 @@
       "last_status": 200
     }
   },
-  "updated_at": "2026-11-22T06:03:34+00:00"
+  "updated_at": "2026-11-22T08:03:31+00:00"
 }

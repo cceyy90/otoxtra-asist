@@ -1,14 +1,57 @@
 {
-  "run_id": "2026-11-22-09:00",
-  "status": "error",
-  "started_at": "2026-11-22T09:00:59.471119+03:00",
-  "updated_at": "2026-11-22T09:03:36.152958+03:00",
+  "run_id": "2026-11-22-11:00",
+  "status": "completed",
+  "started_at": "2026-11-22T11:00:58.477465+03:00",
+  "updated_at": "2026-11-22T11:04:57.621371+03:00",
   "stages": {
     "fetch": {
-      "status": "error",
+      "status": "done",
       "output": {
-        "articles": [],
-        "count": 0,
+        "articles": [
+          {
+            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
+            "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T08:00:00+00:00",
+            "summary": "Renault, Bursa'da üretilen Boreal'in hibrit 4x4 versiyonunu 23 Kasım'da Türkiye'de satışa sunacak. Yüzde 50’nin üzerinde yerli katkı oranına sahip model, Türkiye’de üretilen tek hybrid 4x4.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg",
+            "image_candidates": [
+              "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
+          },
+          {
+            "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+            "link": "https://x.com/veysellkaranii/status/2124412456994759115",
+            "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-22T07:59:34+00:00",
+            "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+            "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "VeyselKarani",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi"
+          }
+        ],
+        "count": 2,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -69,7 +112,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
+            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://nitter.kabii.moe/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -90,7 +133,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nt.vern.cc', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by SSLError",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.zebes.info', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
             "instance": ""
           },
@@ -102,11 +145,11 @@
             "instance": ""
           },
           "TaylanOzgurDil": {
-            "status": "error",
-            "count": 0,
-            "detail": "unknown_error: Nitter failover: TaylanOzgurDil icin tum instance'lar basarisiz",
+            "status": "ok",
+            "count": 10,
+            "detail": "",
             "attempts": 1,
-            "instance": ""
+            "instance": "nitter.netbub.com"
           },
           "HakanDOgu": {
             "status": "ok",
@@ -144,49 +187,244 @@
             "instance": ""
           },
           "_metrics": {
-            "found": 147,
-            "after_keyword": 93,
-            "after_time": 3,
-            "after_posted": 0,
-            "after_duplicate": 0,
-            "after_shared_variant_cooldown": 0
+            "found": 157,
+            "after_keyword": 100,
+            "after_time": 5,
+            "after_posted": 2,
+            "after_duplicate": 2,
+            "after_shared_variant_cooldown": 2
           }
         },
         "metrics": {
-          "found": 147,
-          "after_keyword": 93,
-          "after_time": 3,
-          "after_posted": 0,
-          "after_duplicate": 0,
-          "after_shared_variant_cooldown": 0
+          "found": 157,
+          "after_keyword": 100,
+          "after_time": 5,
+          "after_posted": 2,
+          "after_duplicate": 2,
+          "after_shared_variant_cooldown": 2
         }
       },
-      "error": "No article found",
-      "updated_at": "2026-11-22T09:03:36.152958+03:00"
+      "error": null,
+      "updated_at": "2026-11-22T11:02:44.179089+03:00"
     },
     "score": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "selected_article": {
+          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
+          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "source_instance": "nitter.netbub.com",
+          "published": "2026-11-22T07:59:34+00:00",
+          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "image_candidates": [
+            "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+          ],
+          "image_source": "rss",
+          "source_name": "VeyselKarani",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
+          "base_ai_score": 72,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 14,
+            "paylasilabilirlik": 8
+          },
+          "score": 76,
+          "score_reason": "ai_scored",
+          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1
+        },
+        "score": 76,
+        "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+        "trend_count": 1,
+        "trend_bonus": 1,
+        "freshness_bonus": 10,
+        "score_breakdown": {
+          "guncellik": 20,
+          "etkilesim_potansiyeli": 20,
+          "benzersizlik": 14,
+          "gundem_gucu": 14,
+          "paylasilabilirlik": 8
+        },
+        "score_reason": "ai_scored",
+        "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
+        "skipped": false,
+        "threshold": 30,
+        "top_articles": [
+          {
+            "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+            "score": 76,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 20,
+              "benzersizlik": 14,
+              "gundem_gucu": 14,
+              "paylasilabilirlik": 8
+            }
+          },
+          {
+            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
+            "score": 68,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 15,
+              "benzersizlik": 12,
+              "gundem_gucu": 13,
+              "paylasilabilirlik": 8
+            }
+          }
+        ],
+        "scored_count": 2,
+        "cooldown_candidates": [
+          {
+            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
+            "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
+            "score": 68,
+            "score_reason": "ai_scored",
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
+          }
+        ]
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-22T11:02:49.507551+03:00"
     },
     "write": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "article": {
+          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
+          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "source_instance": "nitter.netbub.com",
+          "published": "2026-11-22T07:59:34+00:00",
+          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "image_candidates": [
+            "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+          ],
+          "image_source": "rss",
+          "source_name": "VeyselKarani",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
+          "base_ai_score": 72,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 14,
+            "paylasilabilirlik": 8
+          },
+          "score": 76,
+          "score_reason": "ai_scored",
+          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1,
+          "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked"
+        },
+        "post_text": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
+        "post_text_length": 432,
+        "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
+        "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+        "skipped": false
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-22T11:03:27.604953+03:00"
     },
     "image": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "article": {
+          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
+          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "source_instance": "nitter.netbub.com",
+          "published": "2026-11-22T07:59:34+00:00",
+          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "image_url": "",
+          "rss_image_url": "",
+          "image_candidates": [],
+          "image_source": "no_image",
+          "source_name": "VeyselKarani",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
+          "base_ai_score": 72,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 14,
+            "paylasilabilirlik": 8
+          },
+          "score": 76,
+          "score_reason": "ai_scored",
+          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1,
+          "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked",
+          "post_text_for_card": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
+          "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
+          "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+          "image_sources": [
+            "no_image"
+          ],
+          "prepared_image_count": 0,
+          "original_image_urls": []
+        },
+        "post_text": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
+        "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
+        "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+        "image_path": "",
+        "image_paths": [],
+        "image_source": "no_image",
+        "image_count": 0
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-22T11:04:53.577985+03:00"
     },
     "publish": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "success": true,
+        "post_id": "678053852057751_122189183816916499",
+        "story_status": {
+          "instagram": {
+            "enabled": true,
+            "attempted": true,
+            "success": false,
+            "id": "",
+            "error": "story_card_missing"
+          },
+          "facebook": {
+            "enabled": true,
+            "attempted": true,
+            "success": false,
+            "id": "",
+            "error": "story_card_missing"
+          }
+        }
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-22T11:04:57.621371+03:00"
     }
   }
 }

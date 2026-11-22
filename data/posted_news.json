@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Chery, %10'dan %97'ye 7 dakikadan kısa sürede şarj olan araç bataryasını tanıttı. Ancak firmanın yeni çözümünün arkasında CATL teknolojisi yatıyor. Dünyanın en büyük batarya üreticisi CATL, aynı zamanda Chery'nin en büyük 7. ortağı (%3,7 hisse). Rhino Battery ismiyle lanse edilen ultra hızlı şarj desteğine sahip araç bataryaları da CATL Shenxing II teknolojisini temel alıyor. 2029'a kadar 20.000 ultra hızlı şarj istasyonu kuracağını açıklayan Chery, böylece BYD ve Geely'den sonra ultra hızlı şarj yatırımı açıklayan üçüncü büyük Çinli otomobil üreticisi oldu.",
-      "url": "https://x.com/DoluBatarya/status/2113521569720844710",
-      "topic_fingerprint": "000-2029-aciklayan-aciklayan-aliyor-arac-arac-arkasinda-ayni-batarya-bataryalari-bataryasini-battery-boylece-byd-catl-catl-catl-chery-chery-chery-cinli-cozumunun-dakikadan-destegine-dunyanin-edilen-firmanin-geely-hisse-hizli-hizli-hizli-ismiyle-istasyonu-kisa-kuracagini-lanse-ortagi-otomobil-rhino-sahip-sarj-sarj-sarj-sarj-shenxing-surede-tanitti-teknolojisi-teknolojisini-temel-ucuncu-ultra-ultra-ultra-ureticisi-ureticisi-yatirimi-yatiyor-zamanda",
-      "source": "Dolu Batarya",
-      "score": 79,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T11:03:15.401119+03:00",
-      "fb_post_id": "678053852057751_122184917522916499",
-      "image_source": "nitter_still",
-      "image_count": 2,
-      "hook": "Yüzde 97 doluluk için 7 dakika. Ancak bu Chery'nin kendi teknolojisi değil."
-    },
-    {
       "title": "Arka aksı kopan Omoda 5 için Chery’nin başkanından özür: 8.878 araç geri çağrılıyor",
       "url": "https://www.donanimhaber.com/arka-aksi-kopan-omoda-5-icin-chery-nin-baskanindan-ozur--211983",
       "topic_fingerprint": "878-aksi-arac-arka-baskanindan-cagriliyor-chery-geri-kopan-omoda-ozur",
@@ -2833,6 +2820,19 @@
       "image_source": "no_image",
       "image_count": 0,
       "hook": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA."
+    },
+    {
+      "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+      "url": "https://x.com/veysellkaranii/status/2124412456994759115",
+      "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
+      "source": "VeyselKarani",
+      "score": 76,
+      "trend_count": 1,
+      "posted_at": "2026-11-22T11:04:56.641990+03:00",
+      "fb_post_id": "678053852057751_122189183816916499",
+      "image_source": "no_image",
+      "image_count": 0,
+      "hook": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı."
     }
   ],
   "daily_counts": {
@@ -2863,9 +2863,9 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 2
+    "2026-11-22": 3
   },
-  "last_check_time": "2026-11-22T09:03:36.605674+03:00",
+  "last_check_time": "2026-11-22T11:04:57.624593+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2898,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 4
+      "2026-11-22": 5
     },
     "weekly": {
       "2026-W32": {
@@ -3097,8 +3097,8 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 64,
-        "shares": 20,
+        "actions": 65,
+        "shares": 21,
         "error_total": 0,
         "errors": {},
         "skip_total": 4,
