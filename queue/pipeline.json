@@ -1,13 +1,34 @@
 {
-  "run_id": "2026-11-22-11:00",
+  "run_id": "2026-11-22-13:00",
   "status": "completed",
-  "started_at": "2026-11-22T11:00:58.477465+03:00",
-  "updated_at": "2026-11-22T11:04:57.621371+03:00",
+  "started_at": "2026-11-22T13:00:56.443105+03:00",
+  "updated_at": "2026-11-22T13:03:21.924620+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
+          {
+            "title": "BİM marketlerde HP kablosuz yazıcı var",
+            "link": "https://www.donanimhaber.com/22-kasim-bim-aktuel-katalogunda-neler-var--213236",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T09:30:00+00:00",
+            "summary": "22 Kasım BİM Aktüel teknoloji ürünleri arasında HP markasına ait Smart Tank 581 hepsi bir arada kablosuz yazıcı ve TCL QLED Android TV modeli yer alıyor.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213236/1200x67522-kasim-bim-aktuel-katalogunda-neler-var.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213236/1200x67522-kasim-bim-aktuel-katalogunda-neler-var.jpg",
+            "image_candidates": [
+              "https://www.donanimhaber.com/images/images/haber/213236/1200x67522-kasim-bim-aktuel-katalogunda-neler-var.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "kablosuz-marketlerde-var-yazici"
+          },
           {
             "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
             "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
@@ -30,28 +51,112 @@
             "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
           },
           {
-            "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-            "link": "https://x.com/veysellkaranii/status/2124412456994759115",
-            "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
+            "link": "https://x.com/eozpeynirci/status/2124440767489790154",
+            "nitter_url": "https://nitter.netbub.com/eozpeynirci/status/2124440767489790154#m",
             "source_instance": "nitter.netbub.com",
-            "published": "2026-11-22T07:59:34+00:00",
-            "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-            "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
-            "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+            "published": "2026-11-22T09:52:03+00:00",
+            "summary": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT 'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu;  VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
+            "image_url": "https://pbs.twimg.com/media/HXuHk3OWcAAfs8G.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuHk3OWcAAfs8G.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+              "https://pbs.twimg.com/media/HXuHk3OWcAAfs8G.jpg"
             ],
             "image_source": "rss",
-            "source_name": "VeyselKarani",
+            "source_name": "Emre Ozpeynirci",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi"
+            "topic_fingerprint": "2020-acilmayi-ariyor-artan-asil-atil-ayinda-baglanti-baska-cin-cin-cin-cin-cin-cin-cin-cin-cinli-deger-degisikligi-degistiriyor-diger-dogrulanmis-dogus-donusu-dusen-dustu-eden-elde-elektrikli-etmenin-etmeye-fabrikalardan-gelisme-geriledi-getiriyor-gundemde-haberine-hale-hatirlanacagi-henuz-hizla-ihrac-ihracat-iki-imzalanmisti-kapasite-kapasitesini-karsisinda-kaybeden-kullanarak-markalar-mektubu-milyonlarca-montaj-montaj-nasil-nedeniyle-neresinde-niyet-olasi-olasi-onemli-otomobil-otomobil-otomobilleri-otomotiv-pazar-pazarlara-pazarlara-peki-peki-planin-planlari-planliyor-rlar-satarak-satislar-satislari-satislari-sekillenecegini-simdi-simdi-soru-strateji-strateji-takip-turkiye-turkiye-turkiye-turkiye-turkiye-turkiye-ulkelere-uretim-uretim-urettigi-uzerinden-volkswagen-volkswagen-yaklasik-yaklasik-yana-yapti-yatirimi-yatirimin-yilin-yok-yollarini-zamanlar"
+          },
+          {
+            "title": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
+            "link": "https://x.com/eozpeynirci/status/2124431575181819904",
+            "nitter_url": "https://nitter.netbub.com/eozpeynirci/status/2124431575181819904#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-22T09:15:32+00:00",
+            "summary": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
+            "image_url": "https://pbs.twimg.com/media/HXt_CMbWEAA9IaB.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXt_CMbWEAA9IaB.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXt_CMbWEAA9IaB.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Emre Ozpeynirci",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "000-100-150-159-4x4-4x4-4x4-4x4-4x4-779-873-adet-adetle-arkada-ayinda-ayni-baslayan-beygirlik-boreal-boreal-boreal-bursa-bursa-bursa-bursa-cikiyor-ekimde-ekledi-elektrik-elini-farkli-fiyatlarla-gamina-girdi-guclendiriyor-haziranda-hibrit-hibrit-hybrid-kasim-katki-model-model-modu-motoru-nasil-orani-ortalama-otomobil-pazarinda-peki-performansi-rekabette-renault-renault-satilan-satildi-satis-satisa-satisa-secenegiyle-simdi-sunulan-surus-tech-tek-tuketim-turkiye-uretilen-uretilen-uretilip-uretim-urettigi-urun-uzerinde-versiyonunu-yerli-yerli-zamanda"
+          },
+          {
+            "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+            "link": "https://x.com/DoluBatarya/status/2124418235038572731",
+            "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-22T08:22:31+00:00",
+            "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
+            "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
+            "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Dolu Batarya",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman"
+          },
+          {
+            "title": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da.",
+            "link": "https://x.com/HakanDOGU/status/2124436419838116144",
+            "nitter_url": "https://nitter.netbub.com/HakanDOGU/status/2124436419838116144#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-22T09:34:47+00:00",
+            "summary": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da. Bilawal Sidhu (@bilawalsidhu) Okay this is nuts. Tesla's new \"Reality View\" handily sets a new standard for spatial awareness in vehicles. It fuses all the cameras into a fully generated 360 drone view trailing your car, with the route drawn right in. Feels a lot like GTA 6 in real life, except the camera doesn't follow you when you get out of the car. Could not be more perfectly timed, because two days after Rockstar ships the pinnacle of rendering triangles to simulate reality -- Tesla goes the opposite direction using no game engine whatsoever. The universe really does have a sense of humor! As a bonus it uses less compute than the old way - replacing all the explicit signals and draw calls with one end to end network. Elon says it runs on half of one AI4 TRIP accelerator! Maybe i'm just a 3D reality capture nerd, but I cannot overstate how cool this is. I think Tesla's Phil Duan comes close when he says \"we've always wanted the UI to show the world through the eyes of the FSD model. We were just too busy solving the driving part first.\" The physical and digital worlds are blurring my friends -- we're in for a wild ride! Video — https://nitter.netbub.com/bilawalsidhu/status/2124323235063816204#m",
+            "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg",
+            "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "HakanDOgu",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "bayilacagi-deneyim-etkileyici-fayda-fiyatlari-fsd-gorecegiz-gorunum-guclendirilmis-kullanicilar-normal-onu-ozellikler-saglayacak-sevdalarinin-sig-tabi-teknoloji-yapay-yepyeni-yine-zekayla"
+          },
+          {
+            "title": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
+            "link": "https://x.com/murattosunMSE/status/2124438227746521410",
+            "nitter_url": "https://nitter.netbub.com/murattosunMSE/status/2124438227746521410#m",
+            "source_instance": "nitter.netbub.com",
+            "published": "2026-11-22T09:41:58+00:00",
+            "summary": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
+            "image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "anlattim-benzinli-degisiyor-dengeler-dizel-elimde-kalir-kanalimda-murattosunmse-otomobilim-pazarinda"
           }
         ],
-        "count": 2,
+        "count": 7,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -112,7 +217,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://nitter.kabii.moe/teknotagstr/rss",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -133,7 +238,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.zebes.info', port=443): Read timed out. (read timeout=15)",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/ahmetcelik2016/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -188,88 +293,99 @@
           },
           "_metrics": {
             "found": 157,
-            "after_keyword": 100,
-            "after_time": 5,
-            "after_posted": 2,
-            "after_duplicate": 2,
-            "after_shared_variant_cooldown": 2
+            "after_keyword": 97,
+            "after_time": 9,
+            "after_posted": 7,
+            "after_duplicate": 7,
+            "after_shared_variant_cooldown": 7
           }
         },
         "metrics": {
           "found": 157,
-          "after_keyword": 100,
-          "after_time": 5,
-          "after_posted": 2,
-          "after_duplicate": 2,
-          "after_shared_variant_cooldown": 2
+          "after_keyword": 97,
+          "after_time": 9,
+          "after_posted": 7,
+          "after_duplicate": 7,
+          "after_shared_variant_cooldown": 7
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T11:02:44.179089+03:00"
+      "updated_at": "2026-11-22T13:02:24.316911+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
-          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
+          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
           "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T07:59:34+00:00",
-          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-          "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
-          "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "published": "2026-11-22T08:22:31+00:00",
+          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
+          "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
+          "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+            "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
           ],
           "image_source": "rss",
-          "source_name": "VeyselKarani",
+          "source_name": "Dolu Batarya",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
-          "base_ai_score": 72,
+          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
+          "base_ai_score": 74,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 14,
+            "etkilesim_potansiyeli": 22,
+            "benzersizlik": 15,
+            "gundem_gucu": 12,
             "paylasilabilirlik": 8
           },
-          "score": 76,
+          "score": 77,
           "score_reason": "ai_scored",
-          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
-          "freshness_bonus": 10,
+          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "freshness_bonus": 7,
           "trend_bonus_raw": 1
         },
-        "score": 76,
-        "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+        "score": 77,
+        "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
         "trend_count": 1,
         "trend_bonus": 1,
-        "freshness_bonus": 10,
+        "freshness_bonus": 7,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 20,
-          "benzersizlik": 14,
-          "gundem_gucu": 14,
+          "etkilesim_potansiyeli": 22,
+          "benzersizlik": 15,
+          "gundem_gucu": 12,
           "paylasilabilirlik": 8
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
+        "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
         "skipped": false,
-        "threshold": 30,
+        "threshold": 40,
         "top_articles": [
           {
-            "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-            "score": 76,
+            "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+            "score": 77,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 20,
-              "benzersizlik": 14,
-              "gundem_gucu": 14,
+              "etkilesim_potansiyeli": 22,
+              "benzersizlik": 15,
+              "gundem_gucu": 12,
               "paylasilabilirlik": 8
+            }
+          },
+          {
+            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
+            "score": 73,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 18,
+              "benzersizlik": 15,
+              "gundem_gucu": 13,
+              "paylasilabilirlik": 7
             }
           },
           {
@@ -284,8 +400,16 @@
             }
           }
         ],
-        "scored_count": 2,
+        "scored_count": 7,
         "cooldown_candidates": [
+          {
+            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
+            "link": "https://x.com/eozpeynirci/status/2124440767489790154",
+            "score": 73,
+            "score_reason": "ai_scored",
+            "source_name": "Emre Ozpeynirci",
+            "topic_fingerprint": "2020-acilmayi-ariyor-artan-asil-atil-ayinda-baglanti-baska-cin-cin-cin-cin-cin-cin-cin-cin-cinli-deger-degisikligi-degistiriyor-diger-dogrulanmis-dogus-donusu-dusen-dustu-eden-elde-elektrikli-etmenin-etmeye-fabrikalardan-gelisme-geriledi-getiriyor-gundemde-haberine-hale-hatirlanacagi-henuz-hizla-ihrac-ihracat-iki-imzalanmisti-kapasite-kapasitesini-karsisinda-kaybeden-kullanarak-markalar-mektubu-milyonlarca-montaj-montaj-nasil-nedeniyle-neresinde-niyet-olasi-olasi-onemli-otomobil-otomobil-otomobilleri-otomotiv-pazar-pazarlara-pazarlara-peki-peki-planin-planlari-planliyor-rlar-satarak-satislar-satislari-satislari-sekillenecegini-simdi-simdi-soru-strateji-strateji-takip-turkiye-turkiye-turkiye-turkiye-turkiye-turkiye-ulkelere-uretim-uretim-urettigi-uzerinden-volkswagen-volkswagen-yaklasik-yaklasik-yana-yapti-yatirimi-yatirimin-yilin-yok-yollarini-zamanlar"
+          },
           {
             "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
             "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
@@ -293,119 +417,151 @@
             "score_reason": "ai_scored",
             "source_name": "Donanimhaber",
             "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
+          },
+          {
+            "title": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
+            "link": "https://x.com/eozpeynirci/status/2124431575181819904",
+            "score": 68,
+            "score_reason": "ai_scored",
+            "source_name": "Emre Ozpeynirci",
+            "topic_fingerprint": "000-100-150-159-4x4-4x4-4x4-4x4-4x4-779-873-adet-adetle-arkada-ayinda-ayni-baslayan-beygirlik-boreal-boreal-boreal-bursa-bursa-bursa-bursa-cikiyor-ekimde-ekledi-elektrik-elini-farkli-fiyatlarla-gamina-girdi-guclendiriyor-haziranda-hibrit-hibrit-hybrid-kasim-katki-model-model-modu-motoru-nasil-orani-ortalama-otomobil-pazarinda-peki-performansi-rekabette-renault-renault-satilan-satildi-satis-satisa-satisa-secenegiyle-simdi-sunulan-surus-tech-tek-tuketim-turkiye-uretilen-uretilen-uretilip-uretim-urettigi-urun-uzerinde-versiyonunu-yerli-yerli-zamanda"
+          },
+          {
+            "title": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da.",
+            "link": "https://x.com/HakanDOGU/status/2124436419838116144",
+            "score": 51,
+            "score_reason": "ai_scored",
+            "source_name": "HakanDOgu",
+            "topic_fingerprint": "bayilacagi-deneyim-etkileyici-fayda-fiyatlari-fsd-gorecegiz-gorunum-guclendirilmis-kullanicilar-normal-onu-ozellikler-saglayacak-sevdalarinin-sig-tabi-teknoloji-yapay-yepyeni-yine-zekayla"
+          },
+          {
+            "title": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
+            "link": "https://x.com/murattosunMSE/status/2124438227746521410",
+            "score": 46,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "anlattim-benzinli-degisiyor-dengeler-dizel-elimde-kalir-kanalimda-murattosunmse-otomobilim-pazarinda"
+          },
+          {
+            "title": "BİM marketlerde HP kablosuz yazıcı var",
+            "link": "https://www.donanimhaber.com/22-kasim-bim-aktuel-katalogunda-neler-var--213236",
+            "score": 23,
+            "score_reason": "ai_scored",
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "kablosuz-marketlerde-var-yazici"
           }
         ]
       },
       "error": null,
-      "updated_at": "2026-11-22T11:02:49.507551+03:00"
+      "updated_at": "2026-11-22T13:02:29.310490+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
-          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
+          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
           "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T07:59:34+00:00",
-          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-          "image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
-          "rss_image_url": "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg",
+          "published": "2026-11-22T08:22:31+00:00",
+          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
+          "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
+          "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXtt3pTWIAAzHhd.jpg"
+            "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
           ],
           "image_source": "rss",
-          "source_name": "VeyselKarani",
+          "source_name": "Dolu Batarya",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
-          "base_ai_score": 72,
+          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
+          "base_ai_score": 74,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 14,
+            "etkilesim_potansiyeli": 22,
+            "benzersizlik": 15,
+            "gundem_gucu": 12,
             "paylasilabilirlik": 8
           },
-          "score": 76,
+          "score": 77,
           "score_reason": "ai_scored",
-          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
-          "freshness_bonus": 10,
+          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "freshness_bonus": 7,
           "trend_bonus_raw": 1,
           "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked"
         },
-        "post_text": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
-        "post_text_length": 432,
-        "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
-        "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+        "post_text": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+        "post_text_length": 407,
+        "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
+        "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-22T11:03:27.604953+03:00"
+      "updated_at": "2026-11-22T13:02:43.647207+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
-          "link": "https://x.com/veysellkaranii/status/2124412456994759115",
-          "nitter_url": "https://nitter.netbub.com/veysellkaranii/status/2124412456994759115#m",
+          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
+          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
           "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T07:59:34+00:00",
-          "summary": "Honda ve Toyota, Takata hava yastığı patlama riski nedeniyle 1,6 milyon aracı geri çağırdı. Toyota'nın geri çağırma işlemi, 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Toyota Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modellerini kapsıyor. Honda'nın geri çağırma işlemi ise bazı 2013 Honda Accord, 2012-2013 Honda Civic, 2012-2013 Honda CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlarını kapsıyor.",
+          "published": "2026-11-22T08:22:31+00:00",
+          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
           "image_url": "",
           "rss_image_url": "",
           "image_candidates": [],
           "image_source": "no_image",
-          "source_name": "VeyselKarani",
+          "source_name": "Dolu Batarya",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2002-2003-2005-2005-2006-2007-2008-2010-2011-2012-2012-2013-2013-2013-2013-2013-2016-2017-2017-4runner-accord-acura-acura-araci-araclarini-bazi-cagirdi-cagirma-cagirma-civic-corolla-geri-geri-geri-gx460-hava-honda-honda-honda-honda-honda-ilx-is250-ise-islemi-islemi-kapsiyor-kapsiyor-lexus-milyon-modellerini-nedeniyle-patlama-rdx-riski-sc430-sequoia-takata-toyota-toyota-toyota-tundra-yastigi",
-          "base_ai_score": 72,
+          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
+          "base_ai_score": 74,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 14,
+            "etkilesim_potansiyeli": 22,
+            "benzersizlik": 15,
+            "gundem_gucu": 12,
             "paylasilabilirlik": 8
           },
-          "score": 76,
+          "score": 77,
           "score_reason": "ai_scored",
-          "score_explanation": "Milyonlarca aracı etkileyen büyük bir güvenlik skandalı ve geri çağırma operasyonu olduğu için sosyal medyada endişe yaratır ve yüksek etkileşim alır.",
-          "freshness_bonus": 10,
+          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "freshness_bonus": 7,
           "trend_bonus_raw": 1,
           "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked",
-          "post_text_for_card": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
-          "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
-          "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+          "post_text_for_card": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+          "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
+          "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
           "image_sources": [
             "no_image"
           ],
           "prepared_image_count": 0,
           "original_image_urls": []
         },
-        "post_text": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı.\n\nToyota cephesinde 2002-2010 Lexus SC430, 2011 IS250, 2017 GX460, 2003-2008 Corolla, 2005-2006 Tundra, 2005-2007 Sequoia ve 2016-2017 4Runner modelleri listede.\n\nHonda tarafında ise 2013 Accord, 2012-2013 Civic, 2012-2013 CR-V, 2013 Acura ILX ve 2013 Acura RDX araçlar geri çağrılıyor.\n\nÖlümcül hava yastığı krizi, otomotiv endüstrisinin onur katilidir.",
-        "story_card_title": "DEV HAVA YASTIĞI KRİZİ BÜYÜYOR",
-        "story_card_subtitle": "Japon üreticiler Takata hava yastığı patlama riski nedeniyle tam 1,6 milyon aracı servise geri çağırıyor. Liste oldukça kabarık görünürken, Toyota cephesinde 2002-2010 Lexus SC430 ve 2003-2008 Corolla gibi popüler modeller yer alıyor. Honda tarafında ise 2013 Accord ve 2012-2013 Civic gibi popüler araçlar tehlikeli arıza nedeniyle krize dahil edildi.",
+        "post_text": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+        "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
+        "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
         "image_path": "",
         "image_paths": [],
         "image_source": "no_image",
         "image_count": 0
       },
       "error": null,
-      "updated_at": "2026-11-22T11:04:53.577985+03:00"
+      "updated_at": "2026-11-22T13:03:17.440429+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189183816916499",
+        "post_id": "678053852057751_122189194178916499",
         "story_status": {
           "instagram": {
             "enabled": true,
@@ -424,7 +580,7 @@
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T11:04:57.621371+03:00"
+      "updated_at": "2026-11-22T13:03:21.924620+03:00"
     }
   }
 }

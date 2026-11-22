@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Arka aksı kopan Omoda 5 için Chery’nin başkanından özür: 8.878 araç geri çağrılıyor",
-      "url": "https://www.donanimhaber.com/arka-aksi-kopan-omoda-5-icin-chery-nin-baskanindan-ozur--211983",
-      "topic_fingerprint": "878-aksi-arac-arka-baskanindan-cagriliyor-chery-geri-kopan-omoda-ozur",
-      "source": "Donanimhaber",
-      "score": 86,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T13:03:16.604385+03:00",
-      "fb_post_id": "678053852057751_122184928400916499",
-      "image_source": "meta_og",
-      "image_count": 2,
-      "hook": "8.878 ARACIN GERİ ÇAĞRILMASI, OMODA 5 İÇİN YALNIZCA BAŞLANGIÇ."
-    },
-    {
       "title": "Chery, 1,44 MW gücündeki yeni hızlı şarj sistemini duyurdu",
       "url": "https://www.log.com.tr/chery-144-mw-gucundeki-yeni-hizli-sarj-sistemini-duyurdu/",
       "topic_fingerprint": "chery-duyurdu-gucundeki-hizli-sarj-sistemini",
@@ -2833,6 +2820,19 @@
       "image_source": "no_image",
       "image_count": 0,
       "hook": "1,6 milyon araç, Takata hava yastığı patlama riski nedeniyle servise çağrıldı."
+    },
+    {
+      "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+      "url": "https://x.com/DoluBatarya/status/2124418235038572731",
+      "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
+      "source": "Dolu Batarya",
+      "score": 77,
+      "trend_count": 1,
+      "posted_at": "2026-11-22T13:03:21.082273+03:00",
+      "fb_post_id": "678053852057751_122189194178916499",
+      "image_source": "no_image",
+      "image_count": 0,
+      "hook": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI."
     }
   ],
   "daily_counts": {
@@ -2863,9 +2863,9 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 3
+    "2026-11-22": 4
   },
-  "last_check_time": "2026-11-22T11:04:57.624593+03:00",
+  "last_check_time": "2026-11-22T13:03:21.928370+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2898,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 5
+      "2026-11-22": 6
     },
     "weekly": {
       "2026-W32": {
@@ -3097,8 +3097,8 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 65,
-        "shares": 21,
+        "actions": 66,
+        "shares": 22,
         "error_total": 0,
         "errors": {},
         "skip_total": 4,
