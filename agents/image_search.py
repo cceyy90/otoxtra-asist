@@ -365,7 +365,7 @@ def build_image_search_queries(article: dict) -> List[str]:
 
 # ── VISION DOĞRULAMA KAPISI (v2.0) ────────────────────────────────────────────
 
-def verify_image_relevance(image_path: str, article: dict) -> Optional[bool]:
+def verify_image_relevance(image_path: str, article: dict, source: str = "search") -> Optional[bool]:
     """İndirilen aday görselin haberle gerçekten eşleşip eşleşmediğini denetler.
 
     Gemini VISION ile görsel incelenir. Haber belirli bir marka/model
@@ -408,7 +408,15 @@ def verify_image_relevance(image_path: str, article: dict) -> Optional[bool]:
         "- Otomotivle ilgisiz görseller, ekran görüntüleri, logolar, meme'ler "
         "ALAKASIZDIR.\n"
         "- Kararsız kalırsan görselin gerçekten haberdeki konuyu gösterip "
-        "göstermediğine bak; şüphe ALAKASIZ lehine kullanılsın.\n\n"
+        "göstermediğine bak; şüphe ALAKASIZ lehine kullanılsın.\n"
+        + (
+            "- NOT: Bu görsel haberin KENDİ sayfasından alındı. Haberin konusunu, "
+            "ilgili aracı/olayı/ürünü veya doğrudan bağlantılı bir sahneyi gösteriyorsa "
+            "UYUMLU say. Yalnızca site logosu, reklam, başka habere ait küçük resim, "
+            "ekran görüntüsü, ilgisiz kişi/nesne ise ALAKASIZ say.\n"
+            if source == "article" else ""
+        )
+        + "\n"
         "ÇIKTI: SADECE aşağıdaki JSON'u döndür, başka hiçbir şey yazma:\n"
         "{\"uyumlu\": true, \"gorulen\": \"görselde ne var, 5-10 kelime\", "
         "\"gerekce\": \"kısa karar gerekçesi\"}\n"

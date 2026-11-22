@@ -54,9 +54,10 @@
     "enable_fetch_article_image_scrape": true,
     "max_candidates_per_article": 20,
     "max_article_scrapes_per_feed": 10,
-    "max_images_per_news": 4,
+    "max_images_per_news": 1,
     "perceptual_hash_threshold": 8,
-    "fallback_require_vision": true
+    "fallback_require_vision": true,
+    "brand_card_fallback": true
   },
   "news": {
     "max_article_age_hours": 36,
@@ -81,10 +82,10 @@
     "retry_attempts": 2,
     "retry_base_wait_seconds": 3.0,
     "retry_max_wait_seconds": 10.0,
-    "gemini_model": "gemini-2.5-flash",
+    "gemini_model": "gemini-3.8-flash",
     "groq_model": "llama-3.3-70b-versatile",
-    "openrouter_model": "openai/gpt-4o-mini",
-    "hf_model": "mistralai/Mistral-7B-Instruct-v0.2"
+    "openrouter_model": "openai/gpt-5.4-mini",
+    "hf_model": "openai/gpt-oss-120b"
   },
   "threads": {
     "enabled": true,
