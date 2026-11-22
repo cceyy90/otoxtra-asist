@@ -1,8 +1,8 @@
 {
-  "run_id": "2026-11-22-13:00",
+  "run_id": "2026-11-22-15:00",
   "status": "completed",
-  "started_at": "2026-11-22T13:00:56.443105+03:00",
-  "updated_at": "2026-11-22T13:03:21.924620+03:00",
+  "started_at": "2026-11-22T15:00:57.017174+03:00",
+  "updated_at": "2026-11-22T15:04:14.619110+03:00",
   "stages": {
     "fetch": {
       "status": "done",
@@ -30,31 +30,92 @@
             "topic_fingerprint": "kablosuz-marketlerde-var-yazici"
           },
           {
-            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
-            "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
+            "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+            "link": "https://otomobilkolik.com/denza-bao-5-boeing-747-iki-tekerlekle-cekti/",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-22T08:00:00+00:00",
-            "summary": "Renault, Bursa'da üretilen Boreal'in hibrit 4x4 versiyonunu 23 Kasım'da Türkiye'de satışa sunacak. Yüzde 50’nin üzerinde yerli katkı oranına sahip model, Türkiye’de üretilen tek hybrid 4x4.",
-            "image_url": "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg",
-            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg",
-            "image_candidates": [
-              "https://www.donanimhaber.com/images/images/haber/213232/1200x675renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Donanimhaber",
+            "published": "2026-11-22T10:59:38+00:00",
+            "summary": "544 PS gücündeki Denza Bao 5, 180 tonluk Boeing 747-400'ü elektrik modunda iki tekerlekle çekti. Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
+            "image_url": "",
+            "rss_image_url": "",
+            "image_candidates": [],
+            "image_source": "none",
+            "source_name": "otomobilkolik",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
+            "topic_fingerprint": "747-bao-boeing-cekti-denza-tekerlekle"
+          },
+          {
+            "title": "Dacia, 2027 yılı için neler planlıyor?",
+            "link": "https://tr.motor1.com/news/816353/dacia-2027-planlar/",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T11:00:00+00:00",
+            "summary": "Striker ve yeni Spring bayilere gelecek ve Hipster bir adım daha yaklaşacak.",
+            "image_url": "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg",
+            "rss_image_url": "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg",
+            "image_candidates": [
+              "https://cdn.motor1.com/images/mgl/VzbNKL/s3/novita-dacia-2027.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Motor1 TR",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "2027-dacia-neler-planliyor-yili"
+          },
+          {
+            "title": "Yeni Mercedes-AMG GT 4-Kapı Coupé Türkiye’de: Fiyatı ve İstanbul Park deneyimi",
+            "link": "https://www.otoajanda.com/yeni-mercedes-amg-gt-4-kapi-coupe-fiyati-ve-ozellikleri/",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T10:19:46+00:00",
+            "summary": "Alman otomotiv teknolojisinin iddialı oyuncusu Mercedes-Benz, elektrikli performans oyununda çıtayı bambaşka bir yere taşıyan yeni modelini Türkiye’ye getirdi. İlk teslimatları aralık ayında yapılacak yeni AMG GT ailesi; 816 bg ve 1.169 bg gücündeki iki farklı versiyon seçeneğiyle geliyor. Bu elektrikli hız makinesi yalnızca saf güç ve hızdan ibaret değil. Sürekli batarya soğutması, sürücüyü anında gaza […] Yeni Mercedes-AMG GT 4-Kapı Coupé Türkiye’de: Fiyatı ve İstanbul Park deneyimi yazısı ilk önce Otoajanda üzerinde ortaya çıktı.",
+            "image_url": "https://www.otoajanda.com/wp-content/uploads/2026/11/photier_1795334297916-800x600.avif",
+            "rss_image_url": "https://www.otoajanda.com/wp-content/uploads/2026/11/photier_1795334297916-800x600.avif",
+            "image_candidates": [
+              "https://www.otoajanda.com/wp-content/uploads/2026/11/photier_1795334297916-800x600.avif"
+            ],
+            "image_source": "rss",
+            "source_name": "OtoAjanda",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "amg-coup-deneyimi-fiyati-kapi-mercedes-park-stanbul-turkiye"
+          },
+          {
+            "title": "Avrupa sırada, Türkiye'ye yine kalmayacak‼️ %25 ÖTV'li ID.Polo ve Skoda Epiq Volkswagen Grubu'nun yeni uygun fiyatlı elektrikli modellerine Avrupa'da daha şimdiden büyük talep var. 💢 VW ID. Polo: 50 binin üzerinde sipariş. 2027 üretimi neredeyse tamamen satılmış. Almanya'da 24.995 Euro'luk baz versiyon için bekleme süresi 21 aya kadar çıkıyor. 💢 Skoda Epiq: Dünya genelinde 80 binin üzerinde sipariş. Epiq 55 versiyonunda bekleme süresi 17 aya kadar uzuyor. İki modelin toplam siparişi şimdiden 130 bin adedi aşmış. Peki Türkiye'ye ne zaman, kaç adet gelecek? Avrupa'da talep bu kadar yüksekken Türkiye'nin yine sınırlı kotayla ve gecikmeli teslimatlarla karşılaşma riski var. (Normalde ID.Polo ilk çeyrek, Epiq ise mayıs gibi gelecek ama belli ki adetler az olacak) Avrupa satın almak için sıraya giriyor, biz ise Türkiye'ye kaç adet geleceğini merak ediyoruz...",
+            "link": "https://x.com/eozpeynirci/status/2124447815225037152",
+            "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124447815225037152#m",
+            "source_instance": "nitter.mizuki.st",
+            "published": "2026-11-22T10:20:04+00:00",
+            "summary": "Avrupa sırada, Türkiye'ye yine kalmayacak‼️ %25 ÖTV'li ID.Polo ve Skoda Epiq Volkswagen Grubu'nun yeni uygun fiyatlı elektrikli modellerine Avrupa'da daha şimdiden büyük talep var. 💢 VW ID. Polo: 50 binin üzerinde sipariş. 2027 üretimi neredeyse tamamen satılmış. Almanya'da 24.995 Euro'luk baz versiyon için bekleme süresi 21 aya kadar çıkıyor. 💢 Skoda Epiq: Dünya genelinde 80 binin üzerinde sipariş. Epiq 55 versiyonunda bekleme süresi 17 aya kadar uzuyor. İki modelin toplam siparişi şimdiden 130 bin adedi aşmış. Peki Türkiye'ye ne zaman, kaç adet gelecek? Avrupa'da talep bu kadar yüksekken Türkiye'nin yine sınırlı kotayla ve gecikmeli teslimatlarla karşılaşma riski var. (Normalde ID.Polo ilk çeyrek, Epiq ise mayıs gibi gelecek ama belli ki adetler az olacak) Avrupa satın almak için sıraya giriyor, biz ise Türkiye'ye kaç adet geleceğini merak ediyoruz...",
+            "image_url": "https://pbs.twimg.com/media/HXuNxViW0AAY8Q3.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuNxViW0AAY8Q3.jpg",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXuNxViW0AAY8Q3.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Emre Ozpeynirci",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "130-2027-995-adedi-adet-adet-adetler-almak-almanya-asmis-avrupa-avrupa-avrupa-avrupa-aya-aya-baz-bekleme-bekleme-belli-bin-binin-binin-biz-ceyrek-cikiyor-dunya-ediyoruz-elektrikli-epiq-epiq-epiq-epiq-euro-fiyatli-gecikmeli-gelecegini-gelecek-gelecek-genelinde-giriyor-grubu-ise-ise-kac-kac-kalmayacak-karsilasma-kotayla-luk-mayis-merak-modelin-modellerine-neredeyse-normalde-olacak-otv-peki-polo-polo-polo-riski-satilmis-satin-simdiden-simdiden-sinirli-siparis-siparis-siparisi-sirada-siraya-skoda-skoda-suresi-suresi-talep-talep-tamamen-teslimatlarla-toplam-turkiye-turkiye-turkiye-turkiye-uretimi-uygun-uzerinde-uzerinde-uzuyor-var-var-versiyon-versiyonunda-volkswagen-yine-yine-yuksekken-zaman"
           },
           {
             "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
             "link": "https://x.com/eozpeynirci/status/2124440767489790154",
-            "nitter_url": "https://nitter.netbub.com/eozpeynirci/status/2124440767489790154#m",
-            "source_instance": "nitter.netbub.com",
+            "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124440767489790154#m",
+            "source_instance": "nitter.mizuki.st",
             "published": "2026-11-22T09:52:03+00:00",
             "summary": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT 'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu;  VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
             "image_url": "https://pbs.twimg.com/media/HXuHk3OWcAAfs8G.jpg",
@@ -74,8 +135,8 @@
           {
             "title": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
             "link": "https://x.com/eozpeynirci/status/2124431575181819904",
-            "nitter_url": "https://nitter.netbub.com/eozpeynirci/status/2124431575181819904#m",
-            "source_instance": "nitter.netbub.com",
+            "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124431575181819904#m",
+            "source_instance": "nitter.mizuki.st",
             "published": "2026-11-22T09:15:32+00:00",
             "summary": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
             "image_url": "https://pbs.twimg.com/media/HXt_CMbWEAA9IaB.jpg",
@@ -93,37 +154,16 @@
             "topic_fingerprint": "000-100-150-159-4x4-4x4-4x4-4x4-4x4-779-873-adet-adetle-arkada-ayinda-ayni-baslayan-beygirlik-boreal-boreal-boreal-bursa-bursa-bursa-bursa-cikiyor-ekimde-ekledi-elektrik-elini-farkli-fiyatlarla-gamina-girdi-guclendiriyor-haziranda-hibrit-hibrit-hybrid-kasim-katki-model-model-modu-motoru-nasil-orani-ortalama-otomobil-pazarinda-peki-performansi-rekabette-renault-renault-satilan-satildi-satis-satisa-satisa-secenegiyle-simdi-sunulan-surus-tech-tek-tuketim-turkiye-uretilen-uretilen-uretilip-uretim-urettigi-urun-uzerinde-versiyonunu-yerli-yerli-zamanda"
           },
           {
-            "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
-            "link": "https://x.com/DoluBatarya/status/2124418235038572731",
-            "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
-            "source_instance": "nitter.netbub.com",
-            "published": "2026-11-22T08:22:31+00:00",
-            "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
-            "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-            "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-            "image_candidates": [
-              "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Dolu Batarya",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman"
-          },
-          {
             "title": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da.",
             "link": "https://x.com/HakanDOGU/status/2124436419838116144",
-            "nitter_url": "https://nitter.netbub.com/HakanDOGU/status/2124436419838116144#m",
-            "source_instance": "nitter.netbub.com",
+            "nitter_url": "https://nitter.jaydenha.uk/HakanDOGU/status/2124436419838116144#m",
+            "source_instance": "nitter.jaydenha.uk",
             "published": "2026-11-22T09:34:47+00:00",
-            "summary": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da. Bilawal Sidhu (@bilawalsidhu) Okay this is nuts. Tesla's new \"Reality View\" handily sets a new standard for spatial awareness in vehicles. It fuses all the cameras into a fully generated 360 drone view trailing your car, with the route drawn right in. Feels a lot like GTA 6 in real life, except the camera doesn't follow you when you get out of the car. Could not be more perfectly timed, because two days after Rockstar ships the pinnacle of rendering triangles to simulate reality -- Tesla goes the opposite direction using no game engine whatsoever. The universe really does have a sense of humor! As a bonus it uses less compute than the old way - replacing all the explicit signals and draw calls with one end to end network. Elon says it runs on half of one AI4 TRIP accelerator! Maybe i'm just a 3D reality capture nerd, but I cannot overstate how cool this is. I think Tesla's Phil Duan comes close when he says \"we've always wanted the UI to show the world through the eyes of the FSD model. We were just too busy solving the driving part first.\" The physical and digital worlds are blurring my friends -- we're in for a wild ride! Video — https://nitter.netbub.com/bilawalsidhu/status/2124323235063816204#m",
-            "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg",
-            "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg",
+            "summary": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da. Bilawal Sidhu (@bilawalsidhu) Okay this is nuts. Tesla's new \"Reality View\" handily sets a new standard for spatial awareness in vehicles. It fuses all the cameras into a fully generated 360 drone view trailing your car, with the route drawn right in. Feels a lot like GTA 6 in real life, except the camera doesn't follow you when you get out of the car. Could not be more perfectly timed, because two days after Rockstar ships the pinnacle of rendering triangles to simulate reality -- Tesla goes the opposite direction using no game engine whatsoever. The universe really does have a sense of humor! As a bonus it uses less compute than the old way - replacing all the explicit signals and draw calls with one end to end network. Elon says it runs on half of one AI4 TRIP accelerator! Maybe i'm just a 3D reality capture nerd, but I cannot overstate how cool this is. I think Tesla's Phil Duan comes close when he says \"we've always wanted the UI to show the world through the eyes of the FSD model. We were just too busy solving the driving part first.\" The physical and digital worlds are blurring my friends -- we're in for a wild ride! Video — http://nitter.jaydenha.uk/bilawalsidhu/status/2124323235063816204#m",
+            "image_url": "http://nitter.jaydenha.uk/pic/amplify_video_thumb%2F2124322867852578816%2Fimg%2Ff4LBxrvW2jI9lvBK.jpg",
+            "rss_image_url": "http://nitter.jaydenha.uk/pic/amplify_video_thumb%2F2124322867852578816%2Fimg%2Ff4LBxrvW2jI9lvBK.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/amplify_video_thumb/2124322867852578816/img/f4LBxrvW2jI9lvBK.jpg"
+              "http://nitter.jaydenha.uk/pic/amplify_video_thumb%2F2124322867852578816%2Fimg%2Ff4LBxrvW2jI9lvBK.jpg"
             ],
             "image_source": "rss",
             "source_name": "HakanDOgu",
@@ -137,14 +177,14 @@
           {
             "title": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
             "link": "https://x.com/murattosunMSE/status/2124438227746521410",
-            "nitter_url": "https://nitter.netbub.com/murattosunMSE/status/2124438227746521410#m",
-            "source_instance": "nitter.netbub.com",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
+            "source_instance": "nitter.jaydenha.uk",
             "published": "2026-11-22T09:41:58+00:00",
             "summary": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
-            "image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg",
-            "rss_image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg",
+            "image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg"
+              "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large"
             ],
             "image_source": "rss",
             "source_name": "MuratTosun",
@@ -154,9 +194,30 @@
             "trend_count": 1,
             "trend_bonus": 0,
             "topic_fingerprint": "anlattim-benzinli-degisiyor-dengeler-dizel-elimde-kalir-kanalimda-murattosunmse-otomobilim-pazarinda"
+          },
+          {
+            "title": "R to @murattosunMSE: Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım.",
+            "link": "https://x.com/murattosunMSE/status/2124451547098612213",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124451547098612213#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-22T10:34:53+00:00",
+            "summary": "Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım. Video",
+            "image_url": "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXuRaRkXUAAHMdz.jpg?format=jpg&name=large"
+            ],
+            "image_source": "rss",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "alir-elektrikli-hyundai-inster-kac-miyim-modele-murattosunmse-puan-satin-surus-suv-tanitim-verdim"
           }
         ],
-        "count": 7,
+        "count": 10,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -217,7 +278,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/teknotagstr/rss",
+            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://shitter.thepixora.com/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -226,19 +287,19 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "Dolu Batarya": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/ahmetcelik2016/rss",
+            "detail": "unknown_error: 429 Client Error: Too Many Requests for url: https://nitter.anoxinon.de/ahmetcelik2016/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -254,35 +315,35 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.jaydenha.uk"
           },
           "HakanDOgu": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.jaydenha.uk"
           },
           "MuratTosun": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.jaydenha.uk"
           },
           "VeyselKarani": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "Sekizsilindir": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.jaydenha.uk"
           },
           "otopodyum": {
             "status": "ok",
@@ -294,142 +355,148 @@
           "_metrics": {
             "found": 157,
             "after_keyword": 97,
-            "after_time": 9,
-            "after_posted": 7,
-            "after_duplicate": 7,
-            "after_shared_variant_cooldown": 7
+            "after_time": 11,
+            "after_posted": 10,
+            "after_duplicate": 10,
+            "after_shared_variant_cooldown": 10
           }
         },
         "metrics": {
           "found": 157,
           "after_keyword": 97,
-          "after_time": 9,
-          "after_posted": 7,
-          "after_duplicate": 7,
-          "after_shared_variant_cooldown": 7
+          "after_time": 11,
+          "after_posted": 10,
+          "after_duplicate": 10,
+          "after_shared_variant_cooldown": 10
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T13:02:24.316911+03:00"
+      "updated_at": "2026-11-22T15:02:49.332733+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
-          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
-          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
-          "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T08:22:31+00:00",
-          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
-          "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-          "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-          "image_candidates": [
-            "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "Dolu Batarya",
+          "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+          "link": "https://otomobilkolik.com/denza-bao-5-boeing-747-iki-tekerlekle-cekti/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T10:59:38+00:00",
+          "summary": "544 PS gücündeki Denza Bao 5, 180 tonluk Boeing 747-400'ü elektrik modunda iki tekerlekle çekti. Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
+          "image_url": "",
+          "rss_image_url": "",
+          "image_candidates": [],
+          "image_source": "none",
+          "source_name": "otomobilkolik",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
-          "base_ai_score": 74,
+          "topic_fingerprint": "747-bao-boeing-cekti-denza-tekerlekle",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
-            "benzersizlik": 15,
-            "gundem_gucu": 12,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 23,
+            "benzersizlik": 18,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 77,
+          "score": 89,
           "score_reason": "ai_scored",
-          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "score_explanation": "Görsel olarak çok çarpıcı, fizik kurallarına meydan okuyan ekstrem bir test ve sosyal medyada viral olmaya son derece uygun.",
           "freshness_bonus": 7,
           "trend_bonus_raw": 1
         },
-        "score": 77,
-        "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
+        "score": 89,
+        "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
         "trend_count": 1,
         "trend_bonus": 1,
         "freshness_bonus": 7,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 22,
-          "benzersizlik": 15,
-          "gundem_gucu": 12,
-          "paylasilabilirlik": 8
+          "etkilesim_potansiyeli": 23,
+          "benzersizlik": 18,
+          "gundem_gucu": 16,
+          "paylasilabilirlik": 12
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+        "score_explanation": "Görsel olarak çok çarpıcı, fizik kurallarına meydan okuyan ekstrem bir test ve sosyal medyada viral olmaya son derece uygun.",
         "skipped": false,
         "threshold": 40,
         "top_articles": [
           {
-            "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
-            "score": 77,
+            "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+            "score": 89,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 22,
-              "benzersizlik": 15,
-              "gundem_gucu": 12,
-              "paylasilabilirlik": 8
+              "etkilesim_potansiyeli": 23,
+              "benzersizlik": 18,
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 12
             }
           },
           {
-            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
-            "score": 73,
+            "title": "Avrupa sırada, Türkiye'ye yine kalmayacak‼️ %25 ÖTV'li ID.Polo ve Skoda Epiq Volkswagen Grubu'nun yeni uygun fiyatlı elektrikli modellerine Avrupa'da daha şimdiden büyük talep var. 💢 VW ID. Polo: 50 binin üzerinde sipariş. 2027 üretimi neredeyse tamamen satılmış. Almanya'da 24.995 Euro'luk baz versiyon için bekleme süresi 21 aya kadar çıkıyor. 💢 Skoda Epiq: Dünya genelinde 80 binin üzerinde sipariş. Epiq 55 versiyonunda bekleme süresi 17 aya kadar uzuyor. İki modelin toplam siparişi şimdiden 130 bin adedi aşmış. Peki Türkiye'ye ne zaman, kaç adet gelecek? Avrupa'da talep bu kadar yüksekken Türkiye'nin yine sınırlı kotayla ve gecikmeli teslimatlarla karşılaşma riski var. (Normalde ID.Polo ilk çeyrek, Epiq ise mayıs gibi gelecek ama belli ki adetler az olacak) Avrupa satın almak için sıraya giriyor, biz ise Türkiye'ye kaç adet geleceğini merak ediyoruz...",
+            "score": 81,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 18,
+              "etkilesim_potansiyeli": 20,
               "benzersizlik": 15,
-              "gundem_gucu": 13,
-              "paylasilabilirlik": 7
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 10
             }
           },
           {
-            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
-            "score": 68,
+            "title": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
+            "score": 79,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 15,
-              "benzersizlik": 12,
-              "gundem_gucu": 13,
-              "paylasilabilirlik": 8
+              "etkilesim_potansiyeli": 19,
+              "benzersizlik": 15,
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 9
             }
           }
         ],
-        "scored_count": 7,
+        "scored_count": 10,
         "cooldown_candidates": [
           {
-            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
-            "link": "https://x.com/eozpeynirci/status/2124440767489790154",
-            "score": 73,
+            "title": "Avrupa sırada, Türkiye'ye yine kalmayacak‼️ %25 ÖTV'li ID.Polo ve Skoda Epiq Volkswagen Grubu'nun yeni uygun fiyatlı elektrikli modellerine Avrupa'da daha şimdiden büyük talep var. 💢 VW ID. Polo: 50 binin üzerinde sipariş. 2027 üretimi neredeyse tamamen satılmış. Almanya'da 24.995 Euro'luk baz versiyon için bekleme süresi 21 aya kadar çıkıyor. 💢 Skoda Epiq: Dünya genelinde 80 binin üzerinde sipariş. Epiq 55 versiyonunda bekleme süresi 17 aya kadar uzuyor. İki modelin toplam siparişi şimdiden 130 bin adedi aşmış. Peki Türkiye'ye ne zaman, kaç adet gelecek? Avrupa'da talep bu kadar yüksekken Türkiye'nin yine sınırlı kotayla ve gecikmeli teslimatlarla karşılaşma riski var. (Normalde ID.Polo ilk çeyrek, Epiq ise mayıs gibi gelecek ama belli ki adetler az olacak) Avrupa satın almak için sıraya giriyor, biz ise Türkiye'ye kaç adet geleceğini merak ediyoruz...",
+            "link": "https://x.com/eozpeynirci/status/2124447815225037152",
+            "score": 81,
             "score_reason": "ai_scored",
             "source_name": "Emre Ozpeynirci",
-            "topic_fingerprint": "2020-acilmayi-ariyor-artan-asil-atil-ayinda-baglanti-baska-cin-cin-cin-cin-cin-cin-cin-cin-cinli-deger-degisikligi-degistiriyor-diger-dogrulanmis-dogus-donusu-dusen-dustu-eden-elde-elektrikli-etmenin-etmeye-fabrikalardan-gelisme-geriledi-getiriyor-gundemde-haberine-hale-hatirlanacagi-henuz-hizla-ihrac-ihracat-iki-imzalanmisti-kapasite-kapasitesini-karsisinda-kaybeden-kullanarak-markalar-mektubu-milyonlarca-montaj-montaj-nasil-nedeniyle-neresinde-niyet-olasi-olasi-onemli-otomobil-otomobil-otomobilleri-otomotiv-pazar-pazarlara-pazarlara-peki-peki-planin-planlari-planliyor-rlar-satarak-satislar-satislari-satislari-sekillenecegini-simdi-simdi-soru-strateji-strateji-takip-turkiye-turkiye-turkiye-turkiye-turkiye-turkiye-ulkelere-uretim-uretim-urettigi-uzerinden-volkswagen-volkswagen-yaklasik-yaklasik-yana-yapti-yatirimi-yatirimin-yilin-yok-yollarini-zamanlar"
-          },
-          {
-            "title": "Renault Boreal Hybrid E-Tech 4x4 Türkiye'de satışa çıkıyor: İşte fiyatı",
-            "link": "https://www.donanimhaber.com/renault-boreal-hybrid-e-tech-4x4-satisa-cikiyor-iste-fiyati--213232",
-            "score": 68,
-            "score_reason": "ai_scored",
-            "source_name": "Donanimhaber",
-            "topic_fingerprint": "4x4-boreal-cikiyor-fiyati-hybrid-renault-satisa-ste-tech-turkiye"
+            "topic_fingerprint": "130-2027-995-adedi-adet-adet-adetler-almak-almanya-asmis-avrupa-avrupa-avrupa-avrupa-aya-aya-baz-bekleme-bekleme-belli-bin-binin-binin-biz-ceyrek-cikiyor-dunya-ediyoruz-elektrikli-epiq-epiq-epiq-epiq-euro-fiyatli-gecikmeli-gelecegini-gelecek-gelecek-genelinde-giriyor-grubu-ise-ise-kac-kac-kalmayacak-karsilasma-kotayla-luk-mayis-merak-modelin-modellerine-neredeyse-normalde-olacak-otv-peki-polo-polo-polo-riski-satilmis-satin-simdiden-simdiden-sinirli-siparis-siparis-siparisi-sirada-siraya-skoda-skoda-suresi-suresi-talep-talep-tamamen-teslimatlarla-toplam-turkiye-turkiye-turkiye-turkiye-uretimi-uygun-uzerinde-uzerinde-uzuyor-var-var-versiyon-versiyonunda-volkswagen-yine-yine-yuksekken-zaman"
           },
           {
             "title": "Bursa'dan bir ilk: Yerli üretim hibrit 4x4‼️ Renault, Bursa'da ürettiği Boreal'in ürün gamına 150 beygirlik hybrid E-Tech 4x4 versiyonunu ekledi. 💢 Türkiye'de üretilip satılan tek hibrit 4x4 model. Aynı zamanda Bursa'da üretilen ilk 4x4 Renault. 💢 %50'nin üzerinde yerli katkı oranı. 💢 Arkada elektrik motoru, 5 farklı sürüş modu ve 5,8 lt/100 km ortalama tüketim. 💢 23 Kasım'da 3.159.000 TL'den başlayan fiyatlarla satışa çıkıyor. Peki Boreal'in satış performansı nasıl? Haziranda satışa sunulan model, ilk 5 ayında 12.873 adet satıldı. Ekimde 2.779 adetle otomobil pazarında ilk 3'e girdi. Bursa'da üretilen Boreal, şimdi 4x4 seçeneğiyle rekabette elini güçlendiriyor.",
             "link": "https://x.com/eozpeynirci/status/2124431575181819904",
-            "score": 68,
+            "score": 79,
             "score_reason": "ai_scored",
             "source_name": "Emre Ozpeynirci",
             "topic_fingerprint": "000-100-150-159-4x4-4x4-4x4-4x4-4x4-779-873-adet-adetle-arkada-ayinda-ayni-baslayan-beygirlik-boreal-boreal-boreal-bursa-bursa-bursa-bursa-cikiyor-ekimde-ekledi-elektrik-elini-farkli-fiyatlarla-gamina-girdi-guclendiriyor-haziranda-hibrit-hibrit-hybrid-kasim-katki-model-model-modu-motoru-nasil-orani-ortalama-otomobil-pazarinda-peki-performansi-rekabette-renault-renault-satilan-satildi-satis-satisa-satisa-secenegiyle-simdi-sunulan-surus-tech-tek-tuketim-turkiye-uretilen-uretilen-uretilip-uretim-urettigi-urun-uzerinde-versiyonunu-yerli-yerli-zamanda"
           },
           {
+            "title": "Volkswagen Çin'de U dönüşü yaptı! Peki Türkiye bu planın neresinde⁉️ Bir zamanlar Çin'de milyonlarca otomobil satarak büyük kârlar elde eden Volkswagen, şimdi Çin'de ürettiği otomobilleri başka ülkelere ihraç etmenin yollarını arıyor. @FT'nin haberine göre Çinli markalar karşısında hızla pazar kaybeden VW, düşen satışlar ve artan atıl kapasite nedeniyle strateji değiştiriyor. 💢 VW'nin Çin satışları 2020'den bu yana yaklaşık %25 geriledi. 💢 Elektrikli otomobil satışları yılın ilk 9 ayında yaklaşık %25 düştü. 💢 Çin'deki fabrikalardan diğer pazarlara ihracat planları gündemde. Peki Türkiye? Hatırlanacağı üzere VW ile Doğuş Otomotiv arasında Türkiye'de olası montaj yatırımı için bir niyet mektubu imzalanmıştı. Şimdi asıl soru şu; VW, Çin'deki üretim kapasitesini kullanarak Türkiye üzerinden yeni pazarlara açılmayı mı planlıyor? Henüz iki gelişme arasında doğrulanmış bir bağlantı yok. Ancak VW'nin Çin'deki strateji değişikliği, Türkiye'deki olası yatırımın nasıl şekilleneceğini daha da önemli hale getiriyor. Çin'de üretim, Türkiye'de montaj mı? Takip etmeye değer...",
+            "link": "https://x.com/eozpeynirci/status/2124440767489790154",
+            "score": 79,
+            "score_reason": "ai_scored",
+            "source_name": "Emre Ozpeynirci",
+            "topic_fingerprint": "2020-acilmayi-ariyor-artan-asil-atil-ayinda-baglanti-baska-cin-cin-cin-cin-cin-cin-cin-cin-cinli-deger-degisikligi-degistiriyor-diger-dogrulanmis-dogus-donusu-dusen-dustu-eden-elde-elektrikli-etmenin-etmeye-fabrikalardan-gelisme-geriledi-getiriyor-gundemde-haberine-hale-hatirlanacagi-henuz-hizla-ihrac-ihracat-iki-imzalanmisti-kapasite-kapasitesini-karsisinda-kaybeden-kullanarak-markalar-mektubu-milyonlarca-montaj-montaj-nasil-nedeniyle-neresinde-niyet-olasi-olasi-onemli-otomobil-otomobil-otomobilleri-otomotiv-pazar-pazarlara-pazarlara-peki-peki-planin-planlari-planliyor-rlar-satarak-satislar-satislari-satislari-sekillenecegini-simdi-simdi-soru-strateji-strateji-takip-turkiye-turkiye-turkiye-turkiye-turkiye-turkiye-ulkelere-uretim-uretim-urettigi-uzerinden-volkswagen-volkswagen-yaklasik-yaklasik-yana-yapti-yatirimi-yatirimin-yilin-yok-yollarini-zamanlar"
+          },
+          {
+            "title": "Yeni Mercedes-AMG GT 4-Kapı Coupé Türkiye’de: Fiyatı ve İstanbul Park deneyimi",
+            "link": "https://www.otoajanda.com/yeni-mercedes-amg-gt-4-kapi-coupe-fiyati-ve-ozellikleri/",
+            "score": 71,
+            "score_reason": "ai_scored",
+            "source_name": "OtoAjanda",
+            "topic_fingerprint": "amg-coup-deneyimi-fiyati-kapi-mercedes-park-stanbul-turkiye"
+          },
+          {
             "title": "Yapay zekayla güçlendirilmiş FSD yeni görünüm çok etkileyici. Yine teknoloji şığ sevdalarının bayılacağı özellikler. Normal kullanıcılar için yepyeni bir deneyim, bir fayda sağlayacak mı onu göreceğiz. Tabi fiyatları da.",
             "link": "https://x.com/HakanDOGU/status/2124436419838116144",
-            "score": 51,
+            "score": 53,
             "score_reason": "ai_scored",
             "source_name": "HakanDOgu",
             "topic_fingerprint": "bayilacagi-deneyim-etkileyici-fayda-fiyatlari-fsd-gorecegiz-gorunum-guclendirilmis-kullanicilar-normal-onu-ozellikler-saglayacak-sevdalarinin-sig-tabi-teknoloji-yapay-yepyeni-yine-zekayla"
@@ -437,15 +504,31 @@
           {
             "title": "Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım.",
             "link": "https://x.com/murattosunMSE/status/2124438227746521410",
-            "score": 46,
+            "score": 53,
             "score_reason": "ai_scored",
             "source_name": "MuratTosun",
             "topic_fingerprint": "anlattim-benzinli-degisiyor-dengeler-dizel-elimde-kalir-kanalimda-murattosunmse-otomobilim-pazarinda"
           },
           {
+            "title": "R to @murattosunMSE: Hyundai Inster satın alır mıyım? Elektrikli A SUV modele kaç puan verdim? . Sürüş, tanıtım.",
+            "link": "https://x.com/murattosunMSE/status/2124451547098612213",
+            "score": 47,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "alir-elektrikli-hyundai-inster-kac-miyim-modele-murattosunmse-puan-satin-surus-suv-tanitim-verdim"
+          },
+          {
+            "title": "Dacia, 2027 yılı için neler planlıyor?",
+            "link": "https://tr.motor1.com/news/816353/dacia-2027-planlar/",
+            "score": 43,
+            "score_reason": "ai_scored",
+            "source_name": "Motor1 TR",
+            "topic_fingerprint": "2027-dacia-neler-planliyor-yili"
+          },
+          {
             "title": "BİM marketlerde HP kablosuz yazıcı var",
             "link": "https://www.donanimhaber.com/22-kasim-bim-aktuel-katalogunda-neler-var--213236",
-            "score": 23,
+            "score": 13,
             "score_reason": "ai_scored",
             "source_name": "Donanimhaber",
             "topic_fingerprint": "kablosuz-marketlerde-var-yazici"
@@ -453,115 +536,113 @@
         ]
       },
       "error": null,
-      "updated_at": "2026-11-22T13:02:29.310490+03:00"
+      "updated_at": "2026-11-22T15:03:03.979220+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
-          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
-          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
-          "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T08:22:31+00:00",
-          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
-          "image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-          "rss_image_url": "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg",
-          "image_candidates": [
-            "https://pbs.twimg.com/amplify_video_thumb/2124417690022367232/img/vusZipV52MeLm2D3.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "Dolu Batarya",
+          "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+          "link": "https://otomobilkolik.com/denza-bao-5-boeing-747-iki-tekerlekle-cekti/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T10:59:38+00:00",
+          "summary": "544 PS gücündeki Denza Bao 5, 180 tonluk Boeing 747-400'ü elektrik modunda iki tekerlekle çekti. Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
+          "image_url": "",
+          "rss_image_url": "",
+          "image_candidates": [],
+          "image_source": "none",
+          "source_name": "otomobilkolik",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
-          "base_ai_score": 74,
+          "topic_fingerprint": "747-bao-boeing-cekti-denza-tekerlekle",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
-            "benzersizlik": 15,
-            "gundem_gucu": 12,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 23,
+            "benzersizlik": 18,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 77,
+          "score": 89,
           "score_reason": "ai_scored",
-          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "score_explanation": "Görsel olarak çok çarpıcı, fizik kurallarına meydan okuyan ekstrem bir test ve sosyal medyada viral olmaya son derece uygun.",
           "freshness_bonus": 7,
           "trend_bonus_raw": 1,
-          "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked"
+          "full_text": "BYD Grubu’nun premium markasıDenza, Avrupa’ya sunduğu arazi odaklı plug-in hibrit SUV’uBao 5ile sıra dışı bir tanıtım gösterisine imza attı. İngiltere’nin Surrey bölgesindeki Dunsfold Aerodrome pistinde gerçekleştirilen etkinlikte Bao 5, aktif hizmetten 2020’de ayrılan yaklaşık 180 tonluk bir Boeing 747-400 jumbo jeti hareket ettirdi. Gösteri kademeli ilerledi: otomobil önce dört tekerleğiyle, ardından üç, son olarak da yalnızca iki ana tahrik lastiğiyle uçağı çekti. Üç ayrı denemede Boeing toplam 1.600 metre yol kat etti. Ancak bu, standart bir çekme kapasitesi testi değil; araca özel bir bağlantı aparatı, 4,5 tona varan balast ve küçük denge tekerlekleri eklenerek yapılan planlı bir gösteri. Denza son denemeyi “iki tekerlek üzerinde çekiş” olarak tanımlıyor; ne var ki tekerleği çıkarılan taraf tamamen boşta bırakılmadı. Her aksa dengeyi korumak için küçük stabilizatör tekerlekleri yerleştirildi, dolayısıyla pistle temas eden yalnızca iki tahrikli lastik değildi. Markanın “uçağı iki tekerlekle çeken ilk seri üretim otomobil” iddiası kendi beyanına dayanıyor; bağımsız bir rekor kuruluşunca doğrulanmadı. Gösteride üretim özelliklerine sahip Bao 5 Ultimate versiyonu kullanıldı; güç aktarma sisteminde herhangi bir değişikliğe gidilmedi. Ancak aracın tamamen standart hâliyle kullanıldığı da söylenemez: uçağa bağlanabilmesi için özel bir çekme aparatı üretildi ve yolcu koltukları sökülerek kabine kademeli olarak ek ağırlık yerleştirildi. Ultimate versiyonun 3.035 kg’lık boş ağırlığına 4.500 kg balast eklenince otomobilin son denemedeki toplam kütlesi yaklaşık 7.535 kg’a ulaştı. Amaç, asfaltla temas eden iki tahrikli lastiğe binen yükü artırarak çekişi yükseltmekti. Düşük hızda bir uçağı hareket ettirirken belirleyici unsur yalnızca motor gücü değil; lastiklerin zemine aktarabildiği çekiş kuvveti, uçağın tekerleklerindeki yuvarlanma direnci ve pistin durumu da sonucu doğrudan etkiliyor. Denza, uçağın Bao 5’in plug-in hibrit sistemindeki elektrik modu kullanılarak çekildiğini belirtiyor. Aracın DMO (Dual Mode Off-road) adlı güç aktarma sistemi hiçbir değişikliğe uğramadan kullanıldı. Sistemde ön ve arka aksı tahrik eden ayrı elektrik motorları, bir jeneratör ünitesi ve 1,5 litrelik turbo benzinli motor bulunuyor; toplam sistem gücü 544 PS, azami tork ise 760 Nm olarak açıklanıyor. Ön ve arka elektrik motorlarının azami güçleri aynı anda ve aynı koşullarda ortaya çıkmadığından, bu değerlerin matematiksel toplamı 544 PS’lik sistem gücüyle doğrudan karşılaştırılmamalı. Dunsfold Aerodrome’daki ilk prova sürüşleri sorunsuz geçse de esas çekim gününde yaşanan şiddetli yağmur işi zorlaştırdı; ıslak pistte iki ana lastikle yeterli tutunma sağlanamayınca zeminin kuruması beklendi. Denza, her denemenin ardından güç aktarma sistemi, şasi ve lastiklerde zorlanmaya işaret eden bir bulguya rastlanmadığını açıklıyor; bu değerlendirme üreticinin kendi teknik incelemesine dayanıyor. Aracı BYD İngiltere kıdemli teknisyeni Mark Gallifant kullandı. Gösteride kullanılan Ultimate donanımı, merdiven tipi şasi ve DiSus-P akıllı gövde kontrol sistemi üzerine kuruluyor. Bao 5, BYD’nin ikinci nesil Blade Battery adlı lityum demir fosfat bataryasını kullanıyor; batarya Cell-to-Chassis teknolojisiyle gövde yapısına entegre ediliyor. DiSus-P sistemi sürekli değişken sönümleme, havalı yaylar ve toplam 140 mm aralıkta gövde yüksekliği ayarı sunuyor; ön ve arka elektronik diferansiyel kilitleri arazi sürüşünü destekliyor. Bao 5’in üretici tarafından açıklanan normal römork çekme kapasitesi 2.500 kg. Gösteride 180 tonluk bir uçağın hareket ettirilmesi, otomobilin yolda 180 tonluk bir römork çekebileceği anlamına gelmiyor. Uçak kendi iniş takımlarındaki çok sayıda tekerlek üzerinde, düşük hızla ve düz bir pistte ilerledi; bu koşulda otomobil uçağın tüm ağırlığını taşımıyor, esas olarak yalnızca tekerleklerin yuvarlanma direncini yeniyor. Frenleme, yokuş çıkma, bağlantı yükleri, yüksek hız dengesi ve yasal güvenlik şartları gibi normal römork kullanımındaki gereksinimler bu gösteride geçerli değildi. Dolayısıyla çalışma bir homologasyon testi değil, güç aktarımı ve çekiş kabiliyetini öne çıkaran kontrollü bir pazarlama gösterisi olarak değerlendirilmeli; benzer bir denemenin standart bir araçla tekrarlanması güvenli değil. Bao 5, İngiltere’de iki donanım seviyesiyle satışa sunuluyor: Elegance 69.500 sterlinden, gösteride kullanılan Ultimate ise 78.880 sterlinden başlıyor. Avrupa siparişleri 2026 yılı içinde açılan modelin İngiltere’deki ilk müşteri teslimatlarının 2027 başında yapılması planlanıyor. Denza markasının veya Bao 5’in Türkiye satış programına ilişkin resmi bir açıklama bulunmuyor. Gösterinin en dikkat çekici yanı, 180 tonluk bir uçağın hareket ettirilmesinden çok bunun yalnızca iki standart tahrik lastiğiyle ve elektrik modunda gerçekleştirilmiş olması. DMO sisteminin düşük hızda yüksek tork üretmesi, ön ve arka aksın elektrik motorlarıyla ayrı ayrı kontrol edilmesi ve 4,5 tonluk balast sayesinde yeterli çekiş sağlandı. Yine de özel..."
         },
-        "post_text": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
-        "post_text_length": 407,
-        "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
-        "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+        "post_text": "180 tonluk Boeing 747-400, 544 beygir gücündeki Denza Bao 5 tarafından elektrik modunda çekildi.\n\nİngiltere'deki Dunsfold pistinde gerçekleştirilen gösteride, hibrit SUV üç ayrı denemede uçağa toplam bin altı yüz metre yol kattı.\n\nSon aşamada yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanıldı.\n\nBu devasa deney, gerçek kullanım koşullarındaki dayanıklılıktan çok markanın sınırları zorlama hedefini gözler önüne seriyor.",
+        "post_text_length": 436,
+        "story_card_title": "İki tekerlekle 180 tonluk uçağı çeker mi",
+        "story_card_subtitle": "Hibrit SUV sınıfındaki 544 beygirlik Denza Bao 5, İngiltere'deki Dunsfold pistinde gerçekleştirilen sıra dışı gösteride gövde gösterisi yaptı. Tamamen elektrik modunda üç ayrı denemede devasa Boeing 747-400 modeline toplam bin altı yüz metre yol kattı. Testin final aşamasında yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanılarak sınırların nerelere ulaştığı gözler önüne serildi.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-22T13:02:43.647207+03:00"
+      "updated_at": "2026-11-22T15:03:30.050253+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz.",
-          "link": "https://x.com/DoluBatarya/status/2124418235038572731",
-          "nitter_url": "https://nitter.netbub.com/DoluBatarya/status/2124418235038572731#m",
-          "source_instance": "nitter.netbub.com",
-          "published": "2026-11-22T08:22:31+00:00",
-          "summary": "Tesla'dan GTA 6'yı bile kıskandıracak 'gerçekçi görünüm' modu. FSD V15 otonom yazılım sürümüyle bambaşka bir seviyeye ulaşılmış. Üstelik araç bilgisayarı AI4 üzerindeki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücü kullanılarak. Bakalım yeni Tesla görünümünü Türkiye'de ne zaman göreceğiz. Video",
+          "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+          "link": "https://otomobilkolik.com/denza-bao-5-boeing-747-iki-tekerlekle-cekti/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T10:59:38+00:00",
+          "summary": "544 PS gücündeki Denza Bao 5, 180 tonluk Boeing 747-400'ü elektrik modunda iki tekerlekle çekti. Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti yazısı ilk önce otomobilkolik üzerinde ortaya çıktı.",
           "image_url": "",
           "rss_image_url": "",
           "image_candidates": [],
           "image_source": "no_image",
-          "source_name": "Dolu Batarya",
+          "source_name": "otomobilkolik",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "adet-ai4-arac-bakalim-bambaska-bilgisayari-biriminden-birinin-fsd-gercekci-gorecegiz-gorunum-gorunumunu-gta-gucu-islem-kiskandiracak-kullanilarak-modu-noral-otonom-seviyeye-surumuyle-tesla-tesla-trips-turkiye-ulasilmis-ustelik-uzerindeki-v15-yari-yazilim-zaman",
-          "base_ai_score": 74,
+          "topic_fingerprint": "747-bao-boeing-cekti-denza-tekerlekle",
+          "base_ai_score": 85,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 22,
-            "benzersizlik": 15,
-            "gundem_gucu": 12,
-            "paylasilabilirlik": 8
+            "etkilesim_potansiyeli": 23,
+            "benzersizlik": 18,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 12
           },
-          "score": 77,
+          "score": 89,
           "score_reason": "ai_scored",
-          "score_explanation": "Otonom sürüş teknolojisindeki yenilik ve GTA 6 benzetmesi sosyal medyada yüksek etkileşim potansiyeli yaratır",
+          "score_explanation": "Görsel olarak çok çarpıcı, fizik kurallarına meydan okuyan ekstrem bir test ve sosyal medyada viral olmaya son derece uygun.",
           "freshness_bonus": 7,
           "trend_bonus_raw": 1,
-          "full_text": "Please wait while Gandalf decides whether you shall pass Do not reload this page, or you may get blocked",
-          "post_text_for_card": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
-          "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
-          "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+          "full_text": "BYD Grubu’nun premium markasıDenza, Avrupa’ya sunduğu arazi odaklı plug-in hibrit SUV’uBao 5ile sıra dışı bir tanıtım gösterisine imza attı. İngiltere’nin Surrey bölgesindeki Dunsfold Aerodrome pistinde gerçekleştirilen etkinlikte Bao 5, aktif hizmetten 2020’de ayrılan yaklaşık 180 tonluk bir Boeing 747-400 jumbo jeti hareket ettirdi. Gösteri kademeli ilerledi: otomobil önce dört tekerleğiyle, ardından üç, son olarak da yalnızca iki ana tahrik lastiğiyle uçağı çekti. Üç ayrı denemede Boeing toplam 1.600 metre yol kat etti. Ancak bu, standart bir çekme kapasitesi testi değil; araca özel bir bağlantı aparatı, 4,5 tona varan balast ve küçük denge tekerlekleri eklenerek yapılan planlı bir gösteri. Denza son denemeyi “iki tekerlek üzerinde çekiş” olarak tanımlıyor; ne var ki tekerleği çıkarılan taraf tamamen boşta bırakılmadı. Her aksa dengeyi korumak için küçük stabilizatör tekerlekleri yerleştirildi, dolayısıyla pistle temas eden yalnızca iki tahrikli lastik değildi. Markanın “uçağı iki tekerlekle çeken ilk seri üretim otomobil” iddiası kendi beyanına dayanıyor; bağımsız bir rekor kuruluşunca doğrulanmadı. Gösteride üretim özelliklerine sahip Bao 5 Ultimate versiyonu kullanıldı; güç aktarma sisteminde herhangi bir değişikliğe gidilmedi. Ancak aracın tamamen standart hâliyle kullanıldığı da söylenemez: uçağa bağlanabilmesi için özel bir çekme aparatı üretildi ve yolcu koltukları sökülerek kabine kademeli olarak ek ağırlık yerleştirildi. Ultimate versiyonun 3.035 kg’lık boş ağırlığına 4.500 kg balast eklenince otomobilin son denemedeki toplam kütlesi yaklaşık 7.535 kg’a ulaştı. Amaç, asfaltla temas eden iki tahrikli lastiğe binen yükü artırarak çekişi yükseltmekti. Düşük hızda bir uçağı hareket ettirirken belirleyici unsur yalnızca motor gücü değil; lastiklerin zemine aktarabildiği çekiş kuvveti, uçağın tekerleklerindeki yuvarlanma direnci ve pistin durumu da sonucu doğrudan etkiliyor. Denza, uçağın Bao 5’in plug-in hibrit sistemindeki elektrik modu kullanılarak çekildiğini belirtiyor. Aracın DMO (Dual Mode Off-road) adlı güç aktarma sistemi hiçbir değişikliğe uğramadan kullanıldı. Sistemde ön ve arka aksı tahrik eden ayrı elektrik motorları, bir jeneratör ünitesi ve 1,5 litrelik turbo benzinli motor bulunuyor; toplam sistem gücü 544 PS, azami tork ise 760 Nm olarak açıklanıyor. Ön ve arka elektrik motorlarının azami güçleri aynı anda ve aynı koşullarda ortaya çıkmadığından, bu değerlerin matematiksel toplamı 544 PS’lik sistem gücüyle doğrudan karşılaştırılmamalı. Dunsfold Aerodrome’daki ilk prova sürüşleri sorunsuz geçse de esas çekim gününde yaşanan şiddetli yağmur işi zorlaştırdı; ıslak pistte iki ana lastikle yeterli tutunma sağlanamayınca zeminin kuruması beklendi. Denza, her denemenin ardından güç aktarma sistemi, şasi ve lastiklerde zorlanmaya işaret eden bir bulguya rastlanmadığını açıklıyor; bu değerlendirme üreticinin kendi teknik incelemesine dayanıyor. Aracı BYD İngiltere kıdemli teknisyeni Mark Gallifant kullandı. Gösteride kullanılan Ultimate donanımı, merdiven tipi şasi ve DiSus-P akıllı gövde kontrol sistemi üzerine kuruluyor. Bao 5, BYD’nin ikinci nesil Blade Battery adlı lityum demir fosfat bataryasını kullanıyor; batarya Cell-to-Chassis teknolojisiyle gövde yapısına entegre ediliyor. DiSus-P sistemi sürekli değişken sönümleme, havalı yaylar ve toplam 140 mm aralıkta gövde yüksekliği ayarı sunuyor; ön ve arka elektronik diferansiyel kilitleri arazi sürüşünü destekliyor. Bao 5’in üretici tarafından açıklanan normal römork çekme kapasitesi 2.500 kg. Gösteride 180 tonluk bir uçağın hareket ettirilmesi, otomobilin yolda 180 tonluk bir römork çekebileceği anlamına gelmiyor. Uçak kendi iniş takımlarındaki çok sayıda tekerlek üzerinde, düşük hızla ve düz bir pistte ilerledi; bu koşulda otomobil uçağın tüm ağırlığını taşımıyor, esas olarak yalnızca tekerleklerin yuvarlanma direncini yeniyor. Frenleme, yokuş çıkma, bağlantı yükleri, yüksek hız dengesi ve yasal güvenlik şartları gibi normal römork kullanımındaki gereksinimler bu gösteride geçerli değildi. Dolayısıyla çalışma bir homologasyon testi değil, güç aktarımı ve çekiş kabiliyetini öne çıkaran kontrollü bir pazarlama gösterisi olarak değerlendirilmeli; benzer bir denemenin standart bir araçla tekrarlanması güvenli değil. Bao 5, İngiltere’de iki donanım seviyesiyle satışa sunuluyor: Elegance 69.500 sterlinden, gösteride kullanılan Ultimate ise 78.880 sterlinden başlıyor. Avrupa siparişleri 2026 yılı içinde açılan modelin İngiltere’deki ilk müşteri teslimatlarının 2027 başında yapılması planlanıyor. Denza markasının veya Bao 5’in Türkiye satış programına ilişkin resmi bir açıklama bulunmuyor. Gösterinin en dikkat çekici yanı, 180 tonluk bir uçağın hareket ettirilmesinden çok bunun yalnızca iki standart tahrik lastiğiyle ve elektrik modunda gerçekleştirilmiş olması. DMO sisteminin düşük hızda yüksek tork üretmesi, ön ve arka aksın elektrik motorlarıyla ayrı ayrı kontrol edilmesi ve 4,5 tonluk balast sayesinde yeterli çekiş sağlandı. Yine de özel...",
+          "post_text_for_card": "180 tonluk Boeing 747-400, 544 beygir gücündeki Denza Bao 5 tarafından elektrik modunda çekildi.\n\nİngiltere'deki Dunsfold pistinde gerçekleştirilen gösteride, hibrit SUV üç ayrı denemede uçağa toplam bin altı yüz metre yol kattı.\n\nSon aşamada yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanıldı.\n\nBu devasa deney, gerçek kullanım koşullarındaki dayanıklılıktan çok markanın sınırları zorlama hedefini gözler önüne seriyor.",
+          "story_card_title": "İki tekerlekle 180 tonluk uçağı çeker mi",
+          "story_card_subtitle": "Hibrit SUV sınıfındaki 544 beygirlik Denza Bao 5, İngiltere'deki Dunsfold pistinde gerçekleştirilen sıra dışı gösteride gövde gösterisi yaptı. Tamamen elektrik modunda üç ayrı denemede devasa Boeing 747-400 modeline toplam bin altı yüz metre yol kattı. Testin final aşamasında yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanılarak sınırların nerelere ulaştığı gözler önüne serildi.",
           "image_sources": [
             "no_image"
           ],
           "prepared_image_count": 0,
           "original_image_urls": []
         },
-        "post_text": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI.\n\nYazılım güncellemesi gerçekçi grafik seviyesini artırırken, sistem kapasitesinin tamamı bile kullanılmıyor.\n\nTeknolojideki bu hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratıyor.\n\nGelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
-        "story_card_title": "TESLA'NIN YENİ GRAFİKLERİ GERÇEK DÜNYAYI KISKANDIRIYOR",
-        "story_card_subtitle": "Tesla, FSD V15 otonom yazılım sürümüyle araç içi görsel deneyimi bambaşka bir seviyeye taşıdı. Şaşırtıcı olan ise bu gerçekçi görünümün, AI4 bilgisayarındaki 6 adet TRIPS nöral ağ işlem biriminden sadece birinin yarı gücüyle elde edilmesi. Teknolojideki bu devasa hız, mevcut donanımların ömrünü uzatmaktan çok yenisini alma baskısı yaratırken, gelişmiş sürüş özelliklerinin Türkiye yollarına ne zaman geleceği ise hâlâ belirsizliğini koruyor.",
+        "post_text": "180 tonluk Boeing 747-400, 544 beygir gücündeki Denza Bao 5 tarafından elektrik modunda çekildi.\n\nİngiltere'deki Dunsfold pistinde gerçekleştirilen gösteride, hibrit SUV üç ayrı denemede uçağa toplam bin altı yüz metre yol kattı.\n\nSon aşamada yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanıldı.\n\nBu devasa deney, gerçek kullanım koşullarındaki dayanıklılıktan çok markanın sınırları zorlama hedefini gözler önüne seriyor.",
+        "story_card_title": "İki tekerlekle 180 tonluk uçağı çeker mi",
+        "story_card_subtitle": "Hibrit SUV sınıfındaki 544 beygirlik Denza Bao 5, İngiltere'deki Dunsfold pistinde gerçekleştirilen sıra dışı gösteride gövde gösterisi yaptı. Tamamen elektrik modunda üç ayrı denemede devasa Boeing 747-400 modeline toplam bin altı yüz metre yol kattı. Testin final aşamasında yalnızca iki ana tahrik lastiği ile denge tekerlekleri kullanılarak sınırların nerelere ulaştığı gözler önüne serildi.",
         "image_path": "",
         "image_paths": [],
         "image_source": "no_image",
         "image_count": 0
       },
       "error": null,
-      "updated_at": "2026-11-22T13:03:17.440429+03:00"
+      "updated_at": "2026-11-22T15:04:09.555248+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189194178916499",
+        "post_id": "678053852057751_122189204990916499",
         "story_status": {
           "instagram": {
             "enabled": true,
@@ -580,7 +661,7 @@
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T13:03:21.924620+03:00"
+      "updated_at": "2026-11-22T15:04:14.619110+03:00"
     }
   }
 }

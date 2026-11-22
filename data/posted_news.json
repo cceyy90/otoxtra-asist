@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Chery, 1,44 MW gücündeki yeni hızlı şarj sistemini duyurdu",
-      "url": "https://www.log.com.tr/chery-144-mw-gucundeki-yeni-hizli-sarj-sistemini-duyurdu/",
-      "topic_fingerprint": "chery-duyurdu-gucundeki-hizli-sarj-sistemini",
-      "source": "LogDergisi",
-      "score": 72,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T15:04:04.418514+03:00",
-      "fb_post_id": "678053852057751_122184943784916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "1,44 MW güçle şarj. Chery, Volt-dragon sistemiyle iddialı."
-    },
-    {
       "title": "VOLVO , üçüncü çeyrekte beklenenden çok daha büyük bir faaliyet zararı açıklamasının ardından, çoğunluğu İsveç'te olmak üzere 2.500 kişiyi daha işten çıkaracağını duyurdu ve bu açıklama şirket hisselerinin yaklaşık %30 değer kaybetmesine neden oldu. Kaynak : Reuters",
       "url": "https://x.com/veysellkaranii/status/2113605216843047219",
       "topic_fingerprint": "500-aciklama-aciklamasinin-ardindan-beklenenden-ceyrekte-cikaracagini-cogunlugu-deger-duyurdu-faaliyet-hisselerinin-isten-kaybetmesine-kaynak-kisiyi-neden-olmak-reuters-sirket-svec-ucuncu-volvo-yaklasik-zarari",
@@ -2833,6 +2820,19 @@
       "image_source": "no_image",
       "image_count": 0,
       "hook": "AI4 BİLGİSAYARININ GÜCÜNÜN SADECE YARISIYLA ÇALIŞAN FSD V15, OTONOM GÖRÜNÜMÜ YENİ BİR BOYUTA TAŞIDI."
+    },
+    {
+      "title": "Denza Bao 5, Boeing 747’yi İki Tekerlekle Çekti",
+      "url": "https://otomobilkolik.com/denza-bao-5-boeing-747-iki-tekerlekle-cekti/",
+      "topic_fingerprint": "747-bao-boeing-cekti-denza-tekerlekle",
+      "source": "otomobilkolik",
+      "score": 89,
+      "trend_count": 1,
+      "posted_at": "2026-11-22T15:04:13.728640+03:00",
+      "fb_post_id": "678053852057751_122189204990916499",
+      "image_source": "no_image",
+      "image_count": 0,
+      "hook": "180 tonluk Boeing 747-400, 544 beygir gücündeki Denza Bao 5 tarafından elektrik modunda çekildi."
     }
   ],
   "daily_counts": {
@@ -2863,9 +2863,9 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 4
+    "2026-11-22": 5
   },
-  "last_check_time": "2026-11-22T13:03:21.928370+03:00",
+  "last_check_time": "2026-11-22T15:04:14.623509+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2898,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 6
+      "2026-11-22": 7
     },
     "weekly": {
       "2026-W32": {
@@ -3097,8 +3097,8 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 66,
-        "shares": 22,
+        "actions": 67,
+        "shares": 23,
         "error_total": 0,
         "errors": {},
         "skip_total": 4,
