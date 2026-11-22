@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "“Ufak” Mercedes-Benz G-Class, 2028’de satışa sunulacak gibi görünüyor",
-      "url": "https://www.log.com.tr/ufak-mercedes-benz-g-class-2028de-satisa-sunulacak-gibi-gorunuyor/",
-      "topic_fingerprint": "2028-benz-class-gorunuyor-mercedes-satisa-sunulacak-ufak",
-      "source": "LogDergisi",
-      "score": 71,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T08:03:20.137773+03:00",
-      "fb_post_id": "678053852057751_122184901364916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "MİNİ G-CLASS'IN ÇIKMASINI 2028'E KADAR BEKLEMEK, EN AZ FİYATI KADAR ZOR."
-    },
-    {
       "title": "Renault birinci, Togg ikinci; Tesla ilk 10'da yok",
       "url": "https://otopodyum.com.tr/yasamsektor-haberleri/renault-birinci-togg-ikinci-tesla-ilk-10da-yok-5423h",
       "topic_fingerprint": "birinci-ikinci-renault-tesla-togg-yok",
@@ -2891,7 +2878,7 @@
     "2026-11-21": 10,
     "2026-11-22": 2
   },
-  "last_check_time": "2026-11-22T07:04:55.668307+03:00",
+  "last_check_time": "2026-11-22T08:03:28.517485+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2924,7 +2911,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 2
+      "2026-11-22": 3
     },
     "weekly": {
       "2026-W32": {
@@ -3123,13 +3110,13 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 62,
+        "actions": 63,
         "shares": 20,
         "error_total": 0,
         "errors": {},
-        "skip_total": 2,
+        "skip_total": 3,
         "skips": {
-          "no_article_found": 2
+          "no_article_found": 3
         },
         "report_sent": false,
         "report_sent_at": null

@@ -1,36 +1,14 @@
 {
-  "run_id": "2026-11-22-07:01",
-  "status": "completed",
-  "started_at": "2026-11-22T07:01:02.399775+03:00",
-  "updated_at": "2026-11-22T07:04:55.665052+03:00",
+  "run_id": "2026-11-22-08:00",
+  "status": "error",
+  "started_at": "2026-11-22T08:00:59.596482+03:00",
+  "updated_at": "2026-11-22T08:03:28.086562+03:00",
   "stages": {
     "fetch": {
-      "status": "done",
+      "status": "error",
       "output": {
-        "articles": [
-          {
-            "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-            "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T07:01:02.498140+03:00",
-            "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
-            "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-            "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-            "image_candidates": [
-              "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "LogDergisi",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom"
-          }
-        ],
-        "count": 1,
+        "articles": [],
+        "count": 0,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -91,14 +69,14 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /teknotagstr/rss (Caused by NameResoluti",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
             "instance": ""
           },
           "Emre Ozpeynirci": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
+            "detail": "unknown_error: 429 Client Error: Too Many Requests for url: https://nitter.kareem.one/eozpeynirci/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -107,7 +85,7 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "Ahmet Celik": {
             "status": "error",
@@ -128,7 +106,7 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "HakanDOgu": {
             "status": "ok",
@@ -142,14 +120,14 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "VeyselKarani": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": "nitter.netbub.com"
           },
           "Sekizsilindir": {
             "status": "ok",
@@ -169,221 +147,46 @@
             "found": 147,
             "after_keyword": 91,
             "after_time": 3,
-            "after_posted": 1,
-            "after_duplicate": 1,
-            "after_shared_variant_cooldown": 1
+            "after_posted": 0,
+            "after_duplicate": 0,
+            "after_shared_variant_cooldown": 0
           }
         },
         "metrics": {
           "found": 147,
           "after_keyword": 91,
           "after_time": 3,
-          "after_posted": 1,
-          "after_duplicate": 1,
-          "after_shared_variant_cooldown": 1
+          "after_posted": 0,
+          "after_duplicate": 0,
+          "after_shared_variant_cooldown": 0
         }
       },
-      "error": null,
-      "updated_at": "2026-11-22T07:04:07.029516+03:00"
+      "error": "No article found",
+      "updated_at": "2026-11-22T08:03:28.086562+03:00"
     },
     "score": {
-      "status": "done",
-      "output": {
-        "selected_article": {
-          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T07:01:02.498140+03:00",
-          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
-          "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-          "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-          "image_candidates": [
-            "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "LogDergisi",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
-          "base_ai_score": 45,
-          "score_breakdown": {
-            "guncellik": 20,
-            "etkilesim_potansiyeli": 10,
-            "benzersizlik": 8,
-            "gundem_gucu": 9,
-            "paylasilabilirlik": 4
-          },
-          "score": 51,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
-          "freshness_bonus": 10,
-          "trend_bonus_raw": 1
-        },
-        "score": 51,
-        "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-        "trend_count": 1,
-        "trend_bonus": 1,
-        "freshness_bonus": 10,
-        "score_breakdown": {
-          "guncellik": 20,
-          "etkilesim_potansiyeli": 10,
-          "benzersizlik": 8,
-          "gundem_gucu": 9,
-          "paylasilabilirlik": 4
-        },
-        "score_reason": "ai_scored",
-        "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
-        "skipped": false,
-        "threshold": 30,
-        "top_articles": [
-          {
-            "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-            "score": 51,
-            "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 10,
-              "benzersizlik": 8,
-              "gundem_gucu": 9,
-              "paylasilabilirlik": 4
-            }
-          }
-        ],
-        "scored_count": 1,
-        "cooldown_candidates": []
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-22T07:04:08.681172+03:00"
+      "updated_at": null
     },
     "write": {
-      "status": "done",
-      "output": {
-        "article": {
-          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T07:01:02.498140+03:00",
-          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
-          "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-          "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
-          "image_candidates": [
-            "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "LogDergisi",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
-          "base_ai_score": 45,
-          "score_breakdown": {
-            "guncellik": 20,
-            "etkilesim_potansiyeli": 10,
-            "benzersizlik": 8,
-            "gundem_gucu": 9,
-            "paylasilabilirlik": 4
-          },
-          "score": 51,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
-          "freshness_bonus": 10,
-          "trend_bonus_raw": 1,
-          "full_text": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’dayapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak."
-        },
-        "post_text": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
-        "post_text_length": 437,
-        "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
-        "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
-        "skipped": false
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-22T07:04:26.086044+03:00"
+      "updated_at": null
     },
     "image": {
-      "status": "done",
-      "output": {
-        "article": {
-          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T07:01:02.498140+03:00",
-          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
-          "image_url": "",
-          "rss_image_url": "",
-          "image_candidates": [],
-          "image_source": "no_image",
-          "source_name": "LogDergisi",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
-          "base_ai_score": 45,
-          "score_breakdown": {
-            "guncellik": 20,
-            "etkilesim_potansiyeli": 10,
-            "benzersizlik": 8,
-            "gundem_gucu": 9,
-            "paylasilabilirlik": 4
-          },
-          "score": 51,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
-          "freshness_bonus": 10,
-          "trend_bonus_raw": 1,
-          "full_text": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’dayapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak.",
-          "post_text_for_card": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
-          "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
-          "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
-          "image_sources": [
-            "no_image"
-          ],
-          "prepared_image_count": 0,
-          "original_image_urls": []
-        },
-        "post_text": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
-        "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
-        "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
-        "image_path": "",
-        "image_paths": [],
-        "image_source": "no_image",
-        "image_count": 0
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-22T07:04:49.948158+03:00"
+      "updated_at": null
     },
     "publish": {
-      "status": "done",
-      "output": {
-        "success": true,
-        "post_id": "678053852057751_122189165906916499",
-        "story_status": {
-          "instagram": {
-            "enabled": true,
-            "attempted": true,
-            "success": false,
-            "id": "",
-            "error": "story_card_missing"
-          },
-          "facebook": {
-            "enabled": true,
-            "attempted": true,
-            "success": false,
-            "id": "",
-            "error": "story_card_missing"
-          }
-        }
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-22T07:04:55.665052+03:00"
+      "updated_at": null
     }
   }
 }
