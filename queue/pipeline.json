@@ -1,61 +1,19 @@
 {
-  "run_id": "2026-11-22-06:00",
+  "run_id": "2026-11-22-07:01",
   "status": "completed",
-  "started_at": "2026-11-22T06:00:57.751236+03:00",
-  "updated_at": "2026-11-22T06:03:39.544513+03:00",
+  "started_at": "2026-11-22T07:01:02.399775+03:00",
+  "updated_at": "2026-11-22T07:04:55.665052+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
           {
-            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
-            "link": "https://www.donanimhaber.com/tesla-fsd-v15-tanitildi-iste-tum-yenilikler--213229",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-21T23:01:46+00:00",
-            "summary": "Tesla, FSD V15 güncellemesini yayınladı. Yeni sürüm çukurları ve trafik kameralarını daha iyi algılıyor. Tesla ayrıca güvenlik açısından kritik müdahalelerde 25 kat iyileşme sağlandığını öne sürüyor.",
-            "image_url": "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg",
-            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg",
-            "image_candidates": [
-              "https://www.donanimhaber.com/images/images/haber/213229/1200x675tesla-fsd-v15-tanitildi-iste-tum-yenilikler.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Donanimhaber",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "fsd-otonom-ste-surus-tanitti-tesla-v15-yazilimi-yenilikler"
-          },
-          {
-            "title": "Fiat, 2027 yılı için neler planlıyor?",
-            "link": "https://tr.motor1.com/news/816332/fiat-2027-planlar/",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-21T17:00:00+00:00",
-            "summary": "Fiat Grizzly ve Grizzly Fastback bayilere geliyor, Koala'nın da konsept olarak çıkış yapması muhtemel.",
-            "image_url": "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg",
-            "rss_image_url": "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg",
-            "image_candidates": [
-              "https://cdn.motor1.com/images/mgl/bgON0k/s3/novita-fiat-2027.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Motor1 TR",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "2027-fiat-neler-planliyor-yili"
-          },
-          {
             "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
             "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-22T06:00:57.809821+03:00",
+            "published": "2026-11-22T07:01:02.498140+03:00",
             "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
             "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
             "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
@@ -70,51 +28,9 @@
             "trend_count": 1,
             "trend_bonus": 0,
             "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom"
-          },
-          {
-            "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
-            "link": "https://x.com/eozpeynirci/status/2124182678333235594",
-            "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
-            "source_instance": "nitter.mizuki.st",
-            "published": "2026-11-21T16:46:30+00:00",
-            "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
-            "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-            "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-            "image_candidates": [
-              "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Emre Ozpeynirci",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti"
-          },
-          {
-            "title": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin.",
-            "link": "https://x.com/murattosunMSE/status/2124244795136598243",
-            "nitter_url": "https://nitter.netbub.com/murattosunMSE/status/2124244795136598243#m",
-            "source_instance": "nitter.netbub.com",
-            "published": "2026-11-21T20:53:20+00:00",
-            "summary": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin. Murat Tosun (@murattosunMSE) ARALIK 2026 0 KM KAMPANYALARI NASIL OLUR? 📷Çok iyi olacak. 📷Bazı markalarda iyi olacak. 📷Uzun zamandır bu ayı bekliyorum. 📷Hiçbir şey olmaz. 📷Beni hiç ilgilendirmiyor. 📷Kredi olsa belki. — https://nitter.netbub.com/murattosunMSE/status/2124086424706367927#m",
-            "image_url": "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg",
-            "rss_image_url": "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg",
-            "image_candidates": [
-              "https://pbs.twimg.com/media/HXrVYGnWYAEflpZ.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "MuratTosun",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "100-100-adrenalin-bazen-boyle-denk-dorukta-elektrikli-geliyor-heyecan-heyecan-kesin-nefis-orasi-otomobil-sey"
           }
         ],
-        "count": 5,
+        "count": 1,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -175,16 +91,16 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/teknotagstr/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /teknotagstr/rss (Caused by NameResoluti",
             "attempts": 1,
             "instance": ""
           },
           "Emre Ozpeynirci": {
-            "status": "ok",
-            "count": 10,
-            "detail": "",
+            "status": "error",
+            "count": 0,
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
-            "instance": "nitter.mizuki.st"
+            "instance": ""
           },
           "Dolu Batarya": {
             "status": "ok",
@@ -196,7 +112,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.jaydenha.uk/ahmetcelik2016/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by NameResol",
             "attempts": 1,
             "instance": ""
           },
@@ -212,7 +128,7 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "HakanDOgu": {
             "status": "ok",
@@ -226,14 +142,14 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "VeyselKarani": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.netbub.com"
+            "instance": "nitter.mizuki.st"
           },
           "Sekizsilindir": {
             "status": "ok",
@@ -250,285 +166,224 @@
             "instance": ""
           },
           "_metrics": {
-            "found": 157,
-            "after_keyword": 99,
-            "after_time": 7,
-            "after_posted": 5,
-            "after_duplicate": 5,
-            "after_shared_variant_cooldown": 5
+            "found": 147,
+            "after_keyword": 91,
+            "after_time": 3,
+            "after_posted": 1,
+            "after_duplicate": 1,
+            "after_shared_variant_cooldown": 1
           }
         },
         "metrics": {
-          "found": 157,
-          "after_keyword": 99,
-          "after_time": 7,
-          "after_posted": 5,
-          "after_duplicate": 5,
-          "after_shared_variant_cooldown": 5
+          "found": 147,
+          "after_keyword": 91,
+          "after_time": 3,
+          "after_posted": 1,
+          "after_duplicate": 1,
+          "after_shared_variant_cooldown": 1
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T06:02:39.080699+03:00"
+      "updated_at": "2026-11-22T07:04:07.029516+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
-          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
-          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
-          "source_instance": "nitter.mizuki.st",
-          "published": "2026-11-21T16:46:30+00:00",
-          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
-          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
+          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T07:01:02.498140+03:00",
+          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
+          "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
+          "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
+            "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Emre Ozpeynirci",
+          "source_name": "LogDergisi",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
-          "base_ai_score": 85,
+          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
+          "base_ai_score": 45,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 16,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 12
+            "etkilesim_potansiyeli": 10,
+            "benzersizlik": 8,
+            "gundem_gucu": 9,
+            "paylasilabilirlik": 4
           },
-          "score": 87,
+          "score": 51,
           "score_reason": "ai_scored",
-          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
-          "freshness_bonus": 1,
+          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
+          "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "score": 87,
-        "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
+        "score": 51,
+        "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
         "trend_count": 1,
         "trend_bonus": 1,
-        "freshness_bonus": 1,
+        "freshness_bonus": 10,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 23,
-          "benzersizlik": 16,
-          "gundem_gucu": 16,
-          "paylasilabilirlik": 12
+          "etkilesim_potansiyeli": 10,
+          "benzersizlik": 8,
+          "gundem_gucu": 9,
+          "paylasilabilirlik": 4
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
+        "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
         "skipped": false,
         "threshold": 30,
         "top_articles": [
           {
-            "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
-            "score": 87,
-            "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 23,
-              "benzersizlik": 16,
-              "gundem_gucu": 16,
-              "paylasilabilirlik": 12
-            }
-          },
-          {
-            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
-            "score": 81,
-            "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 20,
-              "benzersizlik": 15,
-              "gundem_gucu": 16,
-              "paylasilabilirlik": 10
-            }
-          },
-          {
             "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-            "score": 61,
+            "score": 51,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 12,
-              "benzersizlik": 10,
-              "gundem_gucu": 11,
-              "paylasilabilirlik": 8
+              "etkilesim_potansiyeli": 10,
+              "benzersizlik": 8,
+              "gundem_gucu": 9,
+              "paylasilabilirlik": 4
             }
           }
         ],
-        "scored_count": 5,
-        "cooldown_candidates": [
-          {
-            "title": "Tesla, otonom sürüş yazılımı FSD v15’i tanıttı: İşte tüm yenilikler",
-            "link": "https://www.donanimhaber.com/tesla-fsd-v15-tanitildi-iste-tum-yenilikler--213229",
-            "score": 81,
-            "score_reason": "ai_scored",
-            "source_name": "Donanimhaber",
-            "topic_fingerprint": "fsd-otonom-ste-surus-tanitti-tesla-v15-yazilimi-yenilikler"
-          },
-          {
-            "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
-            "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
-            "score": 61,
-            "score_reason": "ai_scored",
-            "source_name": "LogDergisi",
-            "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom"
-          },
-          {
-            "title": "Fiat, 2027 yılı için neler planlıyor?",
-            "link": "https://tr.motor1.com/news/816332/fiat-2027-planlar/",
-            "score": 44,
-            "score_reason": "ai_scored",
-            "source_name": "Motor1 TR",
-            "topic_fingerprint": "2027-fiat-neler-planliyor-yili"
-          },
-          {
-            "title": "Heyecan dorukta 😀 . Elektrikli otomobil nefis bir şey. Orası kesin. Bazen böyle denk geliyor. %100 heyecan, %100 adrenalin.",
-            "link": "https://x.com/murattosunMSE/status/2124244795136598243",
-            "score": 22,
-            "score_reason": "ai_scored",
-            "source_name": "MuratTosun",
-            "topic_fingerprint": "100-100-adrenalin-bazen-boyle-denk-dorukta-elektrikli-geliyor-heyecan-heyecan-kesin-nefis-orasi-otomobil-sey"
-          }
-        ]
+        "scored_count": 1,
+        "cooldown_candidates": []
       },
       "error": null,
-      "updated_at": "2026-11-22T06:02:42.794690+03:00"
+      "updated_at": "2026-11-22T07:04:08.681172+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
-          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
-          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
-          "source_instance": "nitter.mizuki.st",
-          "published": "2026-11-21T16:46:30+00:00",
-          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
-          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
+          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
+          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T07:01:02.498140+03:00",
+          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
+          "image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
+          "rss_image_url": "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
+            "https://www.log.com.tr/wp-content/uploads/2026/11/2026-11-20_16-31-34_4fHT3-660x371.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Emre Ozpeynirci",
+          "source_name": "LogDergisi",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
-          "base_ai_score": 85,
+          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
+          "base_ai_score": 45,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 16,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 12
+            "etkilesim_potansiyeli": 10,
+            "benzersizlik": 8,
+            "gundem_gucu": 9,
+            "paylasilabilirlik": 4
           },
-          "score": 87,
+          "score": 51,
           "score_reason": "ai_scored",
-          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
-          "freshness_bonus": 1,
+          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
+          "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress."
+          "full_text": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’dayapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak."
         },
-        "post_text": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
-        "post_text_length": 459,
-        "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
-        "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
+        "post_text": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
+        "post_text_length": 437,
+        "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
+        "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-22T06:02:57.785405+03:00"
+      "updated_at": "2026-11-22T07:04:26.086044+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe",
-          "link": "https://x.com/eozpeynirci/status/2124182678333235594",
-          "nitter_url": "https://nitter.mizuki.st/eozpeynirci/status/2124182678333235594#m",
-          "source_instance": "nitter.mizuki.st",
-          "published": "2026-11-21T16:46:30+00:00",
-          "summary": "816 beygirlik elektrikli AMG'yi kızımla F1 pistinde test ettik‼️ Dün İstanbul Park'ta yeni Mercedes-AMG GT 55 4 Kapı Coupe'nin direksiyonundaydık. Benim için en güzel tarafı, kızımın ilk kez bir F1 pistinde, hem de 816 beygirlik bir otomobili kullanmasıydı. Heyecanı görülmeye değerdi. Üstelik yaklaşık 2 tur boyunca gayet başarılıydı. 👏 🧿 💢 816 bg güç, 1.860 Nm tork 💢 0-100 km/s: 2,5 saniye 💢 Menzil: 675 km (WLTP) 💢 10-80 şarj: 11 dakika (600 kW) 💢 Türkiye fiyatı: 13.275.000 TL Elektrikli olduğu için %75 ÖTV'ye tabi. Bu nedenle sunduğu performansa göre Türkiye'deki en iyi fiyat/performans seçeneklerinden biri olduğunu düşünüyorum. (Benzinli olsaydı %220 ÖTV bu arada) 1.169 beygirlik GT 63 versiyonu ise 17,5 milyon TL fiyatla özel sipariş üzerine gelecek. Ama dün benim için 816 beygirden daha önemlisi, kızımla aynı pistte yaşadığımız bu deneyimdi. Onun heyecanı yetti ❤️ 🧿 #toohardtoresist #amgnextera #gt4doorcoupe Video",
-          "image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-          "rss_image_url": "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg",
-          "image_candidates": [
-            "https://pbs.twimg.com/media/HXqcvWSW8AA6flO.jpg"
-          ],
-          "image_source": "nitter_still",
-          "source_name": "Emre Ozpeynirci",
+          "title": "Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak",
+          "link": "https://www.log.com.tr/fiat-fastback-ve-fiat-grizzly-24-kasimda-fiat-showroomlarinda-olacak/",
+          "nitter_url": "",
+          "source_instance": "",
+          "published": "2026-11-22T07:01:02.498140+03:00",
+          "summary": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’da yapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak. Fiat Fastback ve Fiat Grizzly, 24 Kasım’da Fiat Showroom’larında olacak yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı.",
+          "image_url": "",
+          "rss_image_url": "",
+          "image_candidates": [],
+          "image_source": "no_image",
+          "source_name": "LogDergisi",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-100-169-220-275-600-675-816-816-816-816-860-amg-amg-amgnextera-arada-ayni-basariliydi-benim-benim-benzinli-beygirden-beygirlik-beygirlik-beygirlik-biri-boyunca-coupe-dakika-degerdi-deneyimdi-direksiyonundaydik-dun-dun-dusunuyorum-elektrikli-elektrikli-ettik-fiyat-fiyati-fiyatla-gayet-gelecek-gorulmeye-gt4doorcoupe-guc-guzel-hem-heyecani-heyecani-ise-iyi-kapi-kez-kizimin-kizimla-kizimla-kullanmasiydi-menzil-mercedes-milyon-nedenle-oldugu-oldugunu-olsaydi-onemlisi-onun-otomobili-otv-otv-ozel-park-performans-performansa-pistinde-pistinde-pistte-saniye-sarj-seceneklerinden-siparis-stanbul-sundugu-tabi-tarafi-test-toohardtoresist-tork-tur-turkiye-turkiye-ustelik-uzerine-versiyonu-wltp-yaklasik-yasadigimiz-yetti",
-          "base_ai_score": 85,
+          "topic_fingerprint": "fastback-fiat-fiat-fiat-grizzly-kasim-larinda-olacak-showroom",
+          "base_ai_score": 45,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 16,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 12
+            "etkilesim_potansiyeli": 10,
+            "benzersizlik": 8,
+            "gundem_gucu": 9,
+            "paylasilabilirlik": 4
           },
-          "score": 87,
+          "score": 51,
           "score_reason": "ai_scored",
-          "score_explanation": "Yüksek performans, baba-kız hikayesi, F1 pisti deneyimi ve fiyat/vergi analizi bir arada; viral olmak için mükemmel bir kombinasyon.",
-          "freshness_bonus": 1,
+          "score_explanation": "Yeni model lansmanları yerel pazar için önemli ve güncel bir gelişme olsa da, genel kitleden ziyade marka takipçilerini ilgilendiren standart bir ticari haber niteliğinde.",
+          "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress.",
-          "post_text_for_card": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
-          "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
-          "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
+          "full_text": "Fiat Türkiye tarafından yapılan açıklamaya göre Fiat Fastback ve Fiat Grizzly’nin Türkiye lansmanı 23 Kasım’dayapılacak. Araçların 24 Kasım’da Fiat Showroom’larında olacağını açıklayan şirket, modellerin merak edilen fiyatlarını da yüksek ihtimalle 23 Kasım etkinliğinde duyuracak. 4,5 metrenin altındaki kompakt boyutlarına rağmen geniş iç hacim sunduğu söylenen modellerle ilgili bir değerlendirmede bulunan Fiat CEO’su ve Stellantis Global CMO’su Olivier Francois, “Grande Panda, Fiat’ın erişilebilir fiyatlı aile otomobilleri segmentine dönüşünü simgeliyordu. Fiat Fastback ve Grizzly ile ise farklı ihtiyaçlara ve farklı yaşam tarzlarına göre tasarlanmış iki yeni model ekleyerek bu ürün gamını tamamlıyoruz. Ancak bu araçların ortak noktası aynı fikirden doğmaları: akıllı, ulaşılabilir ve Fiat’ın tasarım DNA’sına sadık olmaları. Bu iki modelle birlikte Fiat, eksiksiz ve tutarlı bir ürün ailesiyle aile mobilitesi pazarının merkezine yeniden dönüyor.” diye konuşmuştu. Modeller pazara benzinli, elektrikli ve hibrit altyapılarla çıkarılacak.",
+          "post_text_for_card": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
+          "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
+          "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
           "image_sources": [
-            "nitter_still"
+            "no_image"
           ],
-          "prepared_image_count": 1,
-          "original_image_urls": [
-            "https://pbs.twimg.com/media/HXqcvWPXoAADB7S.jpg?name=orig"
-          ]
+          "prepared_image_count": 0,
+          "original_image_urls": []
         },
-        "post_text": "13.275.000 TL LİSTE FİYATIYLA GELEN ELEKTRİKLİ GT 55, İSTANBUL PARK'TA PİSTE ÇIKTI.\n\n816 beygir güç ve 1.860 Nm tork üreten model, elektrikli olduğu için yüzde 75 ÖTV diliminde yer alıyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşıyor.\n\n675 km WLTP menzili sunan otomobil, 600 kW şarj ile yüzde 10'dan yüzde 80'e 11 dakikada geliyor.\n\nYüksek vergi oranlarının standart olduğu pazarda, bu güç seviyesi için belirlenen rakam alışılmışın dışında bir denge yaratıyor.",
-        "story_card_title": "816 beygirlik AMG İstanbul Park'ta piste çıktı!",
-        "story_card_subtitle": "Yeni Mercedes-AMG GT 55 4 Kapı Coupe, 13.275.000 TL'lik Türkiye fiyatıyla dikkat çekiyor. Elektrikli altyapısı sayesinde yüzde 75 ÖTV diliminde yer alan otomobil, 816 beygir güç ve 1.860 Nm tork üretiyor. 0'dan 100 km/s hıza 2,5 saniyede ulaşılan model, 675 kilometrelik menzil sunuyor.",
-        "image_path": "/tmp/otoxtra_img_gi1m8gup.jpg",
-        "image_paths": [
-          "/tmp/otoxtra_img_gi1m8gup.jpg"
-        ],
-        "image_source": "nitter_still",
-        "image_count": 1
+        "post_text": "TARİH NETLEŞTİ: FİAT FASTBACK VE FİAT GRIZZLY 24 KASIM'DA SHOWROOM'LARDA.\n\nTürkiye lansmanı 23 Kasım'da yapılacak iki model, 4,5 metrenin altındaki kompakt boyutlarıyla geniş hacim iddiası taşıyor.\n\nFiyatların açıklanacağı 23 Kasım öncesinde asıl merak edilen, bu iki yeni seçeneğin markanın aile mobilitesi pazarındaki iddiasını ne kadar ileri taşıyacağı.\n\nListe fiyatları netleşmeden bu segmentteki rekabetin yönünü kestirmek hâlâ zor.",
+        "story_card_title": "FIAT İDDİALI İKİLİYİ 24 KASIM'DA GÖSTERİYOR",
+        "story_card_subtitle": "Türkiye lansmanı 23 Kasım'da gerçekleştirilecek olan Fiat Fastback ve Fiat Grizzly modelleri, 24 Kasım itibarıyla Fiat showroom'larındaki yerini alacak. Kompakt boyutlarına rağmen sundukları geniş iç hacim iddiasıyla dikkat çeken iki aracın merakla beklenen liste fiyatları da büyük ihtimalle lansman gecesinde netleşecek. Fiyatlar resmen açıklanmadan bu segmentteki rekabetin dengesini tahmin etmek oldukça zor görünüyor.",
+        "image_path": "",
+        "image_paths": [],
+        "image_source": "no_image",
+        "image_count": 0
       },
       "error": null,
-      "updated_at": "2026-11-22T06:03:10.678814+03:00"
+      "updated_at": "2026-11-22T07:04:49.948158+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189160806916499",
+        "post_id": "678053852057751_122189165906916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
-            "success": true,
-            "id": "18357326320301898",
-            "error": ""
+            "success": false,
+            "id": "",
+            "error": "story_card_missing"
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
-            "success": true,
-            "id": "1639754004582344",
-            "error": ""
+            "success": false,
+            "id": "",
+            "error": "story_card_missing"
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T06:03:39.544513+03:00"
+      "updated_at": "2026-11-22T07:04:55.665052+03:00"
     }
   }
 }
