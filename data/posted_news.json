@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Subaru'nun elektrikli station wagon'u 510 bg güç sunacak!",
-      "url": "https://tr.motor1.com/news/813080/subaru-ev-station-510hp-teaser/",
-      "topic_fingerprint": "510-elektrikli-guc-station-subaru-sunacak-wagon",
-      "source": "Motor1 TR",
-      "score": 65,
-      "trend_count": 1,
-      "posted_at": "2026-10-23T20:03:41.581458+03:00",
-      "fb_post_id": "678053852057751_122184968852916499",
-      "image_source": "meta_og",
-      "image_count": 4,
-      "hook": "Subaru'nun çift elektromotorlu station wagon'u 510 bg güçle piste çıktı. Bu Outback prototipi, Toyota işbirliği olmadan "
-    },
-    {
       "title": "Chery’den SUV’ların dışına çıkan tasarım: Yeni Lepas Aura tanıtıldı",
       "url": "https://www.donanimhaber.com/chery-den-suv-larin-disina-cikan-tasarim-yeni-lepas-aura--212005",
       "topic_fingerprint": "aura-chery-cikan-disina-larin-lepas-suv-tasarim",
@@ -2833,6 +2820,19 @@
       "image_source": "article_img",
       "image_count": 1,
       "hook": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF."
+    },
+    {
+      "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+      "url": "https://www.donanimhaber.com/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti--213233",
+      "topic_fingerprint": "dusunceleriyle-etti-gta-implanti-kontrol-neuralink-oynatti-oyunu",
+      "source": "Donanimhaber",
+      "score": 90,
+      "trend_count": 1,
+      "posted_at": "2026-11-22T20:15:38.439358+03:00",
+      "fb_post_id": "678053852057751_122189232908916499",
+      "image_source": "article_img",
+      "image_count": 1,
+      "hook": "Neuralink implantı, henüz çıkmayan GTA 6'yı doğrudan düşünce gücüyle oynattı."
     }
   ],
   "daily_counts": {
@@ -2863,9 +2863,9 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 7
+    "2026-11-22": 8
   },
-  "last_check_time": "2026-11-22T19:13:07.180490+03:00",
+  "last_check_time": "2026-11-22T20:15:56.384900+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-23": 10,
@@ -2898,7 +2898,7 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 9
+      "2026-11-22": 10
     },
     "weekly": {
       "2026-W32": {
@@ -3097,8 +3097,8 @@
         "report_sent_at": "2026-11-16T06:00:26.664388+03:00"
       },
       "2026-W47": {
-        "actions": 69,
-        "shares": 25,
+        "actions": 70,
+        "shares": 26,
         "error_total": 0,
         "errors": {},
         "skip_total": 4,

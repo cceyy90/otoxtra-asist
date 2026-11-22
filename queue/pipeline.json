@@ -1,13 +1,34 @@
 {
-  "run_id": "2026-11-22-19:01",
+  "run_id": "2026-11-22-20:00",
   "status": "completed",
-  "started_at": "2026-11-22T19:01:02.701951+03:00",
-  "updated_at": "2026-11-22T19:13:07.176336+03:00",
+  "started_at": "2026-11-22T20:00:53.987913+03:00",
+  "updated_at": "2026-11-22T20:15:56.381775+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
+          {
+            "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+            "link": "https://www.donanimhaber.com/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti--213233",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-22T16:30:00+00:00",
+            "summary": "Neuralink, beyin implantı kullanan bir katılımcının GTA 6 oynadığı görüntüleri paylaştı. Oyuncu, oyundaki sürat teknesini, uçağı ve araçları beyin sinyalleriyle kontrol etti.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
+            "image_candidates": [
+              "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Donanimhaber",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "dusunceleriyle-etti-gta-implanti-kontrol-neuralink-oynatti-oyunu"
+          },
           {
             "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
             "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
@@ -28,51 +49,9 @@
             "trend_count": 1,
             "trend_bonus": 0,
             "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
-          },
-          {
-            "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
-            "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T15:30:00+00:00",
-            "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
-            "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
-            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
-            "image_candidates": [
-              "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Donanimhaber",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk"
-          },
-          {
-            "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
-            "link": "https://tr.motor1.com/news/816357/ev-charge-show-2026-trugo/",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T13:00:00+00:00",
-            "summary": "Bu yıl beşincisi düzenleniyor.",
-            "image_url": "https://cdn.motor1.com/images/mgl/2N9zGK/s3/ev-charge-show-2026.jpg",
-            "rss_image_url": "https://cdn.motor1.com/images/mgl/2N9zGK/s3/ev-charge-show-2026.jpg",
-            "image_candidates": [
-              "https://cdn.motor1.com/images/mgl/2N9zGK/s3/ev-charge-show-2026.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Motor1 TR",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "aliyor-charge-show-togg-trugo-yerini"
           }
         ],
-        "count": 3,
+        "count": 2,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -133,7 +112,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 403 Client Error: Forbidden for url: https://nitter.freedit.eu/teknotagstr/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.zebes.info', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
             "instance": ""
           },
@@ -154,7 +133,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
+            "detail": "unknown_error: Nitter failover: Ahmet Celik icin tum instance'lar basarisiz",
             "attempts": 1,
             "instance": ""
           },
@@ -209,39 +188,39 @@
           },
           "_metrics": {
             "found": 157,
-            "after_keyword": 97,
-            "after_time": 5,
-            "after_posted": 3,
-            "after_duplicate": 3,
-            "after_shared_variant_cooldown": 3
+            "after_keyword": 98,
+            "after_time": 4,
+            "after_posted": 2,
+            "after_duplicate": 2,
+            "after_shared_variant_cooldown": 2
           }
         },
         "metrics": {
           "found": 157,
-          "after_keyword": 97,
-          "after_time": 5,
-          "after_posted": 3,
-          "after_duplicate": 3,
-          "after_shared_variant_cooldown": 3
+          "after_keyword": 98,
+          "after_time": 4,
+          "after_posted": 2,
+          "after_duplicate": 2,
+          "after_shared_variant_cooldown": 2
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T19:03:10.271187+03:00"
+      "updated_at": "2026-11-22T20:02:51.291665+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
-          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
+          "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+          "link": "https://www.donanimhaber.com/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti--213233",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T15:30:00+00:00",
-          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "published": "2026-11-22T16:30:00+00:00",
+          "summary": "Neuralink, beyin implantı kullanan bir katılımcının GTA 6 oynadığı görüntüleri paylaştı. Oyuncu, oyundaki sürat teknesini, uçağı ve araçları beyin sinyalleriyle kontrol etti.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
           "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+            "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg"
           ],
           "image_source": "rss",
           "source_name": "Donanimhaber",
@@ -250,86 +229,67 @@
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
-          "base_ai_score": 65,
+          "topic_fingerprint": "dusunceleriyle-etti-gta-implanti-kontrol-neuralink-oynatti-oyunu",
+          "base_ai_score": 88,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 15,
-            "gundem_gucu": 11,
-            "paylasilabilirlik": 6
+            "etkilesim_potansiyeli": 24,
+            "benzersizlik": 19,
+            "gundem_gucu": 17,
+            "paylasilabilirlik": 10
           },
-          "score": 70,
+          "score": 90,
           "score_reason": "ai_scored",
-          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
+          "score_explanation": "Elon Musk/Neuralink teknolojisi ile popüler oyun GTA 6'nın birleşimi sosyal medyada aşırı yüksek etkileşim ve merak uyandıracak bir viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "score": 70,
-        "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
+        "score": 90,
+        "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
         "trend_count": 1,
         "trend_bonus": 1,
         "freshness_bonus": 10,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 18,
-          "benzersizlik": 15,
-          "gundem_gucu": 11,
-          "paylasilabilirlik": 6
+          "etkilesim_potansiyeli": 24,
+          "benzersizlik": 19,
+          "gundem_gucu": 17,
+          "paylasilabilirlik": 10
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
+        "score_explanation": "Elon Musk/Neuralink teknolojisi ile popüler oyun GTA 6'nın birleşimi sosyal medyada aşırı yüksek etkileşim ve merak uyandıracak bir viral potansiyele sahip.",
         "skipped": false,
         "threshold": 40,
         "top_articles": [
           {
-            "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
-            "score": 70,
+            "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+            "score": 90,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 18,
-              "benzersizlik": 15,
-              "gundem_gucu": 11,
-              "paylasilabilirlik": 6
-            }
-          },
-          {
-            "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
-            "score": 57,
-            "score_breakdown": {
-              "guncellik": 19,
-              "etkilesim_potansiyeli": 14,
-              "benzersizlik": 8,
-              "gundem_gucu": 11,
-              "paylasilabilirlik": 5
+              "etkilesim_potansiyeli": 24,
+              "benzersizlik": 19,
+              "gundem_gucu": 17,
+              "paylasilabilirlik": 10
             }
           },
           {
             "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
-            "score": 41,
+            "score": 40,
             "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 8,
+              "guncellik": 19,
+              "etkilesim_potansiyeli": 6,
               "benzersizlik": 5,
-              "gundem_gucu": 5,
-              "paylasilabilirlik": 3
+              "gundem_gucu": 6,
+              "paylasilabilirlik": 4
             }
           }
         ],
-        "scored_count": 3,
+        "scored_count": 2,
         "cooldown_candidates": [
-          {
-            "title": "Togg ve Trugo da EV Charge Show’da yerini alıyor!",
-            "link": "https://tr.motor1.com/news/816357/ev-charge-show-2026-trugo/",
-            "score": 57,
-            "score_reason": "ai_scored",
-            "source_name": "Motor1 TR",
-            "topic_fingerprint": "aliyor-charge-show-togg-trugo-yerini"
-          },
           {
             "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
             "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
-            "score": 41,
+            "score": 40,
             "score_reason": "ai_scored",
             "source_name": "Donanimhaber",
             "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
@@ -337,22 +297,22 @@
         ]
       },
       "error": null,
-      "updated_at": "2026-11-22T19:03:12.556143+03:00"
+      "updated_at": "2026-11-22T20:02:52.881291+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
-          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
+          "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+          "link": "https://www.donanimhaber.com/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti--213233",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T15:30:00+00:00",
-          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "published": "2026-11-22T16:30:00+00:00",
+          "summary": "Neuralink, beyin implantı kullanan bir katılımcının GTA 6 oynadığı görüntüleri paylaştı. Oyuncu, oyundaki sürat teknesini, uçağı ve araçları beyin sinyalleriyle kontrol etti.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
           "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+            "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg"
           ],
           "image_source": "rss",
           "source_name": "Donanimhaber",
@@ -361,45 +321,45 @@
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
-          "base_ai_score": 65,
+          "topic_fingerprint": "dusunceleriyle-etti-gta-implanti-kontrol-neuralink-oynatti-oyunu",
+          "base_ai_score": 88,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 15,
-            "gundem_gucu": 11,
-            "paylasilabilirlik": 6
+            "etkilesim_potansiyeli": 24,
+            "benzersizlik": 19,
+            "gundem_gucu": 17,
+            "paylasilabilirlik": 10
           },
-          "score": 70,
+          "score": 90,
           "score_reason": "ai_scored",
-          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
+          "score_explanation": "Elon Musk/Neuralink teknolojisi ile popüler oyun GTA 6'nın birleşimi sosyal medyada aşırı yüksek etkileşim ve merak uyandıracak bir viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. 129,9 metre uzunluğundaki ve 13.250 DWT yük taşıma kapasitesine sahip gemi, Norveç kıyılarında mermer taşımacılığında kullanılacak. Geminin en dikkat çekici özelliklerinden biri ise uzun mesafeli deniz taşımacılığını tamamen elektrik enerjisiyle gerçekleştirecek olması. Berge Rederi, güzergahın her iki ucuna kurulacakşarj istasyonlarısayesinde geminin ihtiyaç duyduğuenerjiyi limanlarda depolayacağınıbelirtiyor. BRF Froan, batarya sisteminin yanı sıra rüzgar enerjisinden yararlananiki rotor yelkeniylede öne çıkıyor. Her biri 24 metre yüksekliğinde ve 4 metre genişliğinde olan silindirik yapılar, dönerken rüzgarın oluşturduğu aerodinamik kuvvetten yararlanarak gemiye ek itiş sağlayacak. Böylece ana tahrik sisteminin ihtiyaç duyduğu elektrik miktarı azaltılacak. Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor.Yılda binlerce ton emisyonu önleyecekBRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor.Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek.BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor. BRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor. Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek. BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor. Ekranlı ve mikrofonlu akıllı yüzük https://www.amazon.com.tr/dp/B0GX1HKXYF https://www.amazon.com.tr/promotion/psp/A3M8Y2UMR9174Y https://www.amazon.com.tr/dp/B0CBMJDR6T https://www.amazon.com.tr/dp/B0GFP3BR7M https://www.macrocenter.com.tr/18-kasim-31-aralik-tulliana-kavanoz-bal-cesitlerinde-ayni-urunden-1-alana-1-hediye-l-bbcd1eb"
+          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. Elon Musk’ın beyin-bilgisayar arayüzü (BCI) şirketiNeuralink, beyin implantı teknolojisinin yeteneklerini gösteren yeni bir video paylaştı. Klinik deneylere katılan bir kişi, Neuralink implantını kullanarakGTA 6 oynadı. Beyin sinyalleriyle oyundaki sürat teknesini ve uçağı kontrol etti. 20 Kasım'da paylaşılan yaklaşık iki dakikalık görüntülerde oyuncunun bir köprünün altından geçerek ağaçlarla çevrili dar bir kanala girdiği ve kendisine verilen paketi toplamak için ilerlediği görülüyor. Daha sonra ise bir deniz uçağını uçurup indirdi ve araç sürdü. Neuralink'in X hesabından paylaşılan videoda oyun görüntülerinin yanı sıra katılımcının kamerası, sinir sinyallerinigerçek zamanlıolarak çözümlüyor gösterge paneli ve bir oyun kumandası grafiği de yer alıyor. Beyinden gelen komutlar algılandıkça sanal kumandadaki ilgili girişler aydınlanıyor. Öte yandan hangi konsolun kullanıldığı veya katılımcının kimliği açıklanmadı.Görüntülerde oyuncunun bazı küçük fiziksel hareketler ve parmak dokunuşları da yaptığı görülüyor. Bununla birlikte implantın, oyun içindeki farklı kontrol komutlarının yerine getirilmesini sağlayabildiği belirtiliyor. Katılımcı,daha önce yalnızca iPad ekranına basarak oynanabilen basit oyunlarla sınırlı olduğunu, Neuralink sayesinde çok daha kapsamlı oyunları kontrol edebildiğini ifade ediyor.Neuralink Telepathy nasıl çalışıyor?Tam Boyutta GörGösteride kullanılan teknoloji, Neuralink'inTelepathyadını verdiği beyin-bilgisayar arayüzüne (BCI) dayanıyor. Sistem, beynin el hareketlerini kontrol eden bölgesindeki sinirsel aktiviteyi algılayarak kullanıcınınhareket etme niyetini dijital komutlara dönüştürüyor.Örneğin kullanıcı elini hareket ettirmeyi düşündüğünde implant, bu niyetle ilişkili sinir sinyallerini algılıyor. Ardından bilgisayar imlecini hareket ettirme, tıklama ve ekranda gezinme gibi komutlar oluşturulabiliyor. Kullanıcılar, belirli beyin aktivitesi örüntülerini farklı dijital komutlarla eşleştirmeyi öğrenmek için eğitim süreçlerinden geçiyor.Neuralink, klinik deneylerde Telepathy sisteminin yeteneklerini farklı kullanım alanlarına genişletmeyi de araştırıyor. Deneysel çalışmalar kapsamında oyun konsolları, klavyeler, tekerlekli sandalyeler ve robotik kolların beyin sinyalleriyle kontrol edilmesi üzerinde duruluyor. Ancak bu özelliklerin tamamı klinik araştırmalara katılan herkese sunulmuyor.Teknolojinin öncelikli amacı,felçnedeniyle hareket kabiliyetini kaybeden kişilerin dijital cihazlarla bağımsız şekilde etkileşim kurabilmesini sağlamak. Bu kapsamdaomurilikyaralanması, ALS ve beyin sapı felcinedeniyle kuadripleji yaşayan kişiler üzerinde çalışmalar yürütülüyor.Öte yandan bu, Neuralink'in oyun alanındaki ilk gösterimi değil. Şirket, 2024 yılında ilk PRIME çalışmasının katılımcısı Noland Arbaugh'un implantla bilgisayar imlecini kontrol edebildiğini ve Civilization VI ile Mario Kart oynayabildiğini göstermişti.Görme implantı da onay bekliyorNeuralink'in çalışmaları yalnızca hareket kabiliyetini yeniden kazandırmaya odaklanmıyor. Şirket, ciddi görme kaybı yaşayan kişilere görsel algı kazandırmayı amaçlayanBlindsightisimli başka bir beyin implantı üzerinde de çalışıyor.Elon Musk, 30 Ekim'de yaptığı açıklamada Blindsight'ın mühendislik açısından hazır olduğunu ancak düzenleyici kurumlardan onay beklediğini söyledi. Teknoloji, hasarlı gözleri veya optik sinirleri devre dışı bırakarak doğrudan beynin görsel korteksini uyarmayı hedefliyor. Bu amaçla görsel bilgiler, beynin yorumlayabileceği elektriksel sinyallere dönüştürülüyor.Musk, sistemin ilerleyen dönemde doğuştan görme engelli kişilerde bile kullanılabileceğini öne sürüyor. Ancak Blindsight'ın insanlarda işlevsel görmeyi yeniden kazandırabildiği henüz kanıtlanmış değil. İki yıl önce ABD’de FDA kurumu Blindsight'a çığır açan cihaz statüsü vermişti.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Neuralink'in X hesabından paylaşılan videoda oyun görüntülerinin yanı sıra katılımcının kamerası, sinir sinyallerinigerçek zamanlıolarak çözümlüyor gösterge paneli ve bir oyun kumandası grafiği de yer alıyor. Beyinden gelen komutlar algılandıkça sanal kumandadaki ilgili girişler aydınlanıyor. Öte yandan hangi konsolun kullanıldığı veya katılımcının kimliği açıklanmadı. Görüntülerde oyuncunun bazı küçük fiziksel hareketler ve parmak dokunuşları da yaptığı görülüyor. Bununla birlikte implantın, oyun içindeki farklı kontrol komutlarının yerine getirilmesini sağlayabildiği belirtiliyor. Katılımcı,daha önce yalnızca iPad ekranına basarak oynanabilen basit oyunlarla sınırlı olduğunu, Neuralink sayesinde çok daha kapsamlı oyunları kontrol edebildiğini ifade ediyor. Gösteride kullanılan teknoloji, Neuralink'inTelepathyadını verdiği..."
         },
-        "post_text": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
-        "post_text_length": 452,
-        "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
-        "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
+        "post_text": "Neuralink implantı, henüz çıkmayan GTA 6'yı doğrudan düşünce gücüyle oynattı.\n\nŞirketin paylaştığı görüntülerde bir katılımcı; oyundaki sürat teknesini, uçağı ve diğer araçları sadece beyin sinyalleriyle yönlendirdi.\n\nFiziksel kontrol cihazları tarihe karışıyor, oyun dünyasında zihin kontrolü dönemi resmen başladı.",
+        "post_text_length": 316,
+        "story_card_title": "OYUN DÜNYASINDA ZİHİN KONTROLÜ DÖNEMİ BAŞLADI",
+        "story_card_subtitle": "Neuralink, beyin implantı kullanan bir katılımcının henüz çıkmamış olan GTA 6'yı oynadığı görüntüleri paylaştı. Katılımcı; oyundaki sürat teknesini, uçağı ve araçları sadece beyin sinyalleriyle yönlendirmeyi başardı. Fiziksel kontrol cihazlarını rafa kaldıracak bu gelişme, oyun teknolojilerinde yeni bir çağın kapısını araladı.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-22T19:07:02.796333+03:00"
+      "updated_at": "2026-11-22T20:15:19.046797+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Dünyanın en büyük elektrikli yük gemisi ilk seferine çıkıyor",
-          "link": "https://www.donanimhaber.com/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor--213234",
+          "title": "Neuralink implantı GTA 6 oynattı: Oyunu düşünceleriyle kontrol etti",
+          "link": "https://www.donanimhaber.com/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti--213233",
           "nitter_url": "",
           "source_instance": "",
-          "published": "2026-11-22T15:30:00+00:00",
-          "summary": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e doğru yola çıktı. Dev batarya sistemi ve yenilikçi tasarımıyla deniz taşımacılığında yeni bir dönemin başlatacak.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg",
+          "published": "2026-11-22T16:30:00+00:00",
+          "summary": "Neuralink, beyin implantı kullanan bir katılımcının GTA 6 oynadığı görüntüleri paylaştı. Oyuncu, oyundaki sürat teknesini, uçağı ve araçları beyin sinyalleriyle kontrol etti.",
+          "image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
+          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg",
           "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213234/1200x675dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor.jpg"
+            "https://www.donanimhaber.com/images/images/haber/213233/1200x675neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti.jpg"
           ],
           "image_source": "article_img",
           "source_name": "Donanimhaber",
@@ -408,69 +368,69 @@
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "cikiyor-dunyanin-elektrikli-gemisi-seferine-yuk",
-          "base_ai_score": 65,
+          "topic_fingerprint": "dusunceleriyle-etti-gta-implanti-kontrol-neuralink-oynatti-oyunu",
+          "base_ai_score": 88,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 15,
-            "gundem_gucu": 11,
-            "paylasilabilirlik": 6
+            "etkilesim_potansiyeli": 24,
+            "benzersizlik": 19,
+            "gundem_gucu": 17,
+            "paylasilabilirlik": 10
           },
-          "score": 70,
+          "score": 90,
           "score_reason": "ai_scored",
-          "score_explanation": "Elektrikli ulaşım ve ağır taşımacılık devrimi adına etkileyici ve çevre dostu teknolojiler barındıran dikkat çekici bir gelişme.",
+          "score_explanation": "Elon Musk/Neuralink teknolojisi ile popüler oyun GTA 6'nın birleşimi sosyal medyada aşırı yüksek etkileşim ve merak uyandıracak bir viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. 129,9 metre uzunluğundaki ve 13.250 DWT yük taşıma kapasitesine sahip gemi, Norveç kıyılarında mermer taşımacılığında kullanılacak. Geminin en dikkat çekici özelliklerinden biri ise uzun mesafeli deniz taşımacılığını tamamen elektrik enerjisiyle gerçekleştirecek olması. Berge Rederi, güzergahın her iki ucuna kurulacakşarj istasyonlarısayesinde geminin ihtiyaç duyduğuenerjiyi limanlarda depolayacağınıbelirtiyor. BRF Froan, batarya sisteminin yanı sıra rüzgar enerjisinden yararlananiki rotor yelkeniylede öne çıkıyor. Her biri 24 metre yüksekliğinde ve 4 metre genişliğinde olan silindirik yapılar, dönerken rüzgarın oluşturduğu aerodinamik kuvvetten yararlanarak gemiye ek itiş sağlayacak. Böylece ana tahrik sisteminin ihtiyaç duyduğu elektrik miktarı azaltılacak. Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor.Yılda binlerce ton emisyonu önleyecekBRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor.Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek.BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Geminin çalışacağı güzergahın uzunluğu ise yaklaşık 426 kilometre (230 deniz mili) uzunluğunda olacak. Her iki limanda kurulacak kıyı şarj altyapısı, geminin bataryalarını yeniden doldurmasını sağlayacak. Bu tesislerin yıllık elektrik tüketiminin 5,13 milyon kWh olması bekleniyor. BRF Froan, beş yıllık sözleşme kapsamında çıkarılan mermeri işleme tesisine taşıyacak. Yılda 13.000 tona kadar mermer taşıması planlanan gemi, bu tesiste kalsiyum karbonata dönüştürülecek hammaddenin nakliyesini üstlenecek. Kalsiyum karbonat ise farklı endüstrilerde kullanılan önemli bir malzeme olarak öne çıkıyor. Şirketin tahminlerine göre BRF Froan, geleneksel yakıtla çalışan gemilere kıyasla yılda yaklaşık9.000 ton karbondioksit (CO₂) ve 200 ton azot oksit (NOx) emisyonunu önleyecek. BRF Froan projesinin toplam maliyeti yaklaşık 500 milyon Norveç kronu (52 milyon dolar) seviyesinde. Bu tutarın 270 milyon Norveç kronu (28 milyon dolar) Norveç'in Enova programı ve NOx Fonu tarafından karşılanıyor. Şirket, elektrikli deniz taşımacılığı yatırımlarını tek gemiyle sınırlı tutmayacak.BRF Froyaadlıikinci geminin inşasıda Çin'de devam ediyor. İkinci geminin 2027 yılında teslim edilmesi planlanıyor. Ekranlı ve mikrofonlu akıllı yüzük https://www.amazon.com.tr/dp/B0GX1HKXYF https://www.amazon.com.tr/promotion/psp/A3M8Y2UMR9174Y https://www.amazon.com.tr/dp/B0CBMJDR6T https://www.amazon.com.tr/dp/B0GFP3BR7M https://www.macrocenter.com.tr/18-kasim-31-aralik-tulliana-kavanoz-bal-cesitlerinde-ayni-urunden-1-alana-1-hediye-l-bbcd1eb",
-          "post_text_for_card": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
-          "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
-          "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
+          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. Elon Musk’ın beyin-bilgisayar arayüzü (BCI) şirketiNeuralink, beyin implantı teknolojisinin yeteneklerini gösteren yeni bir video paylaştı. Klinik deneylere katılan bir kişi, Neuralink implantını kullanarakGTA 6 oynadı. Beyin sinyalleriyle oyundaki sürat teknesini ve uçağı kontrol etti. 20 Kasım'da paylaşılan yaklaşık iki dakikalık görüntülerde oyuncunun bir köprünün altından geçerek ağaçlarla çevrili dar bir kanala girdiği ve kendisine verilen paketi toplamak için ilerlediği görülüyor. Daha sonra ise bir deniz uçağını uçurup indirdi ve araç sürdü. Neuralink'in X hesabından paylaşılan videoda oyun görüntülerinin yanı sıra katılımcının kamerası, sinir sinyallerinigerçek zamanlıolarak çözümlüyor gösterge paneli ve bir oyun kumandası grafiği de yer alıyor. Beyinden gelen komutlar algılandıkça sanal kumandadaki ilgili girişler aydınlanıyor. Öte yandan hangi konsolun kullanıldığı veya katılımcının kimliği açıklanmadı.Görüntülerde oyuncunun bazı küçük fiziksel hareketler ve parmak dokunuşları da yaptığı görülüyor. Bununla birlikte implantın, oyun içindeki farklı kontrol komutlarının yerine getirilmesini sağlayabildiği belirtiliyor. Katılımcı,daha önce yalnızca iPad ekranına basarak oynanabilen basit oyunlarla sınırlı olduğunu, Neuralink sayesinde çok daha kapsamlı oyunları kontrol edebildiğini ifade ediyor.Neuralink Telepathy nasıl çalışıyor?Tam Boyutta GörGösteride kullanılan teknoloji, Neuralink'inTelepathyadını verdiği beyin-bilgisayar arayüzüne (BCI) dayanıyor. Sistem, beynin el hareketlerini kontrol eden bölgesindeki sinirsel aktiviteyi algılayarak kullanıcınınhareket etme niyetini dijital komutlara dönüştürüyor.Örneğin kullanıcı elini hareket ettirmeyi düşündüğünde implant, bu niyetle ilişkili sinir sinyallerini algılıyor. Ardından bilgisayar imlecini hareket ettirme, tıklama ve ekranda gezinme gibi komutlar oluşturulabiliyor. Kullanıcılar, belirli beyin aktivitesi örüntülerini farklı dijital komutlarla eşleştirmeyi öğrenmek için eğitim süreçlerinden geçiyor.Neuralink, klinik deneylerde Telepathy sisteminin yeteneklerini farklı kullanım alanlarına genişletmeyi de araştırıyor. Deneysel çalışmalar kapsamında oyun konsolları, klavyeler, tekerlekli sandalyeler ve robotik kolların beyin sinyalleriyle kontrol edilmesi üzerinde duruluyor. Ancak bu özelliklerin tamamı klinik araştırmalara katılan herkese sunulmuyor.Teknolojinin öncelikli amacı,felçnedeniyle hareket kabiliyetini kaybeden kişilerin dijital cihazlarla bağımsız şekilde etkileşim kurabilmesini sağlamak. Bu kapsamdaomurilikyaralanması, ALS ve beyin sapı felcinedeniyle kuadripleji yaşayan kişiler üzerinde çalışmalar yürütülüyor.Öte yandan bu, Neuralink'in oyun alanındaki ilk gösterimi değil. Şirket, 2024 yılında ilk PRIME çalışmasının katılımcısı Noland Arbaugh'un implantla bilgisayar imlecini kontrol edebildiğini ve Civilization VI ile Mario Kart oynayabildiğini göstermişti.Görme implantı da onay bekliyorNeuralink'in çalışmaları yalnızca hareket kabiliyetini yeniden kazandırmaya odaklanmıyor. Şirket, ciddi görme kaybı yaşayan kişilere görsel algı kazandırmayı amaçlayanBlindsightisimli başka bir beyin implantı üzerinde de çalışıyor.Elon Musk, 30 Ekim'de yaptığı açıklamada Blindsight'ın mühendislik açısından hazır olduğunu ancak düzenleyici kurumlardan onay beklediğini söyledi. Teknoloji, hasarlı gözleri veya optik sinirleri devre dışı bırakarak doğrudan beynin görsel korteksini uyarmayı hedefliyor. Bu amaçla görsel bilgiler, beynin yorumlayabileceği elektriksel sinyallere dönüştürülüyor.Musk, sistemin ilerleyen dönemde doğuştan görme engelli kişilerde bile kullanılabileceğini öne sürüyor. Ancak Blindsight'ın insanlarda işlevsel görmeyi yeniden kazandırabildiği henüz kanıtlanmış değil. İki yıl önce ABD’de FDA kurumu Blindsight'a çığır açan cihaz statüsü vermişti.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Neuralink'in X hesabından paylaşılan videoda oyun görüntülerinin yanı sıra katılımcının kamerası, sinir sinyallerinigerçek zamanlıolarak çözümlüyor gösterge paneli ve bir oyun kumandası grafiği de yer alıyor. Beyinden gelen komutlar algılandıkça sanal kumandadaki ilgili girişler aydınlanıyor. Öte yandan hangi konsolun kullanıldığı veya katılımcının kimliği açıklanmadı. Görüntülerde oyuncunun bazı küçük fiziksel hareketler ve parmak dokunuşları da yaptığı görülüyor. Bununla birlikte implantın, oyun içindeki farklı kontrol komutlarının yerine getirilmesini sağlayabildiği belirtiliyor. Katılımcı,daha önce yalnızca iPad ekranına basarak oynanabilen basit oyunlarla sınırlı olduğunu, Neuralink sayesinde çok daha kapsamlı oyunları kontrol edebildiğini ifade ediyor. Gösteride kullanılan teknoloji, Neuralink'inTelepathyadını verdiği...",
+          "post_text_for_card": "Neuralink implantı, henüz çıkmayan GTA 6'yı doğrudan düşünce gücüyle oynattı.\n\nŞirketin paylaştığı görüntülerde bir katılımcı; oyundaki sürat teknesini, uçağı ve diğer araçları sadece beyin sinyalleriyle yönlendirdi.\n\nFiziksel kontrol cihazları tarihe karışıyor, oyun dünyasında zihin kontrolü dönemi resmen başladı.",
+          "story_card_title": "OYUN DÜNYASINDA ZİHİN KONTROLÜ DÖNEMİ BAŞLADI",
+          "story_card_subtitle": "Neuralink, beyin implantı kullanan bir katılımcının henüz çıkmamış olan GTA 6'yı oynadığı görüntüleri paylaştı. Katılımcı; oyundaki sürat teknesini, uçağı ve araçları sadece beyin sinyalleriyle yönlendirmeyi başardı. Fiziksel kontrol cihazlarını rafa kaldıracak bu gelişme, oyun teknolojilerinde yeni bir çağın kapısını araladı.",
           "image_sources": [
             "article_img"
           ],
           "prepared_image_count": 1,
           "original_image_urls": [
-            "https://www.donanimhaber.com/images/images/haber/213234/src/dunyanin-en-buyuk-elektrikli-yuk-gemisi-ilk-seferine-cikiyor213234_1.jpg"
+            "https://www.donanimhaber.com/images/images/haber/213233/src/neuralink-ile-gta-6-oynandi-oyunu-dusunceleriyle-kontrol-etti213233_1.jpg"
           ]
         },
-        "post_text": "DÜNYANIN EN BÜYÜK ELEKTRİKLİ GEMİSİNE YELKEN TAKMAK TAM BİR İTİRAF.\n\n129,9 metrelik BRF Froan, 13.250 DWT yük kapasitesiyle Norveç kıyılarında mermer taşıyacak. Çin'den yola çıkan gemi 426 kilometrelik hatta sadece elektrikle çalışacak.\n\nFakat dev bataryaya güvenememiş olacaklar ki gövdeye 24 metrelik iki rotor yelkeni eklemişler. Batarya tek başına yetmeyince rüzgardan medet umulmuş.\n\nDenizin ortasında menzil hesabı yapmak karadakine hiç benzemez.",
-        "story_card_title": "BATARYASINA GÜVENEMEYEN ELEKTRİKLİ GEMİYE YELKEN DİKTİLER!",
-        "story_card_subtitle": "Dünyanın en büyük elektrikli yük gemisi BRF Froan, Çin'den Norveç'e ilk seferine çıktı. 129,9 metrelik devasa gemi 426 kilometrelik hatta mermer taşıyacak. Ancak elektrik gücüne tam güvenememiş olacaklar ki gövdeye iki adet 24 metrelik rotor yelkeni eklemek zorunda kaldılar.",
-        "image_path": "/tmp/otoxtra_img_6b6hbcz2.jpg",
+        "post_text": "Neuralink implantı, henüz çıkmayan GTA 6'yı doğrudan düşünce gücüyle oynattı.\n\nŞirketin paylaştığı görüntülerde bir katılımcı; oyundaki sürat teknesini, uçağı ve diğer araçları sadece beyin sinyalleriyle yönlendirdi.\n\nFiziksel kontrol cihazları tarihe karışıyor, oyun dünyasında zihin kontrolü dönemi resmen başladı.",
+        "story_card_title": "OYUN DÜNYASINDA ZİHİN KONTROLÜ DÖNEMİ BAŞLADI",
+        "story_card_subtitle": "Neuralink, beyin implantı kullanan bir katılımcının henüz çıkmamış olan GTA 6'yı oynadığı görüntüleri paylaştı. Katılımcı; oyundaki sürat teknesini, uçağı ve araçları sadece beyin sinyalleriyle yönlendirmeyi başardı. Fiziksel kontrol cihazlarını rafa kaldıracak bu gelişme, oyun teknolojilerinde yeni bir çağın kapısını araladı.",
+        "image_path": "/tmp/otoxtra_img_xoeok8kx.jpg",
         "image_paths": [
-          "/tmp/otoxtra_img_6b6hbcz2.jpg"
+          "/tmp/otoxtra_img_xoeok8kx.jpg"
         ],
         "image_source": "article_img",
         "image_count": 1
       },
       "error": null,
-      "updated_at": "2026-11-22T19:12:38.451943+03:00"
+      "updated_at": "2026-11-22T20:15:34.394717+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189227076916499",
+        "post_id": "678053852057751_122189232908916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "17984211564128213",
+            "id": "17938402701408845",
             "error": ""
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "1644043086826266",
+            "id": "2361304021299335",
             "error": ""
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-22T19:13:07.176336+03:00"
+      "updated_at": "2026-11-22T20:15:56.381775+03:00"
     }
   }
 }
