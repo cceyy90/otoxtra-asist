@@ -1,87 +1,87 @@
 {
-  "run_id": "2026-11-23-13:01",
+  "run_id": "2026-11-23-17:01",
   "status": "completed",
-  "started_at": "2026-11-23T13:01:00.593963+03:00",
-  "updated_at": "2026-11-23T13:20:40.321062+03:00",
+  "started_at": "2026-11-23T17:01:19.520594+03:00",
+  "updated_at": "2026-11-23T17:07:51.742415+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
           {
-            "title": "Fiat Grizzly ve Fastback'in fiyatları belli oldu!",
-            "link": "https://tr.motor1.com/news/816396/fiat-grizzly-resmen-turkiyede/",
+            "title": "Türkiye’de otomobillerin yılda kaç kilometre yaptığı açıklandı",
+            "link": "https://www.donanimhaber.com/turkiye-de-otomobillerin-yilda-kac-kilometre-yaptigi-aciklandi--213270",
             "nitter_url": "",
             "source_instance": "",
-            "published": "2026-11-23T08:18:53+00:00",
-            "summary": "Hem hibrit hem de salt içten yanmalı versiyonlar duyuruldu.",
-            "image_url": "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg",
-            "rss_image_url": "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg",
+            "published": "2026-11-23T13:51:00+00:00",
+            "summary": "Türkiye’de otomobiller 2025 yılında ortalama 13 bin 581 kilometre yol yaptı. Toplam mesafede dizel araçlar ilk sırada yer alırken elektrikli otomobillerin payı yüzde 2,1 oldu.",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213270/1200x675turkiye-de-otomobillerin-yilda-kac-kilometre-yaptigi-aciklandi.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213270/1200x675turkiye-de-otomobillerin-yilda-kac-kilometre-yaptigi-aciklandi.jpg",
             "image_candidates": [
-              "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg"
+              "https://www.donanimhaber.com/images/images/haber/213270/1200x675turkiye-de-otomobillerin-yilda-kac-kilometre-yaptigi-aciklandi.jpg"
             ],
             "image_source": "rss",
-            "source_name": "Motor1 TR",
+            "source_name": "Donanimhaber",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "belli-fastback-fiat-fiyatlari-grizzly"
+            "topic_fingerprint": "kac-kilometre-otomobillerin-turkiye-yaptigi-yilda"
           },
           {
-            "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-            "link": "https://x.com/eozpeynirci/status/2124792558194721121",
-            "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-23T09:09:57+00:00",
-            "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-            "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+            "title": "Xiaomi, stor perdeleri akıllı hale getiren motorunu tanıttı",
+            "link": "https://www.donanimhaber.com/xiaomi-stor-perdeleri-akilli-hale-getiren-motorunu-tanitti--213262",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-23T13:29:00+00:00",
+            "summary": "Xiaomi, mevcut stor perdeleri akıllı hale getiren yeni motorunu tanıttı. 4.600 mAh bataryalı cihaz, farklı perde türlerini uzaktan kontrol etmeyi sağlıyor. İşte fiyatı...",
+            "image_url": "https://www.donanimhaber.com/images/images/haber/213262/1200x675xiaomi-stor-perdeleri-akilli-hale-getiren-motorunu-tanitti.jpg",
+            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213262/1200x675xiaomi-stor-perdeleri-akilli-hale-getiren-motorunu-tanitti.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
+              "https://www.donanimhaber.com/images/images/haber/213262/1200x675xiaomi-stor-perdeleri-akilli-hale-getiren-motorunu-tanitti.jpg"
             ],
             "image_source": "rss",
-            "source_name": "Emre Ozpeynirci",
+            "source_name": "Donanimhaber",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca"
+            "topic_fingerprint": "akilli-getiren-hale-motorunu-perdeleri-stor-tanitti-xiaomi"
           },
           {
-            "title": "330 bin kişilik istihdam tehlikede 👇",
-            "link": "https://x.com/eozpeynirci/status/2124766293811417460",
-            "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124766293811417460#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-23T07:25:35+00:00",
-            "summary": "330 bin kişilik istihdam tehlikede 👇 Emre Özpeynirci (@eozpeynirci) Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir 💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. gazetepencere.com/yazarlar/k… @gazetepencere — http://nitter.jaydenha.uk/eozpeynirci/status/2124743379174977944#m",
-            "image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+            "title": "HEDEF VE STOK BASKISI ‼️ . Aralık 2026 0 km otomobil kampanya indirimleri döneminde yetkili satıcı / bayi ağı hareketleniyor!",
+            "link": "https://x.com/murattosunMSE/status/2124829281490460776",
+            "nitter_url": "https://nitter.kareem.one/murattosunMSE/status/2124829281490460776#m",
+            "source_instance": "nitter.kareem.one",
+            "published": "2026-11-23T11:35:52+00:00",
+            "summary": "HEDEF VE STOK BASKISI ‼️ . Aralık 2026 0 km otomobil kampanya indirimleri döneminde yetkili satıcı / bayi ağı hareketleniyor! Video Murat Tosun (@murattosunMSE) TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım. — https://nitter.kareem.one/murattosunMSE/status/2124793149516374210#m",
+            "image_url": "https://pbs.twimg.com/media/HXzo90hWgAAXe0Q.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzo90hWgAAXe0Q.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large"
+              "https://pbs.twimg.com/media/HXzo90hWgAAXe0Q.jpg"
             ],
             "image_source": "rss",
-            "source_name": "Emre Ozpeynirci",
+            "source_name": "MuratTosun",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "330-bin-istihdam-kisilik-tehlikede"
+            "topic_fingerprint": "2026-agi-aralik-baskisi-bayi-doneminde-hareketleniyor-hedef-indirimleri-kampanya-otomobil-satici-stok-yetkili"
           },
           {
             "title": "YEPYENİ ŞIKIR ŞIKIR",
             "link": "https://x.com/murattosunMSE/status/2124798895720956254",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124798895720956254#m",
-            "source_instance": "nitter.jaydenha.uk",
+            "nitter_url": "https://nitter.kareem.one/murattosunMSE/status/2124798895720956254#m",
+            "source_instance": "nitter.kareem.one",
             "published": "2026-11-23T09:35:08+00:00",
-            "summary": "YEPYENİ ŞIKIR ŞIKIR Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
-            "image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large",
+            "summary": "YEPYENİ ŞIKIR ŞIKIR Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — https://nitter.kareem.one/murattosunMSE/status/2124438227746521410#m",
+            "image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large"
+              "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg"
             ],
             "image_source": "rss",
             "source_name": "MuratTosun",
@@ -95,14 +95,14 @@
           {
             "title": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım.",
             "link": "https://x.com/murattosunMSE/status/2124793149516374210",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124793149516374210#m",
-            "source_instance": "nitter.jaydenha.uk",
+            "nitter_url": "https://nitter.kareem.one/murattosunMSE/status/2124793149516374210#m",
+            "source_instance": "nitter.kareem.one",
             "published": "2026-11-23T09:12:18+00:00",
-            "summary": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım. Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
-            "image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large",
+            "summary": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım. Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — https://nitter.kareem.one/murattosunMSE/status/2124438227746521410#m",
+            "image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large"
+              "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg"
             ],
             "image_source": "rss",
             "source_name": "MuratTosun",
@@ -114,47 +114,28 @@
             "topic_fingerprint": "acikladi-belli-fabrikasi-fas-fastback-fiat-fiat-fiyatlar-grizzly-haber-indirimli-kampanya-nda-stellantis-suv-tanitim-tofas-uretilen-yoneti"
           },
           {
-            "title": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
-            "link": "https://x.com/murattosunMSE/status/2124781533655453921",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124781533655453921#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-23T08:26:08+00:00",
-            "summary": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
-            "image_url": "",
-            "rss_image_url": "",
-            "image_candidates": [],
-            "image_source": "none",
-            "source_name": "MuratTosun",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "avrupali-basliklardan-fren-guzeldi-kullandigi-otomobil-pani-pilotlarinin-sey-tanesi-test-yapana"
-          },
-          {
-            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
-            "link": "https://x.com/murattosunMSE/status/2124779184589344804",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124779184589344804#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-23T08:16:48+00:00",
-            "summary": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri. Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
-            "image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
+            "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+            "link": "https://x.com/veysellkaranii/status/2124852472393191878",
+            "nitter_url": "https://nitter.mizuki.st/veysellkaranii/status/2124852472393191878#m",
+            "source_instance": "nitter.mizuki.st",
+            "published": "2026-11-23T13:08:01+00:00",
+            "summary": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+            "image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
+            "rss_image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large"
+              "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg"
             ],
             "image_source": "rss",
-            "source_name": "MuratTosun",
+            "source_name": "VeyselKarani",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "asagi-avrupa-biri-degeri-degisti-dogru-durum-elektrikli-ilerledi-mansetlerinden-medyasinin-otomobillerin-simdi-tek-yillarca-yone"
+            "topic_fingerprint": "000-000-499-599-baslayan-fastback-fiat-fiyatlarla-grizzly-lansmana-modeli-modeli-ozel-satisa-sunuldu-turkiye"
           }
         ],
-        "count": 7,
+        "count": 6,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -215,28 +196,28 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.jaydenha.uk/teknotagstr/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.wisq.net', port=443): Read timed out. (read timeout=15)",
             "attempts": 1,
             "instance": ""
           },
           "Emre Ozpeynirci": {
-            "status": "ok",
-            "count": 10,
-            "detail": "",
+            "status": "error",
+            "count": 0,
+            "detail": "unknown_error: Nitter failover: Emre Ozpeynirci icin tum instance'lar basarisiz",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": ""
           },
           "Dolu Batarya": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.kareem.one"
           },
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/ahmetcelik2016/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /ahmetcelik2016/rss (Caused by NameResol",
             "attempts": 1,
             "instance": ""
           },
@@ -252,35 +233,35 @@
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.kareem.one"
           },
           "HakanDOgu": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.kareem.one"
           },
           "MuratTosun": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.kareem.one"
           },
           "VeyselKarani": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.mizuki.st"
           },
           "Sekizsilindir": {
             "status": "ok",
             "count": 10,
             "detail": "",
             "attempts": 1,
-            "instance": "nitter.jaydenha.uk"
+            "instance": "nitter.mizuki.st"
           },
           "otopodyum": {
             "status": "ok",
@@ -290,297 +271,293 @@
             "instance": ""
           },
           "_metrics": {
-            "found": 151,
-            "after_keyword": 96,
-            "after_time": 13,
-            "after_posted": 7,
-            "after_duplicate": 7,
-            "after_shared_variant_cooldown": 7
+            "found": 141,
+            "after_keyword": 92,
+            "after_time": 10,
+            "after_posted": 6,
+            "after_duplicate": 6,
+            "after_shared_variant_cooldown": 6
           }
         },
         "metrics": {
-          "found": 151,
-          "after_keyword": 96,
-          "after_time": 13,
-          "after_posted": 7,
-          "after_duplicate": 7,
-          "after_shared_variant_cooldown": 7
+          "found": 141,
+          "after_keyword": 92,
+          "after_time": 10,
+          "after_posted": 6,
+          "after_duplicate": 6,
+          "after_shared_variant_cooldown": 6
         }
       },
       "error": null,
-      "updated_at": "2026-11-23T13:02:40.238711+03:00"
+      "updated_at": "2026-11-23T17:06:03.878133+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
-          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
-          "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T09:09:57+00:00",
-          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "link": "https://x.com/veysellkaranii/status/2124852472393191878",
+          "nitter_url": "https://nitter.mizuki.st/veysellkaranii/status/2124852472393191878#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-23T13:08:01+00:00",
+          "summary": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Emre Ozpeynirci",
+          "source_name": "VeyselKarani",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-000-499-599-baslayan-fastback-fiat-fiyatlarla-grizzly-lansmana-modeli-modeli-ozel-satisa-sunuldu-turkiye",
+          "base_ai_score": 75,
           "score_breakdown": {
             "guncellik": 20,
             "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 8
+            "benzersizlik": 15,
+            "gundem_gucu": 15,
+            "paylasilabilirlik": 6
           },
-          "score": 78,
+          "score": 76,
           "score_reason": "ai_scored",
-          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
+          "score_explanation": "Yeni modellerin net lansman fiyatlarının açıklanması, Türkiye pazarında doğrudan fiyat/rekabet odaklı yüksek viral ve arama potansiyeline sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "score": 78,
-        "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+        "score": 76,
+        "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
         "trend_count": 1,
         "trend_bonus": 1,
         "freshness_bonus": 10,
         "score_breakdown": {
           "guncellik": 20,
           "etkilesim_potansiyeli": 20,
-          "benzersizlik": 14,
-          "gundem_gucu": 16,
-          "paylasilabilirlik": 8
+          "benzersizlik": 15,
+          "gundem_gucu": 15,
+          "paylasilabilirlik": 6
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
+        "score_explanation": "Yeni modellerin net lansman fiyatlarının açıklanması, Türkiye pazarında doğrudan fiyat/rekabet odaklı yüksek viral ve arama potansiyeline sahip.",
         "skipped": false,
         "threshold": 40,
         "top_articles": [
           {
-            "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-            "score": 78,
+            "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+            "score": 76,
             "score_breakdown": {
               "guncellik": 20,
               "etkilesim_potansiyeli": 20,
-              "benzersizlik": 14,
-              "gundem_gucu": 16,
-              "paylasilabilirlik": 8
-            }
-          },
-          {
-            "title": "330 bin kişilik istihdam tehlikede 👇",
-            "score": 70,
-            "score_breakdown": {
-              "guncellik": 20,
-              "etkilesim_potansiyeli": 18,
-              "benzersizlik": 12,
-              "gundem_gucu": 14,
+              "benzersizlik": 15,
+              "gundem_gucu": 15,
               "paylasilabilirlik": 6
             }
           },
           {
-            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
-            "score": 67,
+            "title": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım.",
+            "score": 71,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 16,
-              "benzersizlik": 13,
-              "gundem_gucu": 12,
+              "etkilesim_potansiyeli": 18,
+              "benzersizlik": 14,
+              "gundem_gucu": 13,
+              "paylasilabilirlik": 6
+            }
+          },
+          {
+            "title": "HEDEF VE STOK BASKISI ‼️ . Aralık 2026 0 km otomobil kampanya indirimleri döneminde yetkili satıcı / bayi ağı hareketleniyor!",
+            "score": 61,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 14,
+              "benzersizlik": 8,
+              "gundem_gucu": 13,
               "paylasilabilirlik": 6
             }
           }
         ],
-        "scored_count": 7,
+        "scored_count": 6,
         "cooldown_candidates": [
-          {
-            "title": "330 bin kişilik istihdam tehlikede 👇",
-            "link": "https://x.com/eozpeynirci/status/2124766293811417460",
-            "score": 70,
-            "score_reason": "ai_scored",
-            "source_name": "Emre Ozpeynirci",
-            "topic_fingerprint": "330-bin-istihdam-kisilik-tehlikede"
-          },
-          {
-            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
-            "link": "https://x.com/murattosunMSE/status/2124779184589344804",
-            "score": 67,
-            "score_reason": "ai_scored",
-            "source_name": "MuratTosun",
-            "topic_fingerprint": "asagi-avrupa-biri-degeri-degisti-dogru-durum-elektrikli-ilerledi-mansetlerinden-medyasinin-otomobillerin-simdi-tek-yillarca-yone"
-          },
           {
             "title": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım.",
             "link": "https://x.com/murattosunMSE/status/2124793149516374210",
-            "score": 64,
+            "score": 71,
             "score_reason": "ai_scored",
             "source_name": "MuratTosun",
             "topic_fingerprint": "acikladi-belli-fabrikasi-fas-fastback-fiat-fiat-fiyatlar-grizzly-haber-indirimli-kampanya-nda-stellantis-suv-tanitim-tofas-uretilen-yoneti"
           },
           {
-            "title": "Fiat Grizzly ve Fastback'in fiyatları belli oldu!",
-            "link": "https://tr.motor1.com/news/816396/fiat-grizzly-resmen-turkiyede/",
-            "score": 52,
-            "score_reason": "ai_scored",
-            "source_name": "Motor1 TR",
-            "topic_fingerprint": "belli-fastback-fiat-fiyatlari-grizzly"
-          },
-          {
-            "title": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
-            "link": "https://x.com/murattosunMSE/status/2124781533655453921",
-            "score": 48,
+            "title": "HEDEF VE STOK BASKISI ‼️ . Aralık 2026 0 km otomobil kampanya indirimleri döneminde yetkili satıcı / bayi ağı hareketleniyor!",
+            "link": "https://x.com/murattosunMSE/status/2124829281490460776",
+            "score": 61,
             "score_reason": "ai_scored",
             "source_name": "MuratTosun",
-            "topic_fingerprint": "avrupali-basliklardan-fren-guzeldi-kullandigi-otomobil-pani-pilotlarinin-sey-tanesi-test-yapana"
+            "topic_fingerprint": "2026-agi-aralik-baskisi-bayi-doneminde-hareketleniyor-hedef-indirimleri-kampanya-otomobil-satici-stok-yetkili"
+          },
+          {
+            "title": "Türkiye’de otomobillerin yılda kaç kilometre yaptığı açıklandı",
+            "link": "https://www.donanimhaber.com/turkiye-de-otomobillerin-yilda-kac-kilometre-yaptigi-aciklandi--213270",
+            "score": 52,
+            "score_reason": "ai_scored",
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "kac-kilometre-otomobillerin-turkiye-yaptigi-yilda"
           },
           {
             "title": "YEPYENİ ŞIKIR ŞIKIR",
             "link": "https://x.com/murattosunMSE/status/2124798895720956254",
-            "score": 31,
+            "score": 30,
             "score_reason": "ai_scored",
             "source_name": "MuratTosun",
             "topic_fingerprint": "sikir-sikir-yepyeni"
+          },
+          {
+            "title": "Xiaomi, stor perdeleri akıllı hale getiren motorunu tanıttı",
+            "link": "https://www.donanimhaber.com/xiaomi-stor-perdeleri-akilli-hale-getiren-motorunu-tanitti--213262",
+            "score": 26,
+            "score_reason": "ai_scored",
+            "source_name": "Donanimhaber",
+            "topic_fingerprint": "akilli-getiren-hale-motorunu-perdeleri-stor-tanitti-xiaomi"
           }
         ]
       },
       "error": null,
-      "updated_at": "2026-11-23T13:02:44.626791+03:00"
+      "updated_at": "2026-11-23T17:06:07.292928+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
-          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
-          "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T09:09:57+00:00",
-          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "link": "https://x.com/veysellkaranii/status/2124852472393191878",
+          "nitter_url": "https://nitter.mizuki.st/veysellkaranii/status/2124852472393191878#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-23T13:08:01+00:00",
+          "summary": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg"
           ],
           "image_source": "rss",
-          "source_name": "Emre Ozpeynirci",
+          "source_name": "VeyselKarani",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-000-499-599-baslayan-fastback-fiat-fiyatlarla-grizzly-lansmana-modeli-modeli-ozel-satisa-sunuldu-turkiye",
+          "base_ai_score": 75,
           "score_breakdown": {
             "guncellik": 20,
             "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 8
+            "benzersizlik": 15,
+            "gundem_gucu": 15,
+            "paylasilabilirlik": 6
           },
-          "score": 78,
+          "score": 76,
           "score_reason": "ai_scored",
-          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
+          "score_explanation": "Yeni modellerin net lansman fiyatlarının açıklanması, Türkiye pazarında doğrudan fiyat/rekabet odaklı yüksek viral ve arama potansiyeline sahip.",
           "freshness_bonus": 10,
-          "trend_bonus_raw": 1
+          "trend_bonus_raw": 1,
+          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress."
         },
-        "post_text": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
-        "post_text_length": 455,
-        "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
-        "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
+        "post_text": "FİAT'IN \"LANSMANA ÖZEL\" ETİKETİ BİLE 1,5 MİLYON TL SINIRINI KURTARAMADI.\n\nYeni Fastback 1.499.000 TL, Grizzly modeli ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa çıktı.\n\nAçılış fiyatı bu seviyedeyken opsiyon listesi açıldığında rakamın nereye varacağını tahmin etmek zor değil. Lansman indirimi yapılmış hali buysa, normal listede kimse ucuza araç aldım diye sevinmesin.\n\nUlaşılabilir otomobil devri kapandı, bu rakamlar da lansman süsünün arkasına saklanamaz.",
+        "post_text_length": 470,
+        "story_card_title": "FIAT İÇİN ULAŞILABİLİR ETİKETİ ÇOKTAN TARİH OLDU!",
+        "story_card_subtitle": "Fiat'ın yeni Fastback modeli lansmana özel 1.499.000 TL, Grizzly versiyonu ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa sunuldu. Açılış rakamları bu seviyedeyken opsiyon listesi açıldığında fiyatların nerelere çıkacağını tahmin etmek hiç zor değil. Lansman indirimi yapılmış hali bile 1,5 milyon TL sınırına dayanan markada ulaşılabilir otomobil devri resmen kapandı.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-23T13:08:48.539925+03:00"
+      "updated_at": "2026-11-23T17:07:06.252015+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
-          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
-          "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T09:09:57+00:00",
-          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
-          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "link": "https://x.com/veysellkaranii/status/2124852472393191878",
+          "nitter_url": "https://nitter.mizuki.st/veysellkaranii/status/2124852472393191878#m",
+          "source_instance": "nitter.mizuki.st",
+          "published": "2026-11-23T13:08:01+00:00",
+          "summary": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+          "image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
+          "rss_image_url": "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg"
           ],
-          "image_source": "smart_search",
-          "source_name": "Emre Ozpeynirci",
+          "image_source": "nitter_still",
+          "source_name": "VeyselKarani",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
-          "base_ai_score": 76,
+          "topic_fingerprint": "000-000-499-599-baslayan-fastback-fiat-fiyatlarla-grizzly-lansmana-modeli-modeli-ozel-satisa-sunuldu-turkiye",
+          "base_ai_score": 75,
           "score_breakdown": {
             "guncellik": 20,
             "etkilesim_potansiyeli": 20,
-            "benzersizlik": 14,
-            "gundem_gucu": 16,
-            "paylasilabilirlik": 8
+            "benzersizlik": 15,
+            "gundem_gucu": 15,
+            "paylasilabilirlik": 6
           },
-          "score": 78,
+          "score": 76,
           "score_reason": "ai_scored",
-          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
+          "score_explanation": "Yeni modellerin net lansman fiyatlarının açıklanması, Türkiye pazarında doğrudan fiyat/rekabet odaklı yüksek viral ve arama potansiyeline sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "post_text_for_card": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
-          "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
-          "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
+          "full_text": "You are seeing this because the administrator of this website has set up Anubis to protect the server against the scourge of AI companies aggressively scraping websites. This can and does cause downtime for the websites, which makes their resources inaccessible for everyone. Anubis is a compromise. Anubis uses a Proof-of-Work scheme in the vein of Hashcash, a proposed proof-of-work scheme for reducing email spam. The idea is that at individual scales the additional load is ignorable, but at mass scraper levels it adds up and makes scraping much more expensive. Ultimately, this is a placeholder solution so that more time can be spent on fingerprinting and identifying headless browsers (EG: via how they do font rendering) so that the challenge proof of work page doesn't need to be presented to users that are much more likely to be legitimate. Please note that Anubis requires the use of modern JavaScript features that plugins like JShelter will disable. Please disable JShelter or other such plugins for this domain. Sadly, you must enable JavaScript to get past this challenge. This is required because AI companies have changed the social contract around how website hosting works. A no-JS solution is a work-in-progress.",
+          "post_text_for_card": "FİAT'IN \"LANSMANA ÖZEL\" ETİKETİ BİLE 1,5 MİLYON TL SINIRINI KURTARAMADI.\n\nYeni Fastback 1.499.000 TL, Grizzly modeli ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa çıktı.\n\nAçılış fiyatı bu seviyedeyken opsiyon listesi açıldığında rakamın nereye varacağını tahmin etmek zor değil. Lansman indirimi yapılmış hali buysa, normal listede kimse ucuza araç aldım diye sevinmesin.\n\nUlaşılabilir otomobil devri kapandı, bu rakamlar da lansman süsünün arkasına saklanamaz.",
+          "story_card_title": "FIAT İÇİN ULAŞILABİLİR ETİKETİ ÇOKTAN TARİH OLDU!",
+          "story_card_subtitle": "Fiat'ın yeni Fastback modeli lansmana özel 1.499.000 TL, Grizzly versiyonu ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa sunuldu. Açılış rakamları bu seviyedeyken opsiyon listesi açıldığında fiyatların nerelere çıkacağını tahmin etmek hiç zor değil. Lansman indirimi yapılmış hali bile 1,5 milyon TL sınırına dayanan markada ulaşılabilir otomobil devri resmen kapandı.",
           "image_sources": [
-            "smart_search"
+            "nitter_still"
           ],
           "prepared_image_count": 1,
-          "original_image_urls": []
+          "original_image_urls": [
+            "https://pbs.twimg.com/media/HXz-DNhW4AA2u_7.jpg?name=orig"
+          ]
         },
-        "post_text": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
-        "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
-        "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
-        "image_path": "/tmp/otoxtra_img_252b46jf.jpg",
+        "post_text": "FİAT'IN \"LANSMANA ÖZEL\" ETİKETİ BİLE 1,5 MİLYON TL SINIRINI KURTARAMADI.\n\nYeni Fastback 1.499.000 TL, Grizzly modeli ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa çıktı.\n\nAçılış fiyatı bu seviyedeyken opsiyon listesi açıldığında rakamın nereye varacağını tahmin etmek zor değil. Lansman indirimi yapılmış hali buysa, normal listede kimse ucuza araç aldım diye sevinmesin.\n\nUlaşılabilir otomobil devri kapandı, bu rakamlar da lansman süsünün arkasına saklanamaz.",
+        "story_card_title": "FIAT İÇİN ULAŞILABİLİR ETİKETİ ÇOKTAN TARİH OLDU!",
+        "story_card_subtitle": "Fiat'ın yeni Fastback modeli lansmana özel 1.499.000 TL, Grizzly versiyonu ise 1.599.000 TL başlangıç fiyatıyla Türkiye'de satışa sunuldu. Açılış rakamları bu seviyedeyken opsiyon listesi açıldığında fiyatların nerelere çıkacağını tahmin etmek hiç zor değil. Lansman indirimi yapılmış hali bile 1,5 milyon TL sınırına dayanan markada ulaşılabilir otomobil devri resmen kapandı.",
+        "image_path": "/tmp/otoxtra_img_1ucudiui.jpg",
         "image_paths": [
-          "/tmp/otoxtra_img_252b46jf.jpg"
+          "/tmp/otoxtra_img_1ucudiui.jpg"
         ],
-        "image_source": "smart_search",
+        "image_source": "nitter_still",
         "image_count": 1
       },
       "error": null,
-      "updated_at": "2026-11-23T13:20:11.567956+03:00"
+      "updated_at": "2026-11-23T17:07:20.344669+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189320622916499",
+        "post_id": "678053852057751_122189341550916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "18136457470757675",
+            "id": "18334980946263275",
             "error": ""
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "1936265257364125",
+            "id": "1497827518912515",
             "error": ""
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-23T13:20:40.321062+03:00"
+      "updated_at": "2026-11-23T17:07:51.742415+03:00"
     }
   }
 }

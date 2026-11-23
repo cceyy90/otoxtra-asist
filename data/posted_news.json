@@ -1,32 +1,6 @@
 {
   "posts": [
     {
-      "title": "Ferrari 308’i geleceğe taşıyan özel model: “Michelotto Gruppo 4 Tributo”",
-      "url": "https://www.log.com.tr/ferrari-308i-gelecege-tasiyan-ozel-model-michelotto-gruppo-4-tributo/",
-      "topic_fingerprint": "308-ferrari-gelecege-gruppo-michelotto-model-ozel-tasiyan-tributo",
-      "source": "Log",
-      "score": 68,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T15:02:40.357284+03:00",
-      "fb_post_id": "678053852057751_122185077980916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "MICHELOTTTO GRUPPO 4, 380 BEYGİR GÜÇLE İLK BAKIŞTA GERİ ADIM GİBİ."
-    },
-    {
-      "title": "Otomobili kiralamak 970 TL Otomobili yıkatmak 1000 TL",
-      "url": "https://x.com/murattosunMSE/status/2113945169741701222",
-      "topic_fingerprint": "1000-970-kiralamak-otomobili-otomobili-yikatmak",
-      "source": "MuratTosun",
-      "score": 73,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T17:03:09.671047+03:00",
-      "fb_post_id": "678053852057751_122185088954916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "OTOMOBİL KİRALAMAK 970 TL, YIKATMAK 1000 TL: BU RAKAM TEK BİR ŞEY SÖYLÜYOR."
-    },
-    {
       "title": "Ukrayna, Starlink krizinin ardından Nokia ile kendi uydu iletişim ağını kuracak",
       "url": "https://www.donanimhaber.com/ukrayna-nokia-ile-kendi-uydu-iletisim-agini-kuracak--212034",
       "topic_fingerprint": "agini-ardindan-iletisim-kendi-krizinin-kuracak-nokia-starlink-ukrayna-uydu",
@@ -2807,6 +2781,19 @@
       "image_source": "smart_search",
       "image_count": 1,
       "hook": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ."
+    },
+    {
+      "title": "Fiat'ın Yeni Fastback modeli lansmana özel 1.499.000 TL’den , Grizzly modeli 1.599.000 TL’den başlayan fiyatlarla Türkiye’de satışa sunuldu .",
+      "url": "https://x.com/veysellkaranii/status/2124852472393191878",
+      "topic_fingerprint": "000-000-499-599-baslayan-fastback-fiat-fiyatlarla-grizzly-lansmana-modeli-modeli-ozel-satisa-sunuldu-turkiye",
+      "source": "VeyselKarani",
+      "score": 76,
+      "trend_count": 1,
+      "posted_at": "2026-11-23T17:07:25.010892+03:00",
+      "fb_post_id": "678053852057751_122189341550916499",
+      "image_source": "nitter_still",
+      "image_count": 1,
+      "hook": "FİAT'IN \"LANSMANA ÖZEL\" ETİKETİ BİLE 1,5 MİLYON TL SINIRINI KURTARAMADI."
     }
   ],
   "daily_counts": {
@@ -2837,9 +2824,9 @@
     "2026-11-20": 2,
     "2026-11-21": 10,
     "2026-11-22": 8,
-    "2026-11-23": 4
+    "2026-11-23": 5
   },
-  "last_check_time": "2026-11-23T13:20:40.324847+03:00",
+  "last_check_time": "2026-11-23T17:07:51.745417+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-24": 10,
@@ -2872,7 +2859,7 @@
       "2026-11-20": 10,
       "2026-11-21": 10,
       "2026-11-22": 10,
-      "2026-11-23": 6
+      "2026-11-23": 7
     },
     "weekly": {
       "2026-W32": {
@@ -3083,8 +3070,8 @@
         "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
       },
       "2026-W48": {
-        "actions": 6,
-        "shares": 4,
+        "actions": 7,
+        "shares": 5,
         "error_total": 0,
         "errors": {},
         "skip_total": 2,
