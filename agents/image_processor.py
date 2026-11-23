@@ -206,49 +206,125 @@ def add_logo(image_path: str) -> str:
         return image_path
 
 
-# ── v9.3: BAŞLIK KARTI (SON ÇARE GÖRSEL) ─────────────────────────────────────
-# Haber için hiçbir uygun fotoğraf bulunamazsa görselsiz paylaşmak yerine,
-# haber başlığını taşıyan markalı bir kart üretilir. Bu kart HER ZAMAN haberle
-# alakalıdır (içeriği başlığın kendisidir), alakasız fotoğraf riski yoktur.
-def create_headline_card(title: str, width: int = 1200, height: int = 630) -> str:
-    """Başlık + logo içeren markalı feed kartı üretir; geçici dosya yolunu döndürür.
+# ── v9.4: BAŞLIK KARTI (SON ÇARE GÖRSEL) ─────────────────────────────────────
+# Haber için uygun fotoğraf bulunamazsa görselsiz paylaşmak yerine, tek cümlelik
+# vurucu başlığı taşıyan klas bir kart üretilir. İçerik başlığın kendisidir; bu
+# yüzden her zaman haberle alakalıdır.
+_CARD_BG = (13, 14, 17)
+_CARD_GOLD = (201, 169, 106)
+_CARD_GOLD_DIM = (120, 100, 62)
+_CARD_WHITE = (245, 242, 235)
+_CARD_GRAY = (140, 140, 146)
 
-    Hata olursa boş string döner (çağıran text-only'ye düşer).
-    """
+
+def _card_font(candidates: list, size: int, variation_weight: int | None = None):
     from PIL import ImageFont
+    for path in candidates:
+        if path and os.path.exists(path):
+            try:
+                font = ImageFont.truetype(path, size)
+                if variation_weight:
+                    try:
+                        font.set_variation_by_axes([variation_weight])
+                    except Exception:
+                        pass
+                return font
+            except Exception:
+                continue
+    return ImageFont.load_default()
 
-    title = " ".join((title or "").split()).strip()
-    if not title:
+
+def _spaced_width(draw, text: str, font, spacing: int) -> int:
+    if not text:
+        return 0
+    return int(sum(draw.textlength(ch, font=font) for ch in text) + spacing * (len(text) - 1))
+
+
+def _draw_spaced(draw, xy, text: str, font, fill, spacing: int) -> None:
+    x, y = xy
+    for ch in text:
+        draw.text((x, y), ch, font=font, fill=fill)
+        x += draw.textlength(ch, font=font) + spacing
+
+
+def create_headline_card(headline: str, width: int = 1200, height: int = 630) -> str:
+    """Klas başlık kartı üretir (koyu zemin, altın çizgi çerçeve, serif display başlık).
+
+    headline: tek cümlelik başlık (büyük harfe bu fonksiyon çevirir).
+    Döner: geçici JPEG yolu; hata olursa boş string.
+    """
+    from PIL import ImageFilter
+    from core.helpers import turkish_upper
+
+    text = " ".join((headline or "").split()).strip()
+    if not text:
         return ""
+    text = turkish_upper(text)
 
     root = get_project_root()
-    font_path = os.path.join(root, "assets", "Roboto-Bold.ttf")
-    small_font_path = os.path.join(root, "assets", "Roboto-Medium.ttf")
+    fonts_dir = os.path.join(root, "assets", "fonts")
+    title_fonts = [
+        os.path.join(fonts_dir, "AbrilFatface-Regular.ttf"),
+        os.path.join(root, "assets", "Roboto-Bold.ttf"),
+    ]
+    label_fonts = [
+        os.path.join(fonts_dir, "Cinzel-Variable.ttf"),
+        os.path.join(root, "assets", "Roboto-Bold.ttf"),
+    ]
 
     try:
-        img = Image.new("RGB", (width, height), (18, 25, 36))
+        # Zemin: koyu + hafif diyagonal doku + sıcak köşe ışığı + vinyet
+        img = Image.new("RGB", (width, height), _CARD_BG)
+        tex = Image.new("RGB", (width, height), _CARD_BG)
+        tdraw = ImageDraw.Draw(tex)
+        for k in range(-height, width, 9):
+            tdraw.line([(k, 0), (k + height, height)], fill=(19, 20, 24), width=2)
+        img = Image.blend(img, tex, 0.9)
+
+        glow = Image.new("RGB", (width, height), (0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        gdraw.ellipse([-260, -320, 640, 380], fill=(58, 46, 24))
+        glow = glow.filter(ImageFilter.GaussianBlur(120))
+        img = Image.composite(img, img, Image.new("L", (width, height), 255))
+        from PIL import ImageChops
+        img = ImageChops.add(img, glow)
+
+        vig = Image.new("L", (width, height), 0)
+        vdraw = ImageDraw.Draw(vig)
+        vdraw.ellipse([-width * 0.15, -height * 0.25, width * 1.15, height * 1.25], fill=255)
+        vig = vig.filter(ImageFilter.GaussianBlur(110))
+        dark = Image.new("RGB", (width, height), (4, 4, 6))
+        img = Image.composite(img, dark, vig)
+
         draw = ImageDraw.Draw(img)
 
-        # Üstten alta hafif gradyan
-        for y in range(height):
-            shade = int(18 + (y / height) * 14)
-            draw.line([(0, y), (width, y)], fill=(shade, shade + 7, shade + 18))
+        # Çift ince altın çerçeve
+        draw.rectangle([26, 26, width - 27, height - 27], outline=_CARD_GOLD, width=2)
+        draw.rectangle([38, 38, width - 39, height - 39], outline=_CARD_GOLD_DIM, width=1)
 
-        # Sol aksan şeridi
-        draw.rectangle([0, 0, 14, height], fill=(230, 57, 70))
+        # Üst bant: marka (sol) + logo (orta) yerine sade: marka ortada
+        brand_font = _card_font(label_fonts, 30, 700)
+        brand = "OTOXTRA"
+        bw = _spaced_width(draw, brand, brand_font, 12)
+        _draw_spaced(draw, ((width - bw) // 2, 70), brand, brand_font, _CARD_GOLD, 12)
 
-        margin_x = 80
+        # Başlığın üstünde küçük altın elmas ayraç
+        cx = width // 2
+        draw.line([(cx - 90, 128), (cx - 14, 128)], fill=_CARD_GOLD_DIM, width=1)
+        draw.line([(cx + 14, 128), (cx + 90, 128)], fill=_CARD_GOLD_DIM, width=1)
+        draw.polygon([(cx, 121), (cx + 7, 128), (cx, 135), (cx - 7, 128)], fill=_CARD_GOLD)
+
+        # Başlık: en büyük boyuttan başlayıp 4 satıra sığdır, ortalı
+        margin_x = 120
         max_w = width - margin_x * 2
-
-        # Başlığa göre font boyutunu uydur (en fazla 5 satır)
-        font_size = 76
+        max_h = height - 150 - 120
+        font_size = 96
         lines: list = []
         font = None
-        while font_size >= 40:
-            font = ImageFont.truetype(font_path, font_size)
-            words = title.split(" ")
+        while font_size >= 46:
+            font = _card_font(title_fonts, font_size)
             lines, current = [], ""
-            for word in words:
+            for word in text.split(" "):
                 trial = f"{current} {word}".strip()
                 if draw.textlength(trial, font=font) <= max_w:
                     current = trial
@@ -258,38 +334,39 @@ def create_headline_card(title: str, width: int = 1200, height: int = 630) -> st
                     current = word
             if current:
                 lines.append(current)
-            if len(lines) <= 5:
+            line_h = int(font_size * 1.16)
+            if len(lines) <= 4 and line_h * len(lines) <= max_h:
                 break
-            font_size -= 6
+            font_size -= 4
 
-        if len(lines) > 5:
-            lines = lines[:5]
-            lines[-1] = lines[-1].rstrip(" .,;:") + "..."
-
-        line_h = int(font_size * 1.22)
+        line_h = int(font_size * 1.16)
         block_h = line_h * len(lines)
-        y = max(150, (height - block_h) // 2 + 20)
+        y = 150 + max(0, (max_h - block_h) // 2)
         for ln in lines:
-            draw.text((margin_x + 2, y + 2), ln, font=font, fill=(0, 0, 0))
-            draw.text((margin_x, y), ln, font=font, fill=(255, 255, 255))
+            lw = draw.textlength(ln, font=font)
+            x = (width - lw) / 2
+            draw.text((x + 3, y + 4), ln, font=font, fill=(0, 0, 0))
+            draw.text((x, y), ln, font=font, fill=_CARD_WHITE)
             y += line_h
 
-        # Üst satır: marka adı
-        try:
-            brand_font = ImageFont.truetype(small_font_path, 34)
-        except Exception:
-            brand_font = ImageFont.truetype(font_path, 34)
-        draw.text((margin_x, 62), "otoXtra", font=brand_font, fill=(230, 57, 70))
+        # Alt: ince altın çizgi + etiket
+        sub_font = _card_font(label_fonts, 19, 600)
+        sub = "OTOMOTİV GÜNDEMİ"
+        sw = _spaced_width(draw, sub, sub_font, 9)
+        _draw_spaced(draw, ((width - sw) // 2, height - 86), sub, sub_font, _CARD_GRAY, 9)
+        draw.line([(cx - 40, height - 100), (cx + 40, height - 100)], fill=_CARD_GOLD, width=2)
 
-        # Sağ üst logo
+        # Logo: sağ alt köşe, küçük ve soluk
         for logo_name in ("logo.png", "logo_solid.png"):
             logo_path = os.path.join(root, "assets", logo_name)
             if os.path.exists(logo_path):
                 try:
                     with Image.open(logo_path) as logo_src:
                         logo = logo_src.convert("RGBA")
-                        logo.thumbnail((96, 96), Image.LANCZOS)
-                        img.paste(logo, (width - margin_x - logo.width, 44), logo)
+                        logo.thumbnail((64, 64), Image.LANCZOS)
+                        alpha = logo.getchannel("A").point(lambda v: int(v * 0.75))
+                        logo.putalpha(alpha)
+                        img.paste(logo, (width - 64 - logo.width, height - 64 - logo.height), logo)
                 except Exception as exc:
                     log(f"Baslik karti logo eklenemedi: {exc}", "WARNING")
                 break
@@ -297,7 +374,7 @@ def create_headline_card(title: str, width: int = 1200, height: int = 630) -> st
         out = tempfile.NamedTemporaryFile(suffix=".jpg", delete=False, prefix="otoxtra_headline_")
         out_path = out.name
         out.close()
-        img.save(out_path, "JPEG", quality=90)
+        img.save(out_path, "JPEG", quality=92)
         return out_path
     except Exception as exc:
         log(f"Baslik karti uretilemedi: {exc}", "WARNING")

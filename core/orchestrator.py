@@ -8,7 +8,9 @@ v4.2:
   - Publish stage skip durumu merkezi olarak yakalaniyor.
 """
 
+import faulthandler
 import os
+import sys
 import traceback
 
 from core.config_loader import load_config
@@ -576,4 +578,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # v9.4: Bot beklenenden uzun sürerse (normal: 2-8 dk) hangi satırda takıldığını
+    # loglara yazdır; sonraki takılmada neden hemen görülebilsin.
+    try:
+        faulthandler.dump_traceback_later(900, repeat=True, file=sys.stderr)
+    except Exception:
+        pass
     main()

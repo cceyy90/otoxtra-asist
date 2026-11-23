@@ -149,7 +149,7 @@ def get_duckduckgo_image_candidates(article_title: str, max_results: int = 10) -
 
         log(f"DDG Görsel Aranıyor: {clean_title}")
 
-        with DDGS() as ddgs:
+        with DDGS(timeout=10) as ddgs:
             results = list(ddgs.images(query=clean_title, max_results=max_results))
 
         if not results:
