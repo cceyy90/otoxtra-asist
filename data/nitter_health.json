@@ -1,47 +1,47 @@
 {
   "instances": {
     "nitter.zebes.info": {
-      "failures": 7,
+      "failures": 8,
       "successes": 0,
       "state": "degraded",
       "reason": "readtimeout",
       "blocked_until": 0.0,
-      "last_change": "2026-11-22T17:01:40+00:00",
+      "last_change": "2026-11-23T06:01:33+00:00",
       "last_status": 429
     },
     "nitter.kabii.moe": {
       "failures": 1,
       "successes": 788,
       "state": "blocked",
-      "reason": "http_403",
-      "blocked_until": 1795413751.9233696,
-      "last_change": "2026-11-23T05:02:31+00:00",
-      "last_status": 403
+      "reason": "http_429",
+      "blocked_until": 1795417446.5762486,
+      "last_change": "2026-11-23T06:04:06+00:00",
+      "last_status": 429
     },
     "nitter.wisq.net": {
-      "failures": 32,
+      "failures": 34,
       "successes": 0,
       "state": "degraded",
       "reason": "readtimeout",
       "blocked_until": 0.0,
-      "last_change": "2026-11-23T04:01:26+00:00",
+      "last_change": "2026-11-23T06:02:44+00:00",
       "last_status": 429
     },
     "nt.vern.cc": {
-      "failures": 410,
+      "failures": 412,
       "successes": 0,
       "state": "degraded",
       "reason": "sslerror",
       "blocked_until": 0.0,
-      "last_change": "2026-11-23T04:01:30+00:00"
+      "last_change": "2026-11-23T06:02:48+00:00"
     },
     "nitter.anoxinon.de": {
       "failures": 1,
       "successes": 0,
       "state": "blocked",
       "reason": "http_429",
-      "blocked_until": 1795413711.4560618,
-      "last_change": "2026-11-23T05:01:51+00:00",
+      "blocked_until": 1795417330.2212477,
+      "last_change": "2026-11-23T06:02:10+00:00",
       "last_status": 429
     },
     "nitter.freedit.eu": {
@@ -49,17 +49,17 @@
       "successes": 0,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795413714.9024632,
-      "last_change": "2026-11-23T05:01:54+00:00",
+      "blocked_until": 1795417333.2575412,
+      "last_change": "2026-11-23T06:02:13+00:00",
       "last_status": 403
     },
     "x.n0g.xyz": {
-      "failures": 370,
+      "failures": 372,
       "successes": 111,
       "state": "degraded",
       "reason": "connectionerror",
       "blocked_until": 0.0,
-      "last_change": "2026-11-23T05:01:18+00:00",
+      "last_change": "2026-11-23T06:02:51+00:00",
       "last_status": 200
     },
     "tw.eir-nya.gay": {
@@ -67,17 +67,17 @@
       "successes": 0,
       "state": "blocked",
       "reason": "bot_challenge",
-      "blocked_until": 1795413717.780186,
-      "last_change": "2026-11-23T05:01:57+00:00",
+      "blocked_until": 1795417335.8255086,
+      "last_change": "2026-11-23T06:02:15+00:00",
       "last_status": 200
     },
     "nitter.kareem.one": {
-      "failures": 7,
+      "failures": 9,
       "successes": 107,
       "state": "degraded",
-      "reason": "http_404",
+      "reason": "no_images",
       "blocked_until": 0.0,
-      "last_change": "2026-11-23T05:01:21+00:00",
+      "last_change": "2026-11-23T06:04:09+00:00",
       "last_status": 404
     },
     "nitter.meowing.monster": {
@@ -103,18 +103,18 @@
       "successes": 171,
       "state": "blocked",
       "reason": "http_403",
-      "blocked_until": 1795413729.0152519,
-      "last_change": "2026-11-23T05:02:09+00:00",
+      "blocked_until": 1795417337.7822638,
+      "last_change": "2026-11-23T06:02:17+00:00",
       "last_status": 403
     },
     "nitter.jaydenha.uk": {
-      "failures": 0,
-      "successes": 236,
-      "state": "ok",
-      "reason": "",
-      "blocked_until": 0.0,
-      "last_change": "2026-11-23T05:02:45+00:00",
-      "last_status": 404
+      "failures": 1,
+      "successes": 243,
+      "state": "blocked",
+      "reason": "http_403",
+      "blocked_until": 1795417444.4852335,
+      "last_change": "2026-11-23T06:04:04+00:00",
+      "last_status": 403
     },
     "nitter.gravitywell.xyz": {
       "failures": 0,
@@ -135,5 +135,5 @@
       "last_status": 200
     }
   },
-  "updated_at": "2026-11-23T05:02:45+00:00"
+  "updated_at": "2026-11-23T06:04:09+00:00"
 }

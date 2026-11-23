@@ -1,14 +1,36 @@
 {
-  "run_id": "2026-11-23-08:01",
-  "status": "error",
-  "started_at": "2026-11-23T08:01:01.181808+03:00",
-  "updated_at": "2026-11-23T08:02:46.546514+03:00",
+  "run_id": "2026-11-23-09:00",
+  "status": "completed",
+  "started_at": "2026-11-23T09:00:59.573025+03:00",
+  "updated_at": "2026-11-23T09:08:04.280913+03:00",
   "stages": {
     "fetch": {
-      "status": "error",
+      "status": "done",
       "output": {
-        "articles": [],
-        "count": 0,
+        "articles": [
+          {
+            "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+            "link": "https://x.com/eozpeynirci/status/2124743379174977944",
+            "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124743379174977944#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-23T05:54:32+00:00",
+            "summary": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir 💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. gazetepencere.com/yazarlar/k… @gazetepencere",
+            "image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large"
+            ],
+            "image_source": "rss",
+            "source_name": "Emre Ozpeynirci",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "2027-2027-723992h-acisindan-aralik-avrupa-baskani-belirsizlik-belirterek-buyuyor-ceyregine-ceyregine-cikmasini-com-duzenlemesinde-endise-endise-ertelenirken-europe-europe-gazetepencere-gazetepencere-gelecegi-gordugunu-henuz-https-imkansiza-kalabilir-kalacagini-karar-karar-karar-kararin-kemal-konseyi-kritik-made-made-ndaki-nde-oneme-otomotiv-oylama-parlamentosu-saglanamadi-sahip-sanayisinin-soyledi-sureci-surecin-takvim-turkiye-turkiye-uzlasma-uzuyor-var-var-www-yakin-yazarlar-yazici-yil-yok-yok"
+          }
+        ],
+        "count": 1,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -69,7 +91,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.netbub.com/teknotagstr/rss",
+            "detail": "unknown_error: HTTPSConnectionPool(host='x.n0g.xyz', port=443): Max retries exceeded with url: /teknotagstr/rss (Caused by NameResoluti",
             "attempts": 1,
             "instance": ""
           },
@@ -90,7 +112,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/ahmetcelik2016/rss",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/ahmetcelik2016/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -146,47 +168,224 @@
           "_metrics": {
             "found": 151,
             "after_keyword": 96,
-            "after_time": 1,
-            "after_posted": 0,
-            "after_duplicate": 0,
-            "after_shared_variant_cooldown": 0
+            "after_time": 2,
+            "after_posted": 1,
+            "after_duplicate": 1,
+            "after_shared_variant_cooldown": 1
           }
         },
         "metrics": {
           "found": 151,
           "after_keyword": 96,
-          "after_time": 1,
-          "after_posted": 0,
-          "after_duplicate": 0,
-          "after_shared_variant_cooldown": 0
+          "after_time": 2,
+          "after_posted": 1,
+          "after_duplicate": 1,
+          "after_shared_variant_cooldown": 1
         }
       },
-      "error": "No article found",
-      "updated_at": "2026-11-23T08:02:46.546514+03:00"
+      "error": null,
+      "updated_at": "2026-11-23T09:03:31.001601+03:00"
     },
     "score": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "selected_article": {
+          "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+          "link": "https://x.com/eozpeynirci/status/2124743379174977944",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124743379174977944#m",
+          "source_instance": "nitter.jaydenha.uk",
+          "published": "2026-11-23T05:54:32+00:00",
+          "summary": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir 💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. gazetepencere.com/yazarlar/k… @gazetepencere",
+          "image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "image_candidates": [
+            "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large"
+          ],
+          "image_source": "rss",
+          "source_name": "Emre Ozpeynirci",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2027-2027-723992h-acisindan-aralik-avrupa-baskani-belirsizlik-belirterek-buyuyor-ceyregine-ceyregine-cikmasini-com-duzenlemesinde-endise-endise-ertelenirken-europe-europe-gazetepencere-gazetepencere-gelecegi-gordugunu-henuz-https-imkansiza-kalabilir-kalacagini-karar-karar-karar-kararin-kemal-konseyi-kritik-made-made-ndaki-nde-oneme-otomotiv-oylama-parlamentosu-saglanamadi-sahip-sanayisinin-soyledi-sureci-surecin-takvim-turkiye-turkiye-uzlasma-uzuyor-var-var-www-yakin-yazarlar-yazici-yil-yok-yok",
+          "base_ai_score": 74,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 19,
+            "benzersizlik": 15,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 8
+          },
+          "score": 78,
+          "score_reason": "ai_scored",
+          "score_explanation": "Türkiye otomotiv sanayii için ekonomik ve stratejik açıdan çok büyük bir belirsizlik barındırması ve sektörü yakından ilgilendirmesi nedeniyle yüksek etkileşim potansiyeline sahip.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1
+        },
+        "score": 78,
+        "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+        "trend_count": 1,
+        "trend_bonus": 1,
+        "freshness_bonus": 10,
+        "score_breakdown": {
+          "guncellik": 20,
+          "etkilesim_potansiyeli": 19,
+          "benzersizlik": 15,
+          "gundem_gucu": 16,
+          "paylasilabilirlik": 8
+        },
+        "score_reason": "ai_scored",
+        "score_explanation": "Türkiye otomotiv sanayii için ekonomik ve stratejik açıdan çok büyük bir belirsizlik barındırması ve sektörü yakından ilgilendirmesi nedeniyle yüksek etkileşim potansiyeline sahip.",
+        "skipped": false,
+        "threshold": 30,
+        "top_articles": [
+          {
+            "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+            "score": 78,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 19,
+              "benzersizlik": 15,
+              "gundem_gucu": 16,
+              "paylasilabilirlik": 8
+            }
+          }
+        ],
+        "scored_count": 1,
+        "cooldown_candidates": []
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-23T09:03:32.760125+03:00"
     },
     "write": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "article": {
+          "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+          "link": "https://x.com/eozpeynirci/status/2124743379174977944",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124743379174977944#m",
+          "source_instance": "nitter.jaydenha.uk",
+          "published": "2026-11-23T05:54:32+00:00",
+          "summary": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir 💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. gazetepencere.com/yazarlar/k… @gazetepencere",
+          "image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "image_candidates": [
+            "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large"
+          ],
+          "image_source": "rss",
+          "source_name": "Emre Ozpeynirci",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2027-2027-723992h-acisindan-aralik-avrupa-baskani-belirsizlik-belirterek-buyuyor-ceyregine-ceyregine-cikmasini-com-duzenlemesinde-endise-endise-ertelenirken-europe-europe-gazetepencere-gazetepencere-gelecegi-gordugunu-henuz-https-imkansiza-kalabilir-kalacagini-karar-karar-karar-kararin-kemal-konseyi-kritik-made-made-ndaki-nde-oneme-otomotiv-oylama-parlamentosu-saglanamadi-sahip-sanayisinin-soyledi-sureci-surecin-takvim-turkiye-turkiye-uzlasma-uzuyor-var-var-www-yakin-yazarlar-yazici-yil-yok-yok",
+          "base_ai_score": 74,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 19,
+            "benzersizlik": 15,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 8
+          },
+          "score": 78,
+          "score_reason": "ai_scored",
+          "score_explanation": "Türkiye otomotiv sanayii için ekonomik ve stratejik açıdan çok büyük bir belirsizlik barındırması ve sektörü yakından ilgilendirmesi nedeniyle yüksek etkileşim potansiyeline sahip.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1
+        },
+        "post_text": "2027'NİN İLK ÇEYREĞİNE KADAR BEKLEMEK SADECE ZAMAN KAYBI DEĞİL.\n\nMade in Europe düzenlemesinde Avrupa Parlamentosu oylaması 14 Aralık'a ertelendi, AB Konseyi'nde uzlaşma yok. OİB Başkanı Kemal Yazıcı kararın bu yıl çıkmasını imkansız görüyor.\n\nSanayi belirsizlikle yaşarken takvimi uzatıp duruyorlar. Bu ertelemelerle geçen her ay, Türk otomotivinin geleceğinden çalıyor.\n\nMasada uzlaşamayan AB, faturayı uzayan tarihlerle tedarikçiye kesiyor.",
+        "post_text_length": 443,
+        "story_card_title": "AB UZATTIKÇA BİZİM SANAYİ ZAMAN KAYBEDİYOR",
+        "story_card_subtitle": "Türkiye otomotiv sanayisi için kritik önem taşıyan 'Made in Europe' düzenlemesinde karar süreci belirsizliğini koruyor. Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken AB Konseyi'nde de henüz bir uzlaşma sağlanabilmiş değil. OİB Başkanı Kemal Yazıcı, bu yıl bir karar çıkmasının imkansız olduğunu ve sürecin 2027'nin ilk çeyreğine kalabileceğini vurguluyor.",
+        "skipped": false
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-23T09:03:59.453623+03:00"
     },
     "image": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "article": {
+          "title": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir   💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. https://www.gazetepencere.com/yazarlar/karar-yok-endise-var-723992h @gazetepencere",
+          "link": "https://x.com/eozpeynirci/status/2124743379174977944",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124743379174977944#m",
+          "source_instance": "nitter.jaydenha.uk",
+          "published": "2026-11-23T05:54:32+00:00",
+          "summary": "Karar yok endişe var‼️ Made in Europe'da Türkiye için karar süreci 2027'nin ilk çeyreğine kalabilir 💢Türkiye otomotiv sanayisinin geleceği açısından kritik öneme sahip ‘Made in Europe’ düzenlemesinde takvim uzuyor, belirsizlik büyüyor. 💢Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken, AB Konseyi'nde de henüz uzlaşma sağlanamadı. 💢OİB Başkanı Kemal Yazıcı, kararın bu yıl çıkmasını imkansıza yakın gördüğünü belirterek sürecin 2027'nin ilk çeyreğine kalacağını söyledi. gazetepencere.com/yazarlar/k… @gazetepencere",
+          "image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large",
+          "image_candidates": [
+            "https://pbs.twimg.com/media/HXya1n6X0AANILo.jpg?format=jpg&name=large"
+          ],
+          "image_source": "headline_card",
+          "source_name": "Emre Ozpeynirci",
+          "source_priority": "medium",
+          "language": "tr",
+          "can_scrape_image": true,
+          "trend_count": 1,
+          "trend_bonus": 1,
+          "topic_fingerprint": "2027-2027-723992h-acisindan-aralik-avrupa-baskani-belirsizlik-belirterek-buyuyor-ceyregine-ceyregine-cikmasini-com-duzenlemesinde-endise-endise-ertelenirken-europe-europe-gazetepencere-gazetepencere-gelecegi-gordugunu-henuz-https-imkansiza-kalabilir-kalacagini-karar-karar-karar-kararin-kemal-konseyi-kritik-made-made-ndaki-nde-oneme-otomotiv-oylama-parlamentosu-saglanamadi-sahip-sanayisinin-soyledi-sureci-surecin-takvim-turkiye-turkiye-uzlasma-uzuyor-var-var-www-yakin-yazarlar-yazici-yil-yok-yok",
+          "base_ai_score": 74,
+          "score_breakdown": {
+            "guncellik": 20,
+            "etkilesim_potansiyeli": 19,
+            "benzersizlik": 15,
+            "gundem_gucu": 16,
+            "paylasilabilirlik": 8
+          },
+          "score": 78,
+          "score_reason": "ai_scored",
+          "score_explanation": "Türkiye otomotiv sanayii için ekonomik ve stratejik açıdan çok büyük bir belirsizlik barındırması ve sektörü yakından ilgilendirmesi nedeniyle yüksek etkileşim potansiyeline sahip.",
+          "freshness_bonus": 10,
+          "trend_bonus_raw": 1,
+          "post_text_for_card": "2027'NİN İLK ÇEYREĞİNE KADAR BEKLEMEK SADECE ZAMAN KAYBI DEĞİL.\n\nMade in Europe düzenlemesinde Avrupa Parlamentosu oylaması 14 Aralık'a ertelendi, AB Konseyi'nde uzlaşma yok. OİB Başkanı Kemal Yazıcı kararın bu yıl çıkmasını imkansız görüyor.\n\nSanayi belirsizlikle yaşarken takvimi uzatıp duruyorlar. Bu ertelemelerle geçen her ay, Türk otomotivinin geleceğinden çalıyor.\n\nMasada uzlaşamayan AB, faturayı uzayan tarihlerle tedarikçiye kesiyor.",
+          "story_card_title": "AB UZATTIKÇA BİZİM SANAYİ ZAMAN KAYBEDİYOR",
+          "story_card_subtitle": "Türkiye otomotiv sanayisi için kritik önem taşıyan 'Made in Europe' düzenlemesinde karar süreci belirsizliğini koruyor. Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken AB Konseyi'nde de henüz bir uzlaşma sağlanabilmiş değil. OİB Başkanı Kemal Yazıcı, bu yıl bir karar çıkmasının imkansız olduğunu ve sürecin 2027'nin ilk çeyreğine kalabileceğini vurguluyor.",
+          "image_sources": [
+            "headline_card"
+          ],
+          "prepared_image_count": 1,
+          "original_image_urls": []
+        },
+        "post_text": "2027'NİN İLK ÇEYREĞİNE KADAR BEKLEMEK SADECE ZAMAN KAYBI DEĞİL.\n\nMade in Europe düzenlemesinde Avrupa Parlamentosu oylaması 14 Aralık'a ertelendi, AB Konseyi'nde uzlaşma yok. OİB Başkanı Kemal Yazıcı kararın bu yıl çıkmasını imkansız görüyor.\n\nSanayi belirsizlikle yaşarken takvimi uzatıp duruyorlar. Bu ertelemelerle geçen her ay, Türk otomotivinin geleceğinden çalıyor.\n\nMasada uzlaşamayan AB, faturayı uzayan tarihlerle tedarikçiye kesiyor.",
+        "story_card_title": "AB UZATTIKÇA BİZİM SANAYİ ZAMAN KAYBEDİYOR",
+        "story_card_subtitle": "Türkiye otomotiv sanayisi için kritik önem taşıyan 'Made in Europe' düzenlemesinde karar süreci belirsizliğini koruyor. Avrupa Parlamentosu'ndaki oylama 14 Aralık'a ertelenirken AB Konseyi'nde de henüz bir uzlaşma sağlanabilmiş değil. OİB Başkanı Kemal Yazıcı, bu yıl bir karar çıkmasının imkansız olduğunu ve sürecin 2027'nin ilk çeyreğine kalabileceğini vurguluyor.",
+        "image_path": "/tmp/otoxtra_headline_abr4fap0.jpg",
+        "image_paths": [
+          "/tmp/otoxtra_headline_abr4fap0.jpg"
+        ],
+        "image_source": "headline_card",
+        "image_count": 1
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-23T09:07:38.644011+03:00"
     },
     "publish": {
-      "status": "waiting",
-      "output": null,
+      "status": "done",
+      "output": {
+        "success": true,
+        "post_id": "678053852057751_122189298584916499",
+        "story_status": {
+          "instagram": {
+            "enabled": true,
+            "attempted": true,
+            "success": true,
+            "id": "18104175728557430",
+            "error": ""
+          },
+          "facebook": {
+            "enabled": true,
+            "attempted": true,
+            "success": true,
+            "id": "2144903296139905",
+            "error": ""
+          }
+        }
+      },
       "error": null,
-      "updated_at": null
+      "updated_at": "2026-11-23T09:08:04.280913+03:00"
     }
   }
 }
