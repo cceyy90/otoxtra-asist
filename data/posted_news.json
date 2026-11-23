@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Volvo, 2.500 çalışanını daha işten çıkaracak",
-      "url": "https://www.log.com.tr/volvo-2-500-calisanini-daha-isten-cikaracak/",
-      "topic_fingerprint": "500-calisanini-cikaracak-isten-volvo",
-      "source": "LogDergisi",
-      "score": 70,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T07:02:47.432532+03:00",
-      "fb_post_id": "678053852057751_122185033916916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "VOLVO, 2.500 ÇALIŞANINI DAHA İŞTEN ÇIKARACAK"
-    },
-    {
       "title": "Volvo, SPA3 temelli yeni bir elektrikli model geliştiriyor",
       "url": "https://www.log.com.tr/volvo-spa3-temelli-yeni-bir-elektrikli-model-gelistiriyor/",
       "topic_fingerprint": "elektrikli-gelistiriyor-model-spa3-temelli-volvo",
@@ -2865,7 +2852,7 @@
     "2026-11-22": 8,
     "2026-11-23": 1
   },
-  "last_check_time": "2026-11-23T06:04:49.260780+03:00",
+  "last_check_time": "2026-11-23T07:02:49.644146+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-24": 10,
@@ -2898,7 +2885,7 @@
       "2026-11-20": 10,
       "2026-11-21": 10,
       "2026-11-22": 10,
-      "2026-11-23": 1
+      "2026-11-23": 2
     },
     "weekly": {
       "2026-W32": {
@@ -3109,12 +3096,14 @@
         "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
       },
       "2026-W48": {
-        "actions": 1,
+        "actions": 2,
         "shares": 1,
         "error_total": 0,
         "errors": {},
-        "skip_total": 0,
-        "skips": {},
+        "skip_total": 1,
+        "skips": {
+          "no_article_found": 1
+        },
         "report_sent": false,
         "report_sent_at": null
       }

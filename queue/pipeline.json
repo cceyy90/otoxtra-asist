@@ -1,97 +1,14 @@
 {
-  "run_id": "2026-11-23-06:01",
-  "status": "completed",
-  "started_at": "2026-11-23T06:01:03.328739+03:00",
-  "updated_at": "2026-11-23T06:04:49.256676+03:00",
+  "run_id": "2026-11-23-07:00",
+  "status": "error",
+  "started_at": "2026-11-23T07:00:55.327318+03:00",
+  "updated_at": "2026-11-23T07:02:49.194265+03:00",
   "stages": {
     "fetch": {
-      "status": "done",
+      "status": "error",
       "output": {
-        "articles": [
-          {
-            "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-            "link": "https://www.donanimhaber.com/yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti--213245",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T19:41:03+00:00",
-            "summary": "ChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.",
-            "image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-            "image_candidates": [
-              "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Donanimhaber",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "aliskanliklarini-alisveris-degistirdi-musteriler-ona-soruyor-yapay-zek"
-          },
-          {
-            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
-            "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T16:00:00+00:00",
-            "summary": "Motorola Moto Tag 3, Amazon İngiltere ve İtalya'daki ürün listelerinde ortaya çıktı. İşte yeni takip cihazının beklenen teknik özellikleri ve renk seçenekleri:",
-            "image_url": "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg",
-            "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg",
-            "image_candidates": [
-              "https://www.donanimhaber.com/images/images/haber/213238/1200x675motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli.jpg"
-            ],
-            "image_source": "rss",
-            "source_name": "Donanimhaber",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
-          },
-          {
-            "title": "Otopark travması",
-            "link": "https://www.otoajanda.com/otopark-travmasi/",
-            "nitter_url": "",
-            "source_instance": "",
-            "published": "2026-11-22T23:01:14+00:00",
-            "summary": "İnsan çok uzun bir süre yaşadığı bir şeyi hayatın tek gerçeği sanabiliyor… İlerleyen satırlarda size anlatacağım konuyla ilgili olarak bu uzun süre, benim için tam 25 yılı ifade ediyor. Okuyacaklarınız tamamen subjektiftir baştan söyleyeyim… Bilmeyenler için, size ikamet ettiğiniz yerde otoparksızlığın, başınızı sokacak tek araçlık park yerinin olmamasının nasıl bir şey olduğunu iki aylık tecrübemle […] Otopark travması yazısı ilk önce Otoajanda üzerinde ortaya çıktı.",
-            "image_url": "",
-            "rss_image_url": "",
-            "image_candidates": [],
-            "image_source": "none",
-            "source_name": "OtoAjanda",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "otopark-travmasi"
-          },
-          {
-            "title": "R to @murattosunMSE: Aralık 2026 0 km otomobil kampanya indirimleri ve hedef/stok baskısı.",
-            "link": "https://x.com/murattosunMSE/status/2124557249305571542",
-            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124557249305571542#m",
-            "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-22T17:34:55+00:00",
-            "summary": "Aralık 2026 0 km otomobil kampanya indirimleri ve hedef/stok baskısı. Video",
-            "image_url": "https://pbs.twimg.com/media/HXvxjgXWwAAZIks.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXvxjgXWwAAZIks.jpg?format=jpg&name=large",
-            "image_candidates": [
-              "https://pbs.twimg.com/media/HXvxjgXWwAAZIks.jpg?format=jpg&name=large"
-            ],
-            "image_source": "rss",
-            "source_name": "MuratTosun",
-            "source_priority": "medium",
-            "language": "tr",
-            "can_scrape_image": true,
-            "trend_count": 1,
-            "trend_bonus": 0,
-            "topic_fingerprint": "2026-aralik-baskisi-hedef-indirimleri-kampanya-murattosunmse-otomobil-stok"
-          }
-        ],
-        "count": 4,
+        "articles": [],
+        "count": 0,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -152,7 +69,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.jaydenha.uk/teknotagstr/rss",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.kareem.one/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -229,275 +146,47 @@
           "_metrics": {
             "found": 151,
             "after_keyword": 96,
-            "after_time": 7,
-            "after_posted": 4,
-            "after_duplicate": 4,
-            "after_shared_variant_cooldown": 4
+            "after_time": 1,
+            "after_posted": 0,
+            "after_duplicate": 0,
+            "after_shared_variant_cooldown": 0
           }
         },
         "metrics": {
           "found": 151,
           "after_keyword": 96,
-          "after_time": 7,
-          "after_posted": 4,
-          "after_duplicate": 4,
-          "after_shared_variant_cooldown": 4
+          "after_time": 1,
+          "after_posted": 0,
+          "after_duplicate": 0,
+          "after_shared_variant_cooldown": 0
         }
       },
-      "error": null,
-      "updated_at": "2026-11-23T06:02:32.976228+03:00"
+      "error": "No article found",
+      "updated_at": "2026-11-23T07:02:49.194265+03:00"
     },
     "score": {
-      "status": "done",
-      "output": {
-        "selected_article": {
-          "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-          "link": "https://www.donanimhaber.com/yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti--213245",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T19:41:03+00:00",
-          "summary": "ChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "Donanimhaber",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "aliskanliklarini-alisveris-degistirdi-musteriler-ona-soruyor-yapay-zek",
-          "base_ai_score": 65,
-          "score_breakdown": {
-            "guncellik": 16,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 12,
-            "gundem_gucu": 13,
-            "paylasilabilirlik": 8
-          },
-          "score": 67,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yapay zekanın tüketici davranışlarına etkisini inceleyen güncel ve geniş kitleleri ilgilendiren bir araştırma haberi.",
-          "freshness_bonus": 1,
-          "trend_bonus_raw": 1
-        },
-        "score": 67,
-        "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-        "trend_count": 1,
-        "trend_bonus": 1,
-        "freshness_bonus": 1,
-        "score_breakdown": {
-          "guncellik": 16,
-          "etkilesim_potansiyeli": 18,
-          "benzersizlik": 12,
-          "gundem_gucu": 13,
-          "paylasilabilirlik": 8
-        },
-        "score_reason": "ai_scored",
-        "score_explanation": "Yapay zekanın tüketici davranışlarına etkisini inceleyen güncel ve geniş kitleleri ilgilendiren bir araştırma haberi.",
-        "skipped": false,
-        "threshold": 30,
-        "top_articles": [
-          {
-            "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-            "score": 67,
-            "score_breakdown": {
-              "guncellik": 16,
-              "etkilesim_potansiyeli": 18,
-              "benzersizlik": 12,
-              "gundem_gucu": 13,
-              "paylasilabilirlik": 8
-            }
-          },
-          {
-            "title": "R to @murattosunMSE: Aralık 2026 0 km otomobil kampanya indirimleri ve hedef/stok baskısı.",
-            "score": 47,
-            "score_breakdown": {
-              "guncellik": 13,
-              "etkilesim_potansiyeli": 12,
-              "benzersizlik": 8,
-              "gundem_gucu": 9,
-              "paylasilabilirlik": 5
-            }
-          },
-          {
-            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
-            "score": 40,
-            "score_breakdown": {
-              "guncellik": 13,
-              "etkilesim_potansiyeli": 8,
-              "benzersizlik": 8,
-              "gundem_gucu": 7,
-              "paylasilabilirlik": 4
-            }
-          }
-        ],
-        "scored_count": 4,
-        "cooldown_candidates": [
-          {
-            "title": "R to @murattosunMSE: Aralık 2026 0 km otomobil kampanya indirimleri ve hedef/stok baskısı.",
-            "link": "https://x.com/murattosunMSE/status/2124557249305571542",
-            "score": 47,
-            "score_reason": "ai_scored",
-            "source_name": "MuratTosun",
-            "topic_fingerprint": "2026-aralik-baskisi-hedef-indirimleri-kampanya-murattosunmse-otomobil-stok"
-          },
-          {
-            "title": "Motorola Moto Tag 3 Amazon'da ortaya çıktı: Yenilikler sınırlı",
-            "link": "https://www.donanimhaber.com/motorola-moto-tag-3-amazon-da-ortaya-cikti-yenilikler-sinirli--213238",
-            "score": 40,
-            "score_reason": "ai_scored",
-            "source_name": "Donanimhaber",
-            "topic_fingerprint": "amazon-moto-motorola-ortaya-sinirli-tag-yenilikler"
-          },
-          {
-            "title": "Otopark travması",
-            "link": "https://www.otoajanda.com/otopark-travmasi/",
-            "score": 20,
-            "score_reason": "ai_scored",
-            "source_name": "OtoAjanda",
-            "topic_fingerprint": "otopark-travmasi"
-          }
-        ]
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-23T06:02:35.287633+03:00"
+      "updated_at": null
     },
     "write": {
-      "status": "done",
-      "output": {
-        "article": {
-          "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-          "link": "https://www.donanimhaber.com/yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti--213245",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T19:41:03+00:00",
-          "summary": "ChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg"
-          ],
-          "image_source": "rss",
-          "source_name": "Donanimhaber",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "aliskanliklarini-alisveris-degistirdi-musteriler-ona-soruyor-yapay-zek",
-          "base_ai_score": 65,
-          "score_breakdown": {
-            "guncellik": 16,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 12,
-            "gundem_gucu": 13,
-            "paylasilabilirlik": 8
-          },
-          "score": 67,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yapay zekanın tüketici davranışlarına etkisini inceleyen güncel ve geniş kitleleri ilgilendiren bir araştırma haberi.",
-          "freshness_bonus": 1,
-          "trend_bonus_raw": 1,
-          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. Adobe'nin raporuna göre, e-ticaret sitelerine yapay zekâ tarafından yönlendirilen ziyaretçiler, Eylül ayında diğer kaynaklardan gelen ziyaretçilere kıyasla yüzde 83 daha fazla gelir sağladı. Dahası, bu ziyaretçilerin satın alma gerçekleştirme oranı da diğer ziyaretçilere göre yüzde 90 daha yüksek oldu. Adobe'nin araştırması, yapay zekâ kaynaklı trafiğin yalnızca daha fazla ziyaretçi getiren yeni bir kanal olmadığını, aynı zamandaalışveriş yapmaya çok daha hazır müşterileri beraberinde getirdiğiniortaya koyuyor. Adobe'nin raporu, ABD'deki perakende sitelerine yapılan 1 trilyondan fazla ziyareti, 100 milyon ürünü ve 18 farklı ürün kategorisini kapsıyor.Şirketin Eylül 2026 verilerine göre yapay zekâ asistanlarından gelen trafik de bir önceki yılın aynı dönemine kıyasla yüzde 71 arttı. Dolayısıyla burada yalnızca satın alma oranlarında yaşanan bir değişimden değil, yapay zekânın alışverişte giderek daha fazla kullanılmasından da söz ediyoruz. Yapay zekâ kaynaklı ziyaretlerin diğer trafik kanallarına göre çok daha yüksek satış performansı göstermesinin arkasında, tüketicilerin alışveriş öncesindeki araştırma alışkanlıklarının değişmesi yatıyor. Geleneksel yöntemde bir ürün satın almak isteyen kullanıcı, farklı mağazaların internet sitelerini ziyaret ediyor, teknik özellikleri karşılaştırıyor, kullanıcı yorumlarını inceliyor ve fiyat araştırması yapıyordu. Bu süreçte nihai karara ulaşmak için çok sayıda sayfa arasında dolaşmak gerekiyordu. Bu araştırmanın önemli bir bölümü artık tek bir sohbet ekranında gerçekleştirilebiliyor.Kullanıcılar ihtiyaçlarını yapay zekâ asistanına anlatarakfarklı ürünlerin karşılaştırılmasını isteyebiliyor, belirli bir bütçe dahilinde alternatifler bulabiliyor veya satın almayı düşündükleri ürünün avantajlarını ve dezavantajlarını öğrenebiliyor. Böylece kullanıcı bir alışveriş sitesine ulaştığında, geleneksel yöntemle gelen bir ziyaretçiye kıyasla ne aradığını ve hangi ürünü tercih edeceğini çok daha net biliyor olabiliyor. Bu değişim, e-ticaret şirketleri açısından yeni bir rekabet alanı da oluşturuyor. Geçmişte markalar için arama motorlarında üst sıralarda yer almak ve reklamlarla potansiyel müşterilere ulaşmak temel öncelikler arasındaydı. Ancak tüketicilerin giderek daha fazla yapay zekâ asistanlarına danışması,markaların bu sistemler tarafından bulunabilir ve önerilebilir olmasını da önemli hâle getiriyor. Adobe'nin araştırmasında bu konuyla ilgili dikkat çekici bir başka ölçüm de bulunuyor. Şirketin geliştirdiğiCitation Readability Score (Alıntılanabilirlik Okunabilirlik Puanı), web sayfalarındaki bilgilerin yapay zekâ sistemleri tarafından ne ölçüde anlaşılabildiğini ve yanıtlarında kaynak olarak kullanılabildiğini ölçüyor. Eylül 2026'da ABD'deki perakende sitelerinin ana sayfaları bu değerlendirmede ortalama yüzde 63 puan aldı. Bu sonuç, sayfalardaki içeriğin önemli bir bölümünün yapay zekâ sistemleri tarafından etkili biçimde işlenemediğine işaret ediyor. Ürünlerin teknik özellikleri, satın alma rehberleri, sık sorulan sorular, garanti ve iade koşulları gibi bilgilerin açık, düzenli ve anlaşılır biçimde sunulması da bu sistemlerin markayı doğru tanıması açısından önem taşıyor.Bilgilerin dağınık olduğu veya yeterince açıklanmadığı sitelerin yapay zekâ yanıtlarında kaynak olarak gösterilmesi ve ürünlerinin önerilmesi daha zor olabiliyor.Dolayısıyla şirketlerin artık yalnızca geleneksel arama motorlarına yönelik optimizasyon yapması yeterli olmuyor. GEO (Generative Engine Optimization) olarak adlandırılan ve markaların yapay zekâ yanıtlarında daha görünür olmasını hedefleyen yaklaşım giderek önem kazanıyor. Yapay zekâ kaynaklı alışveriş trafiğinin daha da artması bekleniyorAdobe, yapay zekâ asistanlarının alışveriş sürecindeki etkisinin özellikle yıl sonu alışveriş döneminde daha belirgin hâle geleceğini düşünüyor. Şirketin tahminlerine göre ABD'deki perakende sitelerine yapay zekâ kaynaklı ziyaretler, geçen yılın aynı dönemine kıyasla Şükran Günü'nde yüzde 159, Black Friday'de yüzde 95 ve Cyber Monday'de yüzde 88 artacak. Adobe ayrıca yapay zekâ üzerinden gelen ziyaretçilerin ziyaret başına gelir avantajının tatil alışverişi döneminde iki katına çıkmasını bekliyor.Tüm bu veriler, yapay zekânın e-ticaret sektöründeki rolünün basit bir arama ve öneri aracının çok ötesine geçmeye başladığını gösteriyor. Tüketiciler satın alacakları ürünleri belirlerken giderek daha fazla bu asistanlardan yardım alırken, markalar da potansiyel müşterilerine ulaşabilmek için artık yalnızca insanlara değil, bu kararları etkileyen yapay zekâ sistemlerine de hitap etmek zorunda kalıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Adobe, yapay zekâ asistanlarının alışveriş..."
-        },
-        "post_text": "YAPAY ZEKÂ ALIŞVERİŞ ALIŞKANLIKLARINI DA DEĞİŞTİRDİ: MÜŞTERİLER ARTIK ÖNCE ONA SORUYOR\n\nChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.\n\nRakamlar ortada, tartışma da tam buradan yürüyor.",
-        "post_text_length": 328,
-        "story_card_title": "MÜŞTERİ ARTIK SATICIYA DEĞİL YAPAY ZEKÂYA GÜVENİYOR",
-        "story_card_subtitle": "Tüketicilerin satın alma kararlarında geleneksel yöntemlerin devri kapanıyor. Adobe'nin yayımladığı son rapor, ChatGPT ve Gemini gibi yapay zekâ araçlarının e-ticaretteki alışveriş tercihlerini doğrudan yönlendirdiğini ortaya koyuyor. İnsanlar artık bir ürünü sepete atmadan önce satıcının vaatlerine değil, yapay zekânın verdiği yanıtlara bakıyor.",
-        "skipped": false
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-23T06:03:14.694268+03:00"
+      "updated_at": null
     },
     "image": {
-      "status": "done",
-      "output": {
-        "article": {
-          "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
-          "link": "https://www.donanimhaber.com/yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti--213245",
-          "nitter_url": "",
-          "source_instance": "",
-          "published": "2026-11-22T19:41:03+00:00",
-          "summary": "ChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.",
-          "image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "rss_image_url": "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg",
-          "image_candidates": [
-            "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg"
-          ],
-          "image_source": "meta_og",
-          "source_name": "Donanimhaber",
-          "source_priority": "medium",
-          "language": "tr",
-          "can_scrape_image": true,
-          "trend_count": 1,
-          "trend_bonus": 1,
-          "topic_fingerprint": "aliskanliklarini-alisveris-degistirdi-musteriler-ona-soruyor-yapay-zek",
-          "base_ai_score": 65,
-          "score_breakdown": {
-            "guncellik": 16,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 12,
-            "gundem_gucu": 13,
-            "paylasilabilirlik": 8
-          },
-          "score": 67,
-          "score_reason": "ai_scored",
-          "score_explanation": "Yapay zekanın tüketici davranışlarına etkisini inceleyen güncel ve geniş kitleleri ilgilendiren bir araştırma haberi.",
-          "freshness_bonus": 1,
-          "trend_bonus_raw": 1,
-          "full_text": "Seslendirme ve özetler yapay zeka ile oluşturulmuştur. Adobe'nin raporuna göre, e-ticaret sitelerine yapay zekâ tarafından yönlendirilen ziyaretçiler, Eylül ayında diğer kaynaklardan gelen ziyaretçilere kıyasla yüzde 83 daha fazla gelir sağladı. Dahası, bu ziyaretçilerin satın alma gerçekleştirme oranı da diğer ziyaretçilere göre yüzde 90 daha yüksek oldu. Adobe'nin araştırması, yapay zekâ kaynaklı trafiğin yalnızca daha fazla ziyaretçi getiren yeni bir kanal olmadığını, aynı zamandaalışveriş yapmaya çok daha hazır müşterileri beraberinde getirdiğiniortaya koyuyor. Adobe'nin raporu, ABD'deki perakende sitelerine yapılan 1 trilyondan fazla ziyareti, 100 milyon ürünü ve 18 farklı ürün kategorisini kapsıyor.Şirketin Eylül 2026 verilerine göre yapay zekâ asistanlarından gelen trafik de bir önceki yılın aynı dönemine kıyasla yüzde 71 arttı. Dolayısıyla burada yalnızca satın alma oranlarında yaşanan bir değişimden değil, yapay zekânın alışverişte giderek daha fazla kullanılmasından da söz ediyoruz. Yapay zekâ kaynaklı ziyaretlerin diğer trafik kanallarına göre çok daha yüksek satış performansı göstermesinin arkasında, tüketicilerin alışveriş öncesindeki araştırma alışkanlıklarının değişmesi yatıyor. Geleneksel yöntemde bir ürün satın almak isteyen kullanıcı, farklı mağazaların internet sitelerini ziyaret ediyor, teknik özellikleri karşılaştırıyor, kullanıcı yorumlarını inceliyor ve fiyat araştırması yapıyordu. Bu süreçte nihai karara ulaşmak için çok sayıda sayfa arasında dolaşmak gerekiyordu. Bu araştırmanın önemli bir bölümü artık tek bir sohbet ekranında gerçekleştirilebiliyor.Kullanıcılar ihtiyaçlarını yapay zekâ asistanına anlatarakfarklı ürünlerin karşılaştırılmasını isteyebiliyor, belirli bir bütçe dahilinde alternatifler bulabiliyor veya satın almayı düşündükleri ürünün avantajlarını ve dezavantajlarını öğrenebiliyor. Böylece kullanıcı bir alışveriş sitesine ulaştığında, geleneksel yöntemle gelen bir ziyaretçiye kıyasla ne aradığını ve hangi ürünü tercih edeceğini çok daha net biliyor olabiliyor. Bu değişim, e-ticaret şirketleri açısından yeni bir rekabet alanı da oluşturuyor. Geçmişte markalar için arama motorlarında üst sıralarda yer almak ve reklamlarla potansiyel müşterilere ulaşmak temel öncelikler arasındaydı. Ancak tüketicilerin giderek daha fazla yapay zekâ asistanlarına danışması,markaların bu sistemler tarafından bulunabilir ve önerilebilir olmasını da önemli hâle getiriyor. Adobe'nin araştırmasında bu konuyla ilgili dikkat çekici bir başka ölçüm de bulunuyor. Şirketin geliştirdiğiCitation Readability Score (Alıntılanabilirlik Okunabilirlik Puanı), web sayfalarındaki bilgilerin yapay zekâ sistemleri tarafından ne ölçüde anlaşılabildiğini ve yanıtlarında kaynak olarak kullanılabildiğini ölçüyor. Eylül 2026'da ABD'deki perakende sitelerinin ana sayfaları bu değerlendirmede ortalama yüzde 63 puan aldı. Bu sonuç, sayfalardaki içeriğin önemli bir bölümünün yapay zekâ sistemleri tarafından etkili biçimde işlenemediğine işaret ediyor. Ürünlerin teknik özellikleri, satın alma rehberleri, sık sorulan sorular, garanti ve iade koşulları gibi bilgilerin açık, düzenli ve anlaşılır biçimde sunulması da bu sistemlerin markayı doğru tanıması açısından önem taşıyor.Bilgilerin dağınık olduğu veya yeterince açıklanmadığı sitelerin yapay zekâ yanıtlarında kaynak olarak gösterilmesi ve ürünlerinin önerilmesi daha zor olabiliyor.Dolayısıyla şirketlerin artık yalnızca geleneksel arama motorlarına yönelik optimizasyon yapması yeterli olmuyor. GEO (Generative Engine Optimization) olarak adlandırılan ve markaların yapay zekâ yanıtlarında daha görünür olmasını hedefleyen yaklaşım giderek önem kazanıyor. Yapay zekâ kaynaklı alışveriş trafiğinin daha da artması bekleniyorAdobe, yapay zekâ asistanlarının alışveriş sürecindeki etkisinin özellikle yıl sonu alışveriş döneminde daha belirgin hâle geleceğini düşünüyor. Şirketin tahminlerine göre ABD'deki perakende sitelerine yapay zekâ kaynaklı ziyaretler, geçen yılın aynı dönemine kıyasla Şükran Günü'nde yüzde 159, Black Friday'de yüzde 95 ve Cyber Monday'de yüzde 88 artacak. Adobe ayrıca yapay zekâ üzerinden gelen ziyaretçilerin ziyaret başına gelir avantajının tatil alışverişi döneminde iki katına çıkmasını bekliyor.Tüm bu veriler, yapay zekânın e-ticaret sektöründeki rolünün basit bir arama ve öneri aracının çok ötesine geçmeye başladığını gösteriyor. Tüketiciler satın alacakları ürünleri belirlerken giderek daha fazla bu asistanlardan yardım alırken, markalar da potansiyel müşterilerine ulaşabilmek için artık yalnızca insanlara değil, bu kararları etkileyen yapay zekâ sistemlerine de hitap etmek zorunda kalıyor.Yorum YazPaylaşTweetleEposta ile Paylaşınbaşlıklı buarkadaşınıza postalayın.Bu haberi ve diğer DH içeriklerini, gelişmiş mobil uygulamamızı kullanarak görüntüleyin:Daha Fazla VideoSessiz Video TercihleriOtomatik yükle ve oynatVideo bitince sonrakine geçdonanimhabercomInstagramTakip EtEkranlı ve mikrofonlu akıllı yüzük Adobe, yapay zekâ asistanlarının alışveriş...",
-          "post_text_for_card": "YAPAY ZEKÂ ALIŞVERİŞ ALIŞKANLIKLARINI DA DEĞİŞTİRDİ: MÜŞTERİLER ARTIK ÖNCE ONA SORUYOR\n\nChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.\n\nRakamlar ortada, tartışma da tam buradan yürüyor.",
-          "story_card_title": "MÜŞTERİ ARTIK SATICIYA DEĞİL YAPAY ZEKÂYA GÜVENİYOR",
-          "story_card_subtitle": "Tüketicilerin satın alma kararlarında geleneksel yöntemlerin devri kapanıyor. Adobe'nin yayımladığı son rapor, ChatGPT ve Gemini gibi yapay zekâ araçlarının e-ticaretteki alışveriş tercihlerini doğrudan yönlendirdiğini ortaya koyuyor. İnsanlar artık bir ürünü sepete atmadan önce satıcının vaatlerine değil, yapay zekânın verdiği yanıtlara bakıyor.",
-          "image_sources": [
-            "meta_og"
-          ],
-          "prepared_image_count": 1,
-          "original_image_urls": [
-            "https://www.donanimhaber.com/images/images/haber/213245/1200x675yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti.jpg"
-          ]
-        },
-        "post_text": "YAPAY ZEKÂ ALIŞVERİŞ ALIŞKANLIKLARINI DA DEĞİŞTİRDİ: MÜŞTERİLER ARTIK ÖNCE ONA SORUYOR\n\nChatGPT ve Gemini gibi yapay zekâ araçları, tüketicilerin satın alma kararlarında giderek daha etkili oluyor. Adobe'nin son raporu, bu değişimin e-ticaret sektörüne etkisini ortaya koyuyor.\n\nRakamlar ortada, tartışma da tam buradan yürüyor.",
-        "story_card_title": "MÜŞTERİ ARTIK SATICIYA DEĞİL YAPAY ZEKÂYA GÜVENİYOR",
-        "story_card_subtitle": "Tüketicilerin satın alma kararlarında geleneksel yöntemlerin devri kapanıyor. Adobe'nin yayımladığı son rapor, ChatGPT ve Gemini gibi yapay zekâ araçlarının e-ticaretteki alışveriş tercihlerini doğrudan yönlendirdiğini ortaya koyuyor. İnsanlar artık bir ürünü sepete atmadan önce satıcının vaatlerine değil, yapay zekânın verdiği yanıtlara bakıyor.",
-        "image_path": "/tmp/otoxtra_img_le48qrgh.jpg",
-        "image_paths": [
-          "/tmp/otoxtra_img_le48qrgh.jpg"
-        ],
-        "image_source": "meta_og",
-        "image_count": 1
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-23T06:04:20.713663+03:00"
+      "updated_at": null
     },
     "publish": {
-      "status": "done",
-      "output": {
-        "success": true,
-        "post_id": "678053852057751_122189282246916499",
-        "story_status": {
-          "instagram": {
-            "enabled": true,
-            "attempted": true,
-            "success": true,
-            "id": "18110612708347638",
-            "error": ""
-          },
-          "facebook": {
-            "enabled": true,
-            "attempted": true,
-            "success": true,
-            "id": "1921699522333489",
-            "error": ""
-          }
-        }
-      },
+      "status": "waiting",
+      "output": null,
       "error": null,
-      "updated_at": "2026-11-23T06:04:49.256676+03:00"
+      "updated_at": null
     }
   }
 }
