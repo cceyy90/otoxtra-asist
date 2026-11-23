@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Bakan Kacır: “Togg, günde 375 araç üretim hızıyla yoluna güçlü şekilde devam ediyor”",
-      "url": "https://www.log.com.tr/bakan-kacir-togg-gunde-375-arac-uretim-hiziyla-yoluna-guclu-sekilde-devam-ediyor/",
-      "topic_fingerprint": "375-arac-bakan-devam-ediyor-guclu-gunde-hiziyla-kacir-sekilde-togg-uretim-yoluna",
-      "source": "Log",
-      "score": 70,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T11:03:27.395991+03:00",
-      "fb_post_id": "678053852057751_122185055204916499",
-      "image_source": "smart_search",
-      "image_count": 1,
-      "hook": "GÜNDE 375 ARAÇ ÜRETİM HIZI, TOGG İÇİN YENİ BİR BAŞLANGIÇ."
-    },
-    {
       "title": "TOGG, T10F 4More Kehribar Serisi’ni tanıttı.\n\n435 hp & 700 Nm \nÇift motorlu dört tekerlekten çekişli\n0-100 km/sa :  4,3 saniye\n89,6 kWh batarya 500 km menzil\nHızlı şarj süresi 26,5 dakika",
       "url": "https://x.com/veysellkaranii/status/2113919927144825205",
       "topic_fingerprint": "100-435-4more-500-700-batarya-cekisli-cift-dakika-dort-hizli-kehribar-kwh-menzil-motorlu-saniye-sarj-serisi-suresi-t10f-tanitti-tekerlekten-togg",
@@ -2807,6 +2794,19 @@
       "image_source": "headline_card",
       "image_count": 1,
       "hook": "2027'NİN İLK ÇEYREĞİNE KADAR BEKLEMEK SADECE ZAMAN KAYBI DEĞİL."
+    },
+    {
+      "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
+      "url": "https://x.com/HakanDOGU/status/2124769634280739246",
+      "topic_fingerprint": "2030-300k-america-america-assembly-audi-capacity-china-china-china-chinese-clear-compete-cut-europe-europe-exports-for-for-for-from-group-kits-plant-possibly-quite-restructure-strategy-the-turkiye-using-with-world",
+      "source": "HakanDOgu",
+      "score": 86,
+      "trend_count": 1,
+      "posted_at": "2026-11-23T11:03:41.882587+03:00",
+      "fb_post_id": "678053852057751_122189307734916499",
+      "image_source": "smart_search",
+      "image_count": 1,
+      "hook": "VW, ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI."
     }
   ],
   "daily_counts": {
@@ -2837,9 +2837,9 @@
     "2026-11-20": 2,
     "2026-11-21": 10,
     "2026-11-22": 8,
-    "2026-11-23": 2
+    "2026-11-23": 3
   },
-  "last_check_time": "2026-11-23T09:08:04.283603+03:00",
+  "last_check_time": "2026-11-23T11:04:03.926698+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-24": 10,
@@ -2872,7 +2872,7 @@
       "2026-11-20": 10,
       "2026-11-21": 10,
       "2026-11-22": 10,
-      "2026-11-23": 4
+      "2026-11-23": 5
     },
     "weekly": {
       "2026-W32": {
@@ -3083,8 +3083,8 @@
         "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
       },
       "2026-W48": {
-        "actions": 4,
-        "shares": 2,
+        "actions": 5,
+        "shares": 3,
         "error_total": 0,
         "errors": {},
         "skip_total": 2,
