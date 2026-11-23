@@ -2852,7 +2852,7 @@
     "2026-11-22": 8,
     "2026-11-23": 1
   },
-  "last_check_time": "2026-11-23T07:02:49.644146+03:00",
+  "last_check_time": "2026-11-23T08:02:46.996896+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-24": 10,
@@ -2885,7 +2885,7 @@
       "2026-11-20": 10,
       "2026-11-21": 10,
       "2026-11-22": 10,
-      "2026-11-23": 2
+      "2026-11-23": 3
     },
     "weekly": {
       "2026-W32": {
@@ -3096,13 +3096,13 @@
         "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
       },
       "2026-W48": {
-        "actions": 2,
+        "actions": 3,
         "shares": 1,
         "error_total": 0,
         "errors": {},
-        "skip_total": 1,
+        "skip_total": 2,
         "skips": {
-          "no_article_found": 1
+          "no_article_found": 2
         },
         "report_sent": false,
         "report_sent_at": null
