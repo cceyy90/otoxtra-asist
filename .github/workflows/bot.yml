@@ -165,7 +165,7 @@ jobs:
           echo "WORKFLOW_STARTED_AT_UTC=$WORKFLOW_STARTED_AT_UTC" >> "$GITHUB_ENV"
           echo "WORKFLOW_STARTED_AT_TR=$WORKFLOW_STARTED_AT_TR" >> "$GITHUB_ENV"
           echo "Workflow runner start UTC=$WORKFLOW_STARTED_AT_UTC TR=$WORKFLOW_STARTED_AT_TR"
-          timeout 50m python -m core.orchestrator
+          timeout 35m python -m core.orchestrator
           status=$?
           if [ "$status" -eq 124 ]; then
             echo "BOT_RUN_STATUS=timeout" >> "$GITHUB_ENV"

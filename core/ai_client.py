@@ -199,7 +199,13 @@ def _get_gemini_client():
 
     try:
         from google import genai
-        _gemini_client_instance = genai.Client(api_key=api_key)
+        from google.genai import types as _genai_types
+        # v9.4: Timeout'suz Gemini çağrısı Actions'ı 50 dk kilitleyebiliyordu (exit 124).
+        # Tek istek en fazla 60 sn; takılırsa hata alınır ve sıradaki modele/sağlayıcıya geçilir.
+        _gemini_client_instance = genai.Client(
+            api_key=api_key,
+            http_options=_genai_types.HttpOptions(timeout=60_000),
+        )
         return _gemini_client_instance
     except Exception as exc:
         log(f"Gemini client init hatasi: {exc}", "WARNING")
@@ -308,7 +314,7 @@ def _try_groq_single_model(prompt: str, model_name: str, cfg: Dict[str, Any], ma
         return None
 
     try:
-        client = Groq(api_key=api_key)
+        client = Groq(api_key=api_key, timeout=45.0, max_retries=1)
         response = client.chat.completions.create(
             model=model_name,
             messages=[{"role": "user", "content": prompt}],

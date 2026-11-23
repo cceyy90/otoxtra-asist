@@ -38,6 +38,7 @@ from agents.image_utils import (
     _safe_unlink, _upsert_candidate
 )
 from agents.image_processor import resize_and_crop, add_logo, create_headline_card
+from agents.card_headline import generate_card_headline
 from agents.image_scraper import scrape_article_image_urls, _collect_article_candidates
 from agents.image_search import (
     get_duckduckgo_image_candidates,
@@ -622,9 +623,9 @@ def prepare_images(article: dict) -> list[str]:
         brand_card_enabled = bool(images_settings.get("brand_card_fallback", True))
     if not prepared_paths and brand_card_enabled:
         log("Uygun fotograf bulunamadi. Baslik karti (marka karti) uretiliyor...", "INFO")
-        card = create_headline_card(
-            article.get("title", ""), feed_image_width, feed_image_height,
-        )
+        card_headline = generate_card_headline(article)
+        article["card_headline"] = card_headline
+        card = create_headline_card(card_headline, feed_image_width, feed_image_height)
         if card and os.path.exists(card):
             prepared_paths.append(card)
             used_sources.append("headline_card")
