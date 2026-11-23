@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "Chery’den SUV’ların dışına çıkan tasarım: Yeni Lepas Aura tanıtıldı",
-      "url": "https://www.donanimhaber.com/chery-den-suv-larin-disina-cikan-tasarim-yeni-lepas-aura--212005",
-      "topic_fingerprint": "aura-chery-cikan-disina-larin-lepas-suv-tasarim",
-      "source": "Donanimhaber",
-      "score": 64,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T06:02:44.348296+03:00",
-      "fb_post_id": "678053852057751_122185027592916499",
-      "image_source": "meta_og",
-      "image_count": 4,
-      "hook": "LEPAS'IN LEOPARDAN İLHAM ALAN YENİ TASARIMI GÜNDEMİ DEĞİŞTİRİYOR."
-    },
-    {
       "title": "Volvo, 2.500 çalışanını daha işten çıkaracak",
       "url": "https://www.log.com.tr/volvo-2-500-calisanini-daha-isten-cikaracak/",
       "topic_fingerprint": "500-calisanini-cikaracak-isten-volvo",
@@ -2833,10 +2820,22 @@
       "image_source": "article_img",
       "image_count": 1,
       "hook": "Neuralink implantı, henüz çıkmayan GTA 6'yı doğrudan düşünce gücüyle oynattı."
+    },
+    {
+      "title": "Yapay zekâ alışveriş alışkanlıklarını da değiştirdi: Müşteriler artık önce ona soruyor",
+      "url": "https://www.donanimhaber.com/yapay-zeka-kaynakli-alisveris-trafigi-bir-yilda-yuzde-71-artti--213245",
+      "topic_fingerprint": "aliskanliklarini-alisveris-degistirdi-musteriler-ona-soruyor-yapay-zek",
+      "source": "Donanimhaber",
+      "score": 67,
+      "trend_count": 1,
+      "posted_at": "2026-11-23T06:04:24.595364+03:00",
+      "fb_post_id": "678053852057751_122189282246916499",
+      "image_source": "meta_og",
+      "image_count": 1,
+      "hook": "YAPAY ZEKÂ ALIŞVERİŞ ALIŞKANLIKLARINI DA DEĞİŞTİRDİ: MÜŞTERİLER ARTIK ÖNCE ONA SORUYOR"
     }
   ],
   "daily_counts": {
-    "2026-10-23": 10,
     "2026-10-24": 10,
     "2026-10-25": 6,
     "2026-10-26": 7,
@@ -2863,12 +2862,12 @@
     "2026-11-16": 6,
     "2026-11-20": 2,
     "2026-11-21": 10,
-    "2026-11-22": 8
+    "2026-11-22": 8,
+    "2026-11-23": 1
   },
-  "last_check_time": "2026-11-22T20:15:56.384900+03:00",
+  "last_check_time": "2026-11-23T06:04:49.260780+03:00",
   "stats": {
     "daily_actions": {
-      "2026-10-23": 10,
       "2026-10-24": 10,
       "2026-10-25": 10,
       "2026-10-26": 10,
@@ -2898,7 +2897,8 @@
       "2026-11-19": 10,
       "2026-11-20": 10,
       "2026-11-21": 10,
-      "2026-11-22": 10
+      "2026-11-22": 10,
+      "2026-11-23": 1
     },
     "weekly": {
       "2026-W32": {
@@ -3105,6 +3105,16 @@
         "skips": {
           "no_article_found": 4
         },
+        "report_sent": true,
+        "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
+      },
+      "2026-W48": {
+        "actions": 1,
+        "shares": 1,
+        "error_total": 0,
+        "errors": {},
+        "skip_total": 0,
+        "skips": {},
         "report_sent": false,
         "report_sent_at": null
       }
