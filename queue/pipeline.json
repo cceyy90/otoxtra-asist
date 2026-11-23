@@ -1,13 +1,55 @@
 {
-  "run_id": "2026-11-23-11:00",
+  "run_id": "2026-11-23-13:01",
   "status": "completed",
-  "started_at": "2026-11-23T11:00:54.388623+03:00",
-  "updated_at": "2026-11-23T11:04:03.923957+03:00",
+  "started_at": "2026-11-23T13:01:00.593963+03:00",
+  "updated_at": "2026-11-23T13:20:40.321062+03:00",
   "stages": {
     "fetch": {
       "status": "done",
       "output": {
         "articles": [
+          {
+            "title": "Fiat Grizzly ve Fastback'in fiyatları belli oldu!",
+            "link": "https://tr.motor1.com/news/816396/fiat-grizzly-resmen-turkiyede/",
+            "nitter_url": "",
+            "source_instance": "",
+            "published": "2026-11-23T08:18:53+00:00",
+            "summary": "Hem hibrit hem de salt içten yanmalı versiyonlar duyuruldu.",
+            "image_url": "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg",
+            "rss_image_url": "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg",
+            "image_candidates": [
+              "https://cdn.motor1.com/images/mgl/1ZPqRL/s3/fiat-grizzly-ve-fastback-turkiye-de.jpg"
+            ],
+            "image_source": "rss",
+            "source_name": "Motor1 TR",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "belli-fastback-fiat-fiyatlari-grizzly"
+          },
+          {
+            "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+            "link": "https://x.com/eozpeynirci/status/2124792558194721121",
+            "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-23T09:09:57+00:00",
+            "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+            "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
+            ],
+            "image_source": "rss",
+            "source_name": "Emre Ozpeynirci",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca"
+          },
           {
             "title": "330 bin kişilik istihdam tehlikede 👇",
             "link": "https://x.com/eozpeynirci/status/2124766293811417460",
@@ -30,28 +72,89 @@
             "topic_fingerprint": "330-bin-istihdam-kisilik-tehlikede"
           },
           {
-            "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-            "link": "https://x.com/HakanDOGU/status/2124769634280739246",
-            "nitter_url": "https://nitter.jaydenha.uk/HakanDOGU/status/2124769634280739246#m",
+            "title": "YEPYENİ ŞIKIR ŞIKIR",
+            "link": "https://x.com/murattosunMSE/status/2124798895720956254",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124798895720956254#m",
             "source_instance": "nitter.jaydenha.uk",
-            "published": "2026-11-23T07:38:51+00:00",
-            "summary": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-            "image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
-            "rss_image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
+            "published": "2026-11-23T09:35:08+00:00",
+            "summary": "YEPYENİ ŞIKIR ŞIKIR Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
+            "image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large",
             "image_candidates": [
-              "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large"
+              "https://pbs.twimg.com/media/HXzNVJEXEAEsoxd.jpg?format=jpg&name=large"
             ],
             "image_source": "rss",
-            "source_name": "HakanDOgu",
+            "source_name": "MuratTosun",
             "source_priority": "medium",
             "language": "tr",
             "can_scrape_image": true,
             "trend_count": 1,
             "trend_bonus": 0,
-            "topic_fingerprint": "2030-300k-america-america-assembly-audi-capacity-china-china-china-chinese-clear-compete-cut-europe-europe-exports-for-for-for-from-group-kits-plant-possibly-quite-restructure-strategy-the-turkiye-using-with-world"
+            "topic_fingerprint": "sikir-sikir-yepyeni"
+          },
+          {
+            "title": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım.",
+            "link": "https://x.com/murattosunMSE/status/2124793149516374210",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124793149516374210#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-23T09:12:18+00:00",
+            "summary": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım. Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
+            "image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXzIGlSW0AA6Frh.jpg?format=jpg&name=large"
+            ],
+            "image_source": "rss",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "acikladi-belli-fabrikasi-fas-fastback-fiat-fiat-fiyatlar-grizzly-haber-indirimli-kampanya-nda-stellantis-suv-tanitim-tofas-uretilen-yoneti"
+          },
+          {
+            "title": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
+            "link": "https://x.com/murattosunMSE/status/2124781533655453921",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124781533655453921#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-23T08:26:08+00:00",
+            "summary": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
+            "image_url": "",
+            "rss_image_url": "",
+            "image_candidates": [],
+            "image_source": "none",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "avrupali-basliklardan-fren-guzeldi-kullandigi-otomobil-pani-pilotlarinin-sey-tanesi-test-yapana"
+          },
+          {
+            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
+            "link": "https://x.com/murattosunMSE/status/2124779184589344804",
+            "nitter_url": "https://nitter.jaydenha.uk/murattosunMSE/status/2124779184589344804#m",
+            "source_instance": "nitter.jaydenha.uk",
+            "published": "2026-11-23T08:16:48+00:00",
+            "summary": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri. Murat Tosun (@murattosunMSE) Dizel ya da benzinli otomobilim elimde kalır mı? 2. El pazarında dengeler değişiyor! MuratTosunMSE kanalımda anlattım. — http://nitter.jaydenha.uk/murattosunMSE/status/2124438227746521410#m",
+            "image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
+            "rss_image_url": "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large",
+            "image_candidates": [
+              "https://pbs.twimg.com/media/HXuFR51WoAAoRhL.jpg?format=jpg&name=large"
+            ],
+            "image_source": "rss",
+            "source_name": "MuratTosun",
+            "source_priority": "medium",
+            "language": "tr",
+            "can_scrape_image": true,
+            "trend_count": 1,
+            "trend_bonus": 0,
+            "topic_fingerprint": "asagi-avrupa-biri-degeri-degisti-dogru-durum-elektrikli-ilerledi-mansetlerinden-medyasinin-otomobillerin-simdi-tek-yillarca-yone"
           }
         ],
-        "count": 2,
+        "count": 7,
         "source_health": {
           "Donanimhaber": {
             "status": "ok",
@@ -112,7 +215,7 @@
           "TeknoTags": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: 429 Client Error: Too Many Requests for url: https://nitter.anoxinon.de/teknotagstr/rss",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://nitter.jaydenha.uk/teknotagstr/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -133,7 +236,7 @@
           "Ahmet Celik": {
             "status": "error",
             "count": 0,
-            "detail": "unknown_error: HTTPSConnectionPool(host='nitter.zebes.info', port=443): Read timed out. (read timeout=15)",
+            "detail": "unknown_error: 404 Client Error: Not Found for url: https://ruf.st/ahmetcelik2016/rss",
             "attempts": 1,
             "instance": ""
           },
@@ -188,245 +291,296 @@
           },
           "_metrics": {
             "found": 151,
-            "after_keyword": 95,
-            "after_time": 4,
-            "after_posted": 2,
-            "after_duplicate": 2,
-            "after_shared_variant_cooldown": 2
+            "after_keyword": 96,
+            "after_time": 13,
+            "after_posted": 7,
+            "after_duplicate": 7,
+            "after_shared_variant_cooldown": 7
           }
         },
         "metrics": {
           "found": 151,
-          "after_keyword": 95,
-          "after_time": 4,
-          "after_posted": 2,
-          "after_duplicate": 2,
-          "after_shared_variant_cooldown": 2
+          "after_keyword": 96,
+          "after_time": 13,
+          "after_posted": 7,
+          "after_duplicate": 7,
+          "after_shared_variant_cooldown": 7
         }
       },
       "error": null,
-      "updated_at": "2026-11-23T11:02:34.227742+03:00"
+      "updated_at": "2026-11-23T13:02:40.238711+03:00"
     },
     "score": {
       "status": "done",
       "output": {
         "selected_article": {
-          "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "link": "https://x.com/HakanDOGU/status/2124769634280739246",
-          "nitter_url": "https://nitter.jaydenha.uk/HakanDOGU/status/2124769634280739246#m",
+          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
           "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T07:38:51+00:00",
-          "summary": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
+          "published": "2026-11-23T09:09:57+00:00",
+          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
           ],
           "image_source": "rss",
-          "source_name": "HakanDOgu",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2030-300k-america-america-assembly-audi-capacity-china-china-china-chinese-clear-compete-cut-europe-europe-exports-for-for-for-from-group-kits-plant-possibly-quite-restructure-strategy-the-turkiye-using-with-world",
-          "base_ai_score": 82,
+          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
+          "base_ai_score": 76,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 18,
-            "gundem_gucu": 17,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 16,
             "paylasilabilirlik": 8
           },
-          "score": 86,
+          "score": 78,
           "score_reason": "ai_scored",
-          "score_explanation": "Global bir otomotiv devinin kıta bazlı stratejilerini ve Türkiye'nin bu denklemdeki rolünü (montaj/Çinli kitler) ele alması, sektör profesyonelleri ve meraklıları arasında çok tartışılacak bir analiz niteliğinde.",
+          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "score": 86,
-        "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
+        "score": 78,
+        "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
         "trend_count": 1,
         "trend_bonus": 1,
         "freshness_bonus": 10,
         "score_breakdown": {
           "guncellik": 20,
-          "etkilesim_potansiyeli": 23,
-          "benzersizlik": 18,
-          "gundem_gucu": 17,
+          "etkilesim_potansiyeli": 20,
+          "benzersizlik": 14,
+          "gundem_gucu": 16,
           "paylasilabilirlik": 8
         },
         "score_reason": "ai_scored",
-        "score_explanation": "Global bir otomotiv devinin kıta bazlı stratejilerini ve Türkiye'nin bu denklemdeki rolünü (montaj/Çinli kitler) ele alması, sektör profesyonelleri ve meraklıları arasında çok tartışılacak bir analiz niteliğinde.",
+        "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
         "skipped": false,
-        "threshold": 30,
+        "threshold": 40,
         "top_articles": [
           {
-            "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-            "score": 86,
+            "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+            "score": 78,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 23,
-              "benzersizlik": 18,
-              "gundem_gucu": 17,
+              "etkilesim_potansiyeli": 20,
+              "benzersizlik": 14,
+              "gundem_gucu": 16,
               "paylasilabilirlik": 8
             }
           },
           {
             "title": "330 bin kişilik istihdam tehlikede 👇",
-            "score": 79,
+            "score": 70,
             "score_breakdown": {
               "guncellik": 20,
-              "etkilesim_potansiyeli": 21,
-              "benzersizlik": 14,
-              "gundem_gucu": 16,
-              "paylasilabilirlik": 8
+              "etkilesim_potansiyeli": 18,
+              "benzersizlik": 12,
+              "gundem_gucu": 14,
+              "paylasilabilirlik": 6
+            }
+          },
+          {
+            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
+            "score": 67,
+            "score_breakdown": {
+              "guncellik": 20,
+              "etkilesim_potansiyeli": 16,
+              "benzersizlik": 13,
+              "gundem_gucu": 12,
+              "paylasilabilirlik": 6
             }
           }
         ],
-        "scored_count": 2,
+        "scored_count": 7,
         "cooldown_candidates": [
           {
             "title": "330 bin kişilik istihdam tehlikede 👇",
             "link": "https://x.com/eozpeynirci/status/2124766293811417460",
-            "score": 79,
+            "score": 70,
             "score_reason": "ai_scored",
             "source_name": "Emre Ozpeynirci",
             "topic_fingerprint": "330-bin-istihdam-kisilik-tehlikede"
+          },
+          {
+            "title": "Yıllarca, 2. el elektrikli otomobillerin değeri tek bir yöne doğru ilerledi: AŞAĞI. Şimdi durum değişti. . Avrupa medyasının manşetlerinden sadece biri.",
+            "link": "https://x.com/murattosunMSE/status/2124779184589344804",
+            "score": 67,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "asagi-avrupa-biri-degeri-degisti-dogru-durum-elektrikli-ilerledi-mansetlerinden-medyasinin-otomobillerin-simdi-tek-yillarca-yone"
+          },
+          {
+            "title": "TOFAŞ STELLANTIS YÖNETİMİ AÇIKLADI! Fas Fabrikası'nda üretilen Fiat Fastback ve Fiat Grizzly SUV kampanya indirimli fiyatlar belli oldu! . Haber, tanıtım.",
+            "link": "https://x.com/murattosunMSE/status/2124793149516374210",
+            "score": 64,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "acikladi-belli-fabrikasi-fas-fastback-fiat-fiat-fiyatlar-grizzly-haber-indirimli-kampanya-nda-stellantis-suv-tanitim-tofas-uretilen-yoneti"
+          },
+          {
+            "title": "Fiat Grizzly ve Fastback'in fiyatları belli oldu!",
+            "link": "https://tr.motor1.com/news/816396/fiat-grizzly-resmen-turkiyede/",
+            "score": 52,
+            "score_reason": "ai_scored",
+            "source_name": "Motor1 TR",
+            "topic_fingerprint": "belli-fastback-fiat-fiyatlari-grizzly"
+          },
+          {
+            "title": "PANİK FREN YAPANA KADAR HER ŞEY ÇOK GÜZELDİ! . Avrupalı otomobil test pilotlarının kullandığı başlıklardan sadece bir tanesi.",
+            "link": "https://x.com/murattosunMSE/status/2124781533655453921",
+            "score": 48,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "avrupali-basliklardan-fren-guzeldi-kullandigi-otomobil-pani-pilotlarinin-sey-tanesi-test-yapana"
+          },
+          {
+            "title": "YEPYENİ ŞIKIR ŞIKIR",
+            "link": "https://x.com/murattosunMSE/status/2124798895720956254",
+            "score": 31,
+            "score_reason": "ai_scored",
+            "source_name": "MuratTosun",
+            "topic_fingerprint": "sikir-sikir-yepyeni"
           }
         ]
       },
       "error": null,
-      "updated_at": "2026-11-23T11:02:35.968872+03:00"
+      "updated_at": "2026-11-23T13:02:44.626791+03:00"
     },
     "write": {
       "status": "done",
       "output": {
         "article": {
-          "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "link": "https://x.com/HakanDOGU/status/2124769634280739246",
-          "nitter_url": "https://nitter.jaydenha.uk/HakanDOGU/status/2124769634280739246#m",
+          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
           "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T07:38:51+00:00",
-          "summary": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
+          "published": "2026-11-23T09:09:57+00:00",
+          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
           ],
           "image_source": "rss",
-          "source_name": "HakanDOgu",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2030-300k-america-america-assembly-audi-capacity-china-china-china-chinese-clear-compete-cut-europe-europe-exports-for-for-for-from-group-kits-plant-possibly-quite-restructure-strategy-the-turkiye-using-with-world",
-          "base_ai_score": 82,
+          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
+          "base_ai_score": 76,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 18,
-            "gundem_gucu": 17,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 16,
             "paylasilabilirlik": 8
           },
-          "score": 86,
+          "score": 78,
           "score_reason": "ai_scored",
-          "score_explanation": "Global bir otomotiv devinin kıta bazlı stratejilerini ve Türkiye'nin bu denklemdeki rolünü (montaj/Çinli kitler) ele alması, sektör profesyonelleri ve meraklıları arasında çok tartışılacak bir analiz niteliğinde.",
+          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1
         },
-        "post_text": "VW, ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI.\n\nAlman devi stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kuruyor, Çin'den 2030'a kadar yılda 300 bin araç ihraç etmeyi hedefliyor.\n\nAvrupa'da kapasite kısıp küçülürken, Türkiye'ye ise muhtemelen Çin parçalarından montaj düşüyor.\n\nAvrupa'da maliyet krizini çözemeyip üretimi doğuya kaydırmak tam VW tarzı bir çaresizlik.\n\nÇin'le rekabet etmek için Çin'e muhtaç kaldıklarını itiraf etmekten başka bir şey değil bu.",
-        "post_text_length": 478,
-        "story_card_title": "VW ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI!",
-        "story_card_subtitle": "Alman devi küresel stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kurulurken, 2030'a kadar Çin'den yılda 300 bin araç ihraç edilmesi hedefleniyor. Avrupa'da kapasite kısıp küçülen marka, Türkiye'ye ise Çin parçalarından montaj rolü biçiyor. Avrupa'daki maliyet krizini çözemeyip üretimi doğuya kaydırmak tam bir çaresizlik.",
+        "post_text": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
+        "post_text_length": 455,
+        "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
+        "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
         "skipped": false
       },
       "error": null,
-      "updated_at": "2026-11-23T11:03:09.478798+03:00"
+      "updated_at": "2026-11-23T13:08:48.539925+03:00"
     },
     "image": {
       "status": "done",
       "output": {
         "article": {
-          "title": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "link": "https://x.com/HakanDOGU/status/2124769634280739246",
-          "nitter_url": "https://nitter.jaydenha.uk/HakanDOGU/status/2124769634280739246#m",
+          "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "link": "https://x.com/eozpeynirci/status/2124792558194721121",
+          "nitter_url": "https://nitter.jaydenha.uk/eozpeynirci/status/2124792558194721121#m",
           "source_instance": "nitter.jaydenha.uk",
-          "published": "2026-11-23T07:38:51+00:00",
-          "summary": "VW Group's strategy is quite clear: 🇺🇸 America for America: $4B Audi plant 🇨🇳 China for the World: 300k exports/yr by 2030 🇪🇺 Europe for Europe: cut capacity, restructure 🇹🇷 Türkiye: assembly, possibly from Chinese kits To compete with China, VW is using China.",
-          "image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
-          "rss_image_url": "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large",
+          "published": "2026-11-23T09:09:57+00:00",
+          "summary": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+          "image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
+          "rss_image_url": "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large",
           "image_candidates": [
-            "https://pbs.twimg.com/media/HXyyt7LWwAAHg3v.jpg?format=jpg&name=large"
+            "https://pbs.twimg.com/media/HXzHkLXWUAAkj4J.jpg?format=jpg&name=large"
           ],
           "image_source": "smart_search",
-          "source_name": "HakanDOgu",
+          "source_name": "Emre Ozpeynirci",
           "source_priority": "medium",
           "language": "tr",
           "can_scrape_image": true,
           "trend_count": 1,
           "trend_bonus": 1,
-          "topic_fingerprint": "2030-300k-america-america-assembly-audi-capacity-china-china-china-chinese-clear-compete-cut-europe-europe-exports-for-for-for-from-group-kits-plant-possibly-quite-restructure-strategy-the-turkiye-using-with-world",
-          "base_ai_score": 82,
+          "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
+          "base_ai_score": 76,
           "score_breakdown": {
             "guncellik": 20,
-            "etkilesim_potansiyeli": 23,
-            "benzersizlik": 18,
-            "gundem_gucu": 17,
+            "etkilesim_potansiyeli": 20,
+            "benzersizlik": 14,
+            "gundem_gucu": 16,
             "paylasilabilirlik": 8
           },
-          "score": 86,
+          "score": 78,
           "score_reason": "ai_scored",
-          "score_explanation": "Global bir otomotiv devinin kıta bazlı stratejilerini ve Türkiye'nin bu denklemdeki rolünü (montaj/Çinli kitler) ele alması, sektör profesyonelleri ve meraklıları arasında çok tartışılacak bir analiz niteliğinde.",
+          "score_explanation": "Türkiye pazarının en çok satan markasının popüler Egea modelinin yerini alacak yeni SUV'lerin fiyatları ve detayları, geniş kitleleri ilgilendirdiği için yüksek viral potansiyele sahip.",
           "freshness_bonus": 10,
           "trend_bonus_raw": 1,
-          "post_text_for_card": "VW, ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI.\n\nAlman devi stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kuruyor, Çin'den 2030'a kadar yılda 300 bin araç ihraç etmeyi hedefliyor.\n\nAvrupa'da kapasite kısıp küçülürken, Türkiye'ye ise muhtemelen Çin parçalarından montaj düşüyor.\n\nAvrupa'da maliyet krizini çözemeyip üretimi doğuya kaydırmak tam VW tarzı bir çaresizlik.\n\nÇin'le rekabet etmek için Çin'e muhtaç kaldıklarını itiraf etmekten başka bir şey değil bu.",
-          "story_card_title": "VW ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI!",
-          "story_card_subtitle": "Alman devi küresel stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kurulurken, 2030'a kadar Çin'den yılda 300 bin araç ihraç edilmesi hedefleniyor. Avrupa'da kapasite kısıp küçülen marka, Türkiye'ye ise Çin parçalarından montaj rolü biçiyor. Avrupa'daki maliyet krizini çözemeyip üretimi doğuya kaydırmak tam bir çaresizlik.",
+          "post_text_for_card": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
+          "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
+          "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
           "image_sources": [
             "smart_search"
           ],
           "prepared_image_count": 1,
           "original_image_urls": []
         },
-        "post_text": "VW, ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI.\n\nAlman devi stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kuruyor, Çin'den 2030'a kadar yılda 300 bin araç ihraç etmeyi hedefliyor.\n\nAvrupa'da kapasite kısıp küçülürken, Türkiye'ye ise muhtemelen Çin parçalarından montaj düşüyor.\n\nAvrupa'da maliyet krizini çözemeyip üretimi doğuya kaydırmak tam VW tarzı bir çaresizlik.\n\nÇin'le rekabet etmek için Çin'e muhtaç kaldıklarını itiraf etmekten başka bir şey değil bu.",
-        "story_card_title": "VW ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI!",
-        "story_card_subtitle": "Alman devi küresel stratejisini netleştirdi: ABD'ye 4 milyar dolarlık Audi fabrikası kurulurken, 2030'a kadar Çin'den yılda 300 bin araç ihraç edilmesi hedefleniyor. Avrupa'da kapasite kısıp küçülen marka, Türkiye'ye ise Çin parçalarından montaj rolü biçiyor. Avrupa'daki maliyet krizini çözemeyip üretimi doğuya kaydırmak tam bir çaresizlik.",
-        "image_path": "/tmp/otoxtra_img_xlb_g5ye.jpg",
+        "post_text": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ.\n\nFiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'yi satışa çıkardı. Lansmana özel Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL'den başlıyor.\n\nHer ikisinde de 100 HP manuel ve 145 HP hibrit otomatik motor var. En pahalısı 1.899.000 TL'ye kadar çıkıyor.\n\nYıllarca ucuz filo ve halk arabası olan Egea'nın tahtına, 1,5 milyondan kapı açan SUV oturtamazsın. Bu etiketle anca vitrin süslerler.",
+        "story_card_title": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ!",
+        "story_card_subtitle": "Fiat, Fas üretimi yeni SUV modelleri Fastback ve Grizzly'nin Türkiye fiyatlarını açıkladı. Lansmana özel indirimlerle Fastback 1.499.000 TL, Grizzly ise 1.599.000 TL başlangıç etiketiyle satışa sunuldu. 100 HP manuel ve 145 HP hafif hibrit motor seçenekleri bulunan seride fiyatlar 1.899.000 TL'ye kadar çıkıyor. Yılların Egea tahtına bu başlangıç fiyatlarıyla oturmak hiç de kolay olmayacak.",
+        "image_path": "/tmp/otoxtra_img_252b46jf.jpg",
         "image_paths": [
-          "/tmp/otoxtra_img_xlb_g5ye.jpg"
+          "/tmp/otoxtra_img_252b46jf.jpg"
         ],
         "image_source": "smart_search",
         "image_count": 1
       },
       "error": null,
-      "updated_at": "2026-11-23T11:03:38.429813+03:00"
+      "updated_at": "2026-11-23T13:20:11.567956+03:00"
     },
     "publish": {
       "status": "done",
       "output": {
         "success": true,
-        "post_id": "678053852057751_122189307734916499",
+        "post_id": "678053852057751_122189320622916499",
         "story_status": {
           "instagram": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "18135590566800384",
+            "id": "18136457470757675",
             "error": ""
           },
           "facebook": {
             "enabled": true,
             "attempted": true,
             "success": true,
-            "id": "1473994004157182",
+            "id": "1936265257364125",
             "error": ""
           }
         }
       },
       "error": null,
-      "updated_at": "2026-11-23T11:04:03.923957+03:00"
+      "updated_at": "2026-11-23T13:20:40.321062+03:00"
     }
   }
 }

@@ -1,19 +1,6 @@
 {
   "posts": [
     {
-      "title": "TOGG, T10F 4More Kehribar Serisi’ni tanıttı.\n\n435 hp & 700 Nm \nÇift motorlu dört tekerlekten çekişli\n0-100 km/sa :  4,3 saniye\n89,6 kWh batarya 500 km menzil\nHızlı şarj süresi 26,5 dakika",
-      "url": "https://x.com/veysellkaranii/status/2113919927144825205",
-      "topic_fingerprint": "100-435-4more-500-700-batarya-cekisli-cift-dakika-dort-hizli-kehribar-kwh-menzil-motorlu-saniye-sarj-serisi-suresi-t10f-tanitti-tekerlekten-togg",
-      "source": "VeyselKarani",
-      "score": 84,
-      "trend_count": 1,
-      "posted_at": "2026-10-24T13:02:40.833750+03:00",
-      "fb_post_id": "678053852057751_122185068122916499",
-      "image_source": "nitter_still",
-      "image_count": 1,
-      "hook": "BU PERFORMANS RAKAMLARI SADECE KAĞIT ÜZERİNDE DÜNYA REKORU KIRMIYOR."
-    },
-    {
       "title": "Ferrari 308’i geleceğe taşıyan özel model: “Michelotto Gruppo 4 Tributo”",
       "url": "https://www.log.com.tr/ferrari-308i-gelecege-tasiyan-ozel-model-michelotto-gruppo-4-tributo/",
       "topic_fingerprint": "308-ferrari-gelecege-gruppo-michelotto-model-ozel-tasiyan-tributo",
@@ -2807,6 +2794,19 @@
       "image_source": "smart_search",
       "image_count": 1,
       "hook": "VW, ÇİN'LE SAVAŞMAK İÇİN YİNE ÇİN'E SARILDI."
+    },
+    {
+      "title": "Egea’nın satışlardaki boşluğunu Fastback ve Grizzly doldurabilecek mi⁉️ Fiat’ın Fas'ta üretilen yeni SUV modelleri Fastback ve Grizzly’nin Türkiye fiyatları açıklandı. Lansmana özel fiyatlar 1.499.000 TL’den başlıyor. Her iki model de 100 HP’lik 1.2 turbo benzinli manuel ve 145 HP’lik 1.2 hafif hibrit otomatik motor seçenekleriyle sunuluyor. 💢 FASTBACK 1.2 Turbo 100 HP Manuel: 1.499.000 TL 1.2 MHEV 145 HP Otomatik: 1.819.000 TL 💢GRIZZLY 1.2 Turbo 100 HP Manuel: 1.599.000 TL 1.2 MHEV 145 HP Otomatik: 1.899.000 TL Fiyatlar Icon donanımının lansmana özel başlangıç fiyatları. 💢 Her iki modelde de Icon ve La Prima olmak üzere iki donanım seviyesi bulunuyor. Lansman indirimleri 180 bin ila 210 bin TL arasında değişiyor. Bakalım yıllarca Fiat’ın Türkiye’deki satışlarının lokomotifi olan Egea’nın yerini Fas'ta üretükem bu iki yeni SUV alabilecek mi?",
+      "url": "https://x.com/eozpeynirci/status/2124792558194721121",
+      "topic_fingerprint": "000-000-000-000-000-100-100-100-145-145-145-180-210-499-499-599-819-899-alabilecek-bakalim-baslangic-basliyor-benzinli-bin-bin-boslugunu-bulunuyor-degisiyor-doldurabilecek-donanim-donaniminin-egea-egea-fas-fas-fastback-fastback-fastback-fiat-fiat-fiyatlar-fiyatlar-fiyatlari-fiyatlari-grizzly-grizzly-grizzly-hafif-hibrit-icon-icon-iki-iki-iki-iki-ila-indirimleri-lansman-lansmana-lansmana-lik-lik-lokomotifi-manuel-manuel-manuel-mhev-mhev-model-modelde-modelleri-motor-olmak-otomatik-otomatik-otomatik-ozel-ozel-prima-satislardaki-satislarinin-secenekleriyle-seviyesi-sunuluyor-suv-suv-turbo-turbo-turbo-turkiye-turkiye-uretilen-uretukem-yerini-yillarca",
+      "source": "Emre Ozpeynirci",
+      "score": 78,
+      "trend_count": 1,
+      "posted_at": "2026-11-23T13:20:16.382909+03:00",
+      "fb_post_id": "678053852057751_122189320622916499",
+      "image_source": "smart_search",
+      "image_count": 1,
+      "hook": "1,5 MİLYON TL'DEN BAŞLAYAN FİYATLA EGEA BOŞLUĞU DOLMAZ."
     }
   ],
   "daily_counts": {
@@ -2837,9 +2837,9 @@
     "2026-11-20": 2,
     "2026-11-21": 10,
     "2026-11-22": 8,
-    "2026-11-23": 3
+    "2026-11-23": 4
   },
-  "last_check_time": "2026-11-23T11:04:03.926698+03:00",
+  "last_check_time": "2026-11-23T13:20:40.324847+03:00",
   "stats": {
     "daily_actions": {
       "2026-10-24": 10,
@@ -2872,7 +2872,7 @@
       "2026-11-20": 10,
       "2026-11-21": 10,
       "2026-11-22": 10,
-      "2026-11-23": 5
+      "2026-11-23": 6
     },
     "weekly": {
       "2026-W32": {
@@ -3083,8 +3083,8 @@
         "report_sent_at": "2026-11-23T06:01:03.005000+03:00"
       },
       "2026-W48": {
-        "actions": 5,
-        "shares": 3,
+        "actions": 6,
+        "shares": 4,
         "error_total": 0,
         "errors": {},
         "skip_total": 2,
