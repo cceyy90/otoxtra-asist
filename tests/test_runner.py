@@ -69,6 +69,12 @@ class RunnerTests(unittest.TestCase):
     def test_timeout_is_not_swallowed_by_except_exception(self):
         self.assertFalse(issubclass(runner.BotTimeout, Exception))
 
+    def test_bildir_flag_parsed_and_silent_without_env(self):
+        args = runner.parse_args(["--bildir", "deneme"])
+        self.assertEqual(args.bildir, "deneme")
+        with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": ""}):
+            self.assertFalse(runner.send_telegram("deneme"))
+
     def test_notify_without_telegram_env_is_silent(self):
         with mock.patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "", "TELEGRAM_CHAT_ID": ""}):
             runner.notify_failure("deneme")
