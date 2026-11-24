@@ -93,6 +93,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--sadece-threads-test", action="store_true", help="Sadece Threads paylaşımı durur")
     p.add_argument("--aralik-atla", action="store_true", help="Min paylaşım aralığı kontrolünü atla")
     p.add_argument("--kayit-yok", action="store_true", help="Durum dosyalarına (data/, queue/) yazma")
+    p.add_argument("--bildir", metavar="METIN", help="Telegram'a kısa bir mesaj gönderip çık (sunucu betikleri kullanır)")
     return p.parse_args(argv)
 
 
@@ -131,27 +132,32 @@ def acquire_lock():
     return handle
 
 
-def notify_failure(reason: str) -> None:
-    """Çalışma başarısız olursa Telegram'a kısa bildirim gönderir (hata verirse sessiz geçer)."""
+def send_telegram(text: str) -> bool:
+    """Telegram'a mesaj gönderir. Ayar eksikse ya da hata olursa sessizce False döner."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
-        return
-    started = os.environ.get("RUN_STARTED_AT_TR", "bilinmiyor")
-    text = (
-        "Paylaşım yapılmadı.\n\n"
-        f"Sebep:\n{reason}\n\n"
-        f"Çalışma başlangıcı: {started} TR"
-    )
+        return False
     try:
         import requests
-        requests.post(
+        resp = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
             data={"chat_id": chat_id, "text": text[:3500], "disable_web_page_preview": "true"},
             timeout=15,
         )
+        return resp.ok
     except Exception:
-        pass
+        return False
+
+
+def notify_failure(reason: str) -> None:
+    """Çalışma başarısız olursa Telegram'a kısa bildirim gönderir (hata verirse sessiz geçer)."""
+    started = os.environ.get("RUN_STARTED_AT_TR", "bilinmiyor")
+    send_telegram(
+        "Paylaşım yapılmadı.\n\n"
+        f"Sebep:\n{reason}\n\n"
+        f"Çalışma başlangıcı: {started} TR"
+    )
 
 
 def _on_alarm(_signum, _frame):
@@ -164,6 +170,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     from core.env_loader import load_env
     load_env()
     apply_flags(args)
+
+    if args.bildir:
+        return 0 if send_telegram(args.bildir) else 1
+
     _setup_file_logging()
 
     from core.logger import log
