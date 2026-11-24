@@ -45,6 +45,14 @@ def _as_float(value: Any, default: float, min_value: float | None = None, max_va
     return result
 
 
+def _as_hour_list(value: Any, default: list) -> list:
+    """0-23 arası saat listesi; geçersizse varsayılan."""
+    if not isinstance(value, list):
+        return list(default)
+    hours = sorted({int(h) for h in value if isinstance(h, (int, float)) and 0 <= int(h) <= 23})
+    return hours or list(default)
+
+
 def _as_bool(value: Any, default: bool) -> bool:
     if isinstance(value, bool):
         return value
@@ -147,6 +155,7 @@ def _sanitize_settings(data: Any) -> dict:
             "skip_probability_percent": _as_int(posting.get("skip_probability_percent"), 10, 0, 100),
             "max_posts_per_run": _as_int(posting.get("max_posts_per_run"), 1, 1, 10),
             "dry_run": _as_bool(posting.get("dry_run"), False),
+            "target_hours_tr": _as_hour_list(posting.get("target_hours_tr"), [6, 7, 8, 9, 11, 13, 15, 17, 19, 20]),
         },
         "images": {
             "add_logo": _as_bool(images.get("add_logo"), True),

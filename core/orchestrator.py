@@ -362,7 +362,7 @@ def _send_no_share_report(reason: str, action_no: int = 0) -> None:
         f"Sebep:\n{reason}\n\n"
         f"Günün {action_no or 'bilinmeyen'}. tetiklemesi\n"
         f"Günün {share_count}. paylaşımı\n"
-        f"{_workflow_timing_line()}\n"
+        f"{_run_timing_line()}\n"
         f"Bulunan haber sayısı: {metrics.get('found', fetch_output.get('count', 0))}\n"
         f"Filtre sonrası kalan haber sayısı: {metrics.get('after_duplicate', fetch_output.get('count', 0))}\n"
         f"AI değerlendirmesine giren haber sayısı: {score_output.get('scored_count', 0)}\n"
@@ -374,20 +374,16 @@ def _send_no_share_report(reason: str, action_no: int = 0) -> None:
         log("Telegram no-share bildirimi gonderilemedi", "WARNING")
 
 
-def _workflow_timing_line() -> str:
-    started_tr = (os.environ.get("WORKFLOW_STARTED_AT_TR", "") or "").strip()
-    started_utc = (os.environ.get("WORKFLOW_STARTED_AT_UTC", "") or "").strip()
-    if started_tr and started_utc:
-        return f"Workflow baslangici: {started_tr} TR ({started_utc} UTC)"
-    if started_tr:
-        return f"Workflow baslangici: {started_tr} TR"
-    if started_utc:
-        return f"Workflow baslangici: {started_utc} UTC"
-    return "Workflow baslangici: bilinmiyor"
+def _run_timing_line() -> str:
+    started_tr = (os.environ.get("RUN_STARTED_AT_TR", "") or "").strip()
+    if not started_tr:
+        started_tr = get_turkey_now().strftime("%Y-%m-%d %H:%M:%S")
+        os.environ["RUN_STARTED_AT_TR"] = started_tr
+    return f"Calisma baslangici: {started_tr} TR"
 
 
-def _log_workflow_start_context() -> None:
-    log(_workflow_timing_line())
+def _log_run_start_context() -> None:
+    log(_run_timing_line())
 
 
 def _run_telegram_priority_share() -> bool:
@@ -452,13 +448,15 @@ def _run_telegram_priority_share() -> bool:
 
 def main() -> None:
     try:
+        from core.env_loader import load_env
+        load_env()
         settings = load_config("settings")
         posted_data = get_posted_news()
 
         action_no = increment_action_trigger(posted_data)
         _save_posted_data_if_enabled(posted_data)
-        log(f"Cron başladı: Action tetiklendi A{action_no}")
-        _log_workflow_start_context()
+        log(f"Calisma basladi: tetikleme #{action_no}")
+        _log_run_start_context()
 
         _send_weekly_report_if_needed(posted_data)
 

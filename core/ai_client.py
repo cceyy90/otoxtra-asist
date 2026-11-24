@@ -200,7 +200,7 @@ def _get_gemini_client():
     try:
         from google import genai
         from google.genai import types as _genai_types
-        # v9.4: Timeout'suz Gemini çağrısı Actions'ı 50 dk kilitleyebiliyordu (exit 124).
+        # v9.4: Timeout'suz Gemini çağrısı botu uzun süre kilitleyebiliyordu (exit 124).
         # Tek istek en fazla 60 sn; takılırsa hata alınır ve sıradaki modele/sağlayıcıya geçilir.
         _gemini_client_instance = genai.Client(
             api_key=api_key,

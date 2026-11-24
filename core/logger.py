@@ -41,7 +41,7 @@ def _get_turkey_now() -> datetime:
 # ============================================================
 
 def log(message: str, level: str = "INFO") -> None:
-    """Konsola formatlı log yazar. GitHub Actions loglarında görünür.
+    """Konsola formatlı log yazar (sunucuda logs/otoxtra.log dosyasına da düşer).
 
     Format: [2025-01-15 14:32:00] [INFO] Mesaj metni
 
