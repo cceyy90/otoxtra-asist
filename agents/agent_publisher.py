@@ -275,9 +275,9 @@ def _build_health_report() -> str:
     return "Saglikli"
 
 
-def _workflow_timing_line() -> str:
-    started_tr = os.environ.get("WORKFLOW_STARTED_AT_TR", "")
-    return f"⏰ Workflow: {started_tr} TR" if started_tr else "Zaman bilinmiyor"
+def _run_timing_line() -> str:
+    started_tr = os.environ.get("RUN_STARTED_AT_TR", "")
+    return f"⏰ Çalışma: {started_tr} TR" if started_tr else "Zaman bilinmiyor"
 
 
 def _record_shared_variant_cooldowns(article: dict) -> None:
@@ -341,7 +341,7 @@ def _send_telegram_notification(
         f"🎯 Skor: {score} | 🖼️ Görsel: {image_source} ({image_count})\n"
         f"🩺 Sağlık: {health_report}\n"
         f"🔗 Link: {link or '-'}\n"
-        f"{_workflow_timing_line()}"
+        f"{_run_timing_line()}"
     )
     return tg_platform.send_message(message)
 

@@ -586,6 +586,6 @@ if __name__ == "__main__":
         log(f"FB_ACCESS_TOKEN mevcut: ***{access_token[-6:]}")
         log("Kimlik bilgileri mevcut (gercek post atilmadi).")
     else:
-        log("Kimlik bilgileri eksik. Secrets kontrol et.", "WARNING")
+        log("Kimlik bilgileri eksik. Sunucudaki .env dosyasini kontrol et.", "WARNING")
 
     log("platforms/facebook.py smoke test bitti")

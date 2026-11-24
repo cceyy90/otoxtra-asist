@@ -3,7 +3,7 @@ core/image_uploader.py - Ortak Gorsel Yukleme Servisleri (v2.1 - Instagram JPEG 
 Instagram ve Threads platformlari icin ortak upload fonksiyonlari.
 - 0x0.st (iflas etti) kaldirildi.
 - tmpfiles.org ve freeimage.host (API keysiz) eklendi.
-- Catbox ve ImgBB icin User-Agent guncellemesi yapildi (GitHub IP ban'i asmak icin).
+- Catbox ve ImgBB icin User-Agent guncellemesi yapildi (sunucu/veri merkezi IP engellerini azaltmak icin).
 - v2.1: Instagram Graph API sadece JPEG kabul ettigi icin, upload'tan once
   PNG/diger formatlar otomatik JPEG'e cevriliyor (Story publish hatasi fix).
 """

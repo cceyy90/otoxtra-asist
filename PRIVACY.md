@@ -22,7 +22,7 @@ Bu veriler yalnızca botun çalışması, içerik üretmesi ve paylaşım yapmas
 - Bot çalışma durumu ve paylaşılan içerik geçmişi repository içindeki JSON dosyalarında tutulur (`data/posted_news.json`, `queue/pipeline.json`)
 - 30 günden eski kayıtlar otomatik temizlenir
 - Kişisel kullanıcı verisi toplanmaz/satılmaz
-- Tüm API anahtarları GitHub Secrets'ta şifreli saklanır
+- Tüm API anahtarları sunucudaki `.env` dosyasında saklanır, repoya yazılmaz
 
 ## Third-Party Services
 Bot aşağıdaki servisleri kullanır (her biri kendi gizlilik politikasına tabidir):

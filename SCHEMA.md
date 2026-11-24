@@ -33,6 +33,8 @@ otoXtra-bot/
 │   └── prompts.json                  ← YZ prompt metinleri (viral_scorer + post_writer + story_card_writer)
 │
 ├── core/                             ← Ana motor katmanı (iş mantığı burada)
+│   ├── runner.py                     ← Sunucu giriş noktası: saat kontrolü, kilit, zaman aşımı, Telegram hata bildirimi, log dosyası
+│   ├── env_loader.py                 ← .env ve config/runtime.env dosyalarını okur
 │   ├── orchestrator.py               ← v4.2 — Tüm ajanları sırayla çalıştırır
 │   ├── ai_client.py                  ← v5.3 — Çok sağlayıcılı YZ istemcisi (Gemini/Groq/OpenRouter/HF)
 │   ├── config_loader.py              ← JSON okuma/yazma + config doğrulama
@@ -81,8 +83,8 @@ otoXtra-bot/
 ├── assets/
 │   └── logo.png                      ← Şeffaf PNG, 500×500px önerilir
 │
-└── .github/workflows/
-    └── bot.yml                       ← GitHub Actions zamanlayıcısı + environment değişkenleri
+└── sunucu/
+    └── baslangic/                    ← İlk kurulum için durum dosyası örnekleri (data/ ve queue/ boşsa buradan kopyalanır)
 ```
 ---
 ## BORU HATTI (Pipeline) — Çalışma Akışı
@@ -735,8 +737,9 @@ token = token.replace('"', '').replace("'", '').replace('\n', '').strip()
 - `_build_grouped_candidates()` → Media group'ları birleştirir (Telegram görsel kuyruğu)
 - `_load_state()` / `_save_state()` → `data/telegram_updates_state.json` yönetimi
 ---
-## API KEYS (GitHub Secrets)
+## API KEYS (.env dosyası — sadece sunucuda durur, repoya girmez)
 ```
+# Şablon: .env.ornek  →  sunucuda:  cp .env.ornek .env  ve değerleri doldur
 # ZORUNLU — bunlar eksikse bot çalışmaz
 FB_PAGE_ID                  Hedef Facebook sayfa ID'si
 FB_ACCESS_TOKEN             Facebook sayfa erişim tokeni (60 günde bir yenilenmeli!)
@@ -748,66 +751,67 @@ THREADS_USER_ID             Threads kullanıcı ID'si
 THREADS_ACCESS_TOKEN        Threads erişim tokeni
 TELEGRAM_BOT_TOKEN          Telegram bot token
 TELEGRAM_CHAT_ID            Telegram sohbet/grup ID'si
-# OPSİYONEL — yoksa da bot çalışır, sadece o fallback adımı atlanır
+# OPSİYONEL — yoksa da bot çalışır, sadece o adım atlanır
 IMGBB_API_KEY               ImgBB upload API key (Threads görsel fallback zincirinde ADIM 5)
+IG_USER_ID, IG_ACCESS_TOKEN Instagram Story
 ```
 ---
-## GITHUB ACTIONS ZAMANLAYICI
-```yaml
-# bot.yml cron — UTC saatleri (Türkiye = UTC+3)
-# Hedef TR saatleri: 06, 07, 08, 09, 11, 13, 15, 17, 19, 20
-# UTC karşılıkları:  03, 04, 05, 06, 08, 10, 12, 14, 16, 17
-- cron: '3 3,4,5,6,8,10,12,14,16,17 * * *'
-# Günde 10 tetiklenme → max_daily_posts=10 ile günde en fazla 10 paylaşım
+## SUNUCU ZAMANLAYICI (cron + core/runner.py)
 ```
-**workflow_dispatch (manuel çalıştırma) parametreleri:**
+# Sunucu saat dilimi: Europe/Istanbul. Cron her saat başı runner'ı çağırır:
+0 * * * *  cd /opt/otoxtra && .venv/bin/python -m core.runner
+
+# Runner sadece config/settings.json -> posting.target_hours_tr saatlerinde çalışır:
+# [6, 7, 8, 9, 11, 13, 15, 17, 19, 20]   (günde 10 çalışma, max_daily_posts=10)
+# Saatleri değiştirmek için sadece o listeyi düzenle.
 ```
-debug_score_breakdown        → Puan dökümü logunu aç (true/false)
-enable_random_delay          → Rastgele beklemeyi aktif et
-tum_platformlar_test         → Tüm platformları test moduna al
-sadece_facebook_test         → Sadece Facebook'u test moduna al
-sadece_threads_test          → Sadece Threads'i test moduna al
-ignore_min_post_interval     → Min süre kontrolunu atla
-persist_state                → JSON dosyaları Git'e yazılsın mı?
+**Runner'ın yaptıkları:** `.env` + `config/runtime.env` yükler, hedef saat kontrolü yapar, aynı anda iki çalışmayı engeller (kilit), 35 dk süre sınırı koyar, loglara `logs/otoxtra.log` yazar (5 MB'da döner), hata/zaman aşımında Telegram'a bildirim gönderir.
+
+**Elle çalıştırma seçenekleri (SSH'dan):**
+```
+python -m core.runner --simdi               → Hedef saat kontrolünü atla, hemen çalış
+--tum-test                                  → Facebook ve Threads paylaşımı yapılmaz
+--sadece-facebook-test / --sadece-threads-test
+--gorsel-test                               → Sadece Telegram'a görsel atar
+--skor-detay                                → Puan dökümü logunu aç
+--gecikme-yok                               → Rastgele beklemeyi kapat
+--aralik-atla                               → Min paylaşım aralığı kontrolünü atla
+--kayit-yok                                 → data/ ve queue/ dosyalarına yazma
 ```
 **Başarısız çalışmada Telegram bildirimi gönderilir:**
 ```
 "Paylaşım yapılmadı.
-Sebep: workflow_failure
-Workflow başlangıcı: 2026-05-05 09:03:00 TR"
+Sebep: timeout (35 dk)
+Çalışma başlangıcı: 2026-05-05 09:03:00 TR"
 ```
+**Durum dosyaları** (`data/`, `queue/`) sunucuda yerel tutulur, git'e girmez. İlk kurulumda boşsa `sunucu/baslangic/` içindeki örneklerden kopyalanır.
 ---
 ## ÇEVRE DEĞİŞKENLERİ (ENV) — Tam Liste
 ```
-# GitHub Secrets olarak ayarlanır:
+# .env dosyasında (gizli, sunucuda):
 GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, HF_API_KEY
 FB_PAGE_ID, FB_ACCESS_TOKEN
 THREADS_USER_ID, THREADS_ACCESS_TOKEN
-IMGBB_API_KEY (opsiyonel)
+IMGBB_API_KEY, IG_USER_ID, IG_ACCESS_TOKEN (opsiyonel)
 TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-# bot.yml içinde hardcoded (actions env):
+
+# config/runtime.env içinde (gizli değil, repoda):
 NEWS_MAX_AGE_HOURS=24
-SHARED_VARIANT_COOLDOWN_HOURS=3
+SHARED_VARIANT_COOLDOWN_HOURS=72
 ENABLE_FETCH_ARTICLE_IMAGE_SCRAPE=false
-MAX_IMAGES_PER_NEWS=4
-FEED_FETCH_DELAY_SECONDS=0.35
-FEED_FETCH_DELAY_JITTER_SECONDS=0.40
-FEED_FETCH_ATTEMPTS=1
-FEED_HTTP_ATTEMPTS=3
-FEED_HTTP_BASE_WAIT_SECONDS=1.5
-FEED_HTTP_TIMEOUT_SECONDS=20
-NITTER_FEED_FETCH_ATTEMPTS=3
-NITTER_HTTP_ATTEMPTS=3
-NITTER_HTTP_BASE_WAIT_SECONDS=1.8
-NITTER_HTTP_TIMEOUT_SECONDS=22
-# workflow_dispatch ile ayarlanır:
-DEBUG_SCORE_BREAKDOWN=false
-ENABLE_RANDOM_DELAY=false
-TUM_PLATFORMLAR_TEST=false
-SADECE_FACEBOOK_TEST=false
-SADECE_THREADS_TEST=false
-IGNORE_MIN_POST_INTERVAL=true (dispatch'te varsayılan true)
-PERSIST_STATE=true
+MAX_IMAGES_PER_NEWS=1
+FEED_FETCH_DELAY_SECONDS, FEED_FETCH_DELAY_JITTER_SECONDS, FEED_FETCH_ATTEMPTS
+FEED_HTTP_ATTEMPTS, FEED_HTTP_BASE_WAIT_SECONDS, FEED_HTTP_TIMEOUT_SECONDS
+NITTER_FEED_FETCH_ATTEMPTS, NITTER_HTTP_ATTEMPTS, NITTER_HTTP_BASE_WAIT_SECONDS, NITTER_HTTP_TIMEOUT_SECONDS
+
+# Runner seçenekleriyle ayarlanır (python -m core.runner --help):
+IMAGE_TEST_MODE, DEBUG_SCORE_BREAKDOWN, ENABLE_RANDOM_DELAY
+TUM_PLATFORMLAR_TEST, SADECE_FACEBOOK_TEST, SADECE_THREADS_TEST
+IGNORE_MIN_POST_INTERVAL, PERSIST_STATE
+
+# Çalışma süresi sınırı (isteğe bağlı, .env'ye yazılır):
+BOT_TIMEOUT_MINUTES=35
+
 # Kod içinde okunur, doğrudan koda yazılmaz:
 PERSIST_STATE         → orchestrator + publisher: JSON kaydı aktif mi?
 IGNORE_MIN_POST_INTERVAL → orchestrator: Süre kontrolunu atla
@@ -837,7 +841,7 @@ IMAGE_TEST_MODE       → agent_image: Sadece test kartı üretir, gerçek görs
 1. Bu SCHEMA.md'yi YZ'ye yapıştır
 2. Hangi modülü, hangi fonksiyonu değiştirmek istediğini söyle
 3. YZ'den TAM DOSYA al (kısmi değil)
-4. GitHub'da mevcut dosyanın üzerine yaz
+4. Değişiklik PR olarak açılır, GitHub'da Merge edilir; sunucu son kodu kendisi çeker
 ```
 ---
 ## ÖNEMLI KURALLAR
@@ -845,7 +849,7 @@ IMAGE_TEST_MODE       → agent_image: Sadece test kartı üretir, gerçek görs
 config/*.json   → Kendin düzenleyebilirsin
 data/           → ELLE DOKUNMA (bot yazar)
 queue/          → ELLE DOKUNMA (bot yazar)
-API anahtarları → ASLA koda yazma, sadece GitHub Secrets'a
+API anahtarları → ASLA koda yazma, sadece sunucudaki .env dosyasına
 ImgBB           → Opsiyonel, olmadan da çalışır (Catbox/0x0/Telegraph key gerektirmez)
 Logo yoksa      → assets/logo.png eksikse logo watermark atlanır (hata vermez)
 Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırlatma koy.
@@ -857,7 +861,7 @@ Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırla
 | Facebook'a paylaşmıyor         | FB_ACCESS_TOKEN süresi dolmuş → yenile (60 günde bir!)           |
 | Hiç haber paylaşmıyor          | scoring.json → publish_score değerini düşür (35→20)              |
 | Çok fazla paylaşıyor           | settings.json → max_daily_posts değerini düşür                   |
-| Actions çalışmıyor             | Settings → Actions → "Read and write permissions" seç            |
+| Bot hiç çalışmıyor             | logs/otoxtra.log'a bak; cron çalışıyor mu? Saat posting.target_hours_tr içinde mi? |
 | Görsel gelmiyor                | image_nitter.py instance failover + FxTwitter API deniyor, Nitter boş dönüyorsa x.com scrape |
 | Nitter kaynakları boş/error    | settings.json → posting.nitter_instances güncel mi? (status.d420.de) Log'da "Nitter instance havuzu" ve "sağlık durumu" satırlarına bak |
 | Nitter rate-limit/ban yiyor    | nitter_feed_delay_seconds / nitter_instance_delay_seconds artır, nitter_instance_rotation "random" yap |
@@ -865,8 +869,8 @@ Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırla
 | İngilizce metin geldi          | agent_writer.py v5.1 engelliyor, fallback devreye giriyor        |
 | Groq "quota exceeded"          | ai_client.py otomatik OpenRouter/HF'e geçiyor                    |
 | Gemini "thinking" metni geldi  | ai_client.py v5.3'te thinking_budget=0 ile düzeltildi            |
-| pipeline.json bozuk            | data/ klasörünü ve queue/ klasörünü git'ten sıfırla              |
-| Dakika limiti doldu            | Repo'yu public yap (secret'lar güvende kalır)                    |
+| pipeline.json bozuk            | queue/pipeline.json dosyasını sil; bot bir sonraki çalışmada yeniden oluşturur |
+| Bot takıldı                    | 35 dk sonra otomatik durur ve Telegram'a bildirim gelir          |
 ---
 ## GÜNCEL ÖZELLİKLER
 ```
@@ -883,7 +887,7 @@ YZ fallback zinciri             : VAR (Gemini 5 model → Groq 3 model → OpenR
 YZ Türkçe kalite kontrolü       : VAR (İngilizce oran, yabancı alfabe, uzunluk, satır)
 Tazelik bonusu                  : VAR (+10/+7/+4/+1/-4 puan, saate göre)
 Facebook tek görsel paylaşımı   : VAR (Graph API v25.0)
-Facebook çoklu görsel            : VAR (2-10 görsel, unpublished upload + attached_media)
+Facebook çoklu görsel            : VAR (kodda duruyor, MAX_IMAGES_PER_NEWS=1 ile kapalı)
 Facebook text-only paylaşımı    : VAR (görsel bulunamazsa)
 Logo watermark                  : VAR (pozisyon/boyut/opaklık ayarlanabilir)
 Günlük limit                    : VAR (max_daily_posts)
@@ -895,7 +899,7 @@ Threads metin paylaşımı         : VAR
 Threads görsel paylaşımı        : VAR (fallback zinciri: Orijinal URL → Catbox → 0x0 → Telegraph → ImgBB → text-only)
 Threads carousel paylaşımı      : VAR (2-10 görsel)
 Threads 500 karakter limiti     : VAR (otomatik kesme, kelime ortasında kesmez)
-Telegram hata bildirimi         : VAR (workflow başarısız olursa)
+Telegram hata bildirimi         : VAR (çalışma başarısız olursa / zaman aşımında)
 Nitter görsel çekimi (FxTwitter): VAR (profil fotosu filtrelenir)
 Görsel duplikasyon kontrolü     : VAR (perceptual hash, threshold ayarlanabilir)
 Instagram Story paylaşımı       : VAR (kart üretimi, IMAGE_TEST_MODE)
@@ -904,5 +908,3 @@ Twitter/X paylaşımı             : YOK
 ---
 **Versiyon: 6.0 (Modüler Refactoring)** — Tüm kaynak kodlar satır satır okunarak ve optimize edilerek hazırlanmıştır.
 ```
-
-Bu dosyayı GitHub'a ekledikten sonra projenin altyapısı tam anlamıyla profesyonel bir standarta kavuşmuş olacak. Başka bir sorun olursa buradayım! 🚀
