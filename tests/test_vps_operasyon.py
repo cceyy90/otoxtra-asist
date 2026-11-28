@@ -174,5 +174,43 @@ class YedekHataBildirimTestleri(unittest.TestCase):
         self.assertEqual(list((self.kurulum / "backups").glob(".tmp-*")), [])
 
 
+class OtomatikGuncellemeYokTestleri(unittest.TestCase):
+    """Saatlik zamanlayıcı yalnızca runner'ı çalıştırır; kod güncellemesi yalnızca /guncelle ile."""
+
+    def _oku(self, yol: Path) -> str:
+        return yol.read_text(encoding="utf-8")
+
+    def test_saatlik_birim_yalnizca_calistir_sh_calistirir(self):
+        exec_satirlari = [s for s in self._oku(SYSTEMD / "otoxtra.service").splitlines() if s.startswith("ExecStart=")]
+        self.assertEqual(len(exec_satirlari), 1)
+        self.assertTrue(exec_satirlari[0].endswith("sunucu/calistir.sh"))
+        self.assertNotIn("guncelle", " ".join(exec_satirlari))
+
+    def test_guncelle_betigi_yalnizca_ops_servisinden_cagrilir(self):
+        for yol in SYSTEMD.glob("*.service"):
+            metin = self._oku(yol)
+            if yol.name == "otoxtra-ops.service":
+                continue
+            self.assertNotIn("guncelle.sh", metin, msg=yol.name)
+        self.assertIn("core.ops_bot", self._oku(SYSTEMD / "otoxtra-ops.service"))
+
+    def test_ops_servisi_yeniden_baslatmada_guncellemeyi_oldurmez(self):
+        metin = self._oku(SYSTEMD / "otoxtra-ops.service")
+        self.assertIn("KillMode=process", metin)
+        self.assertIn("Restart=always", metin)
+
+    def test_calistir_sh_git_guncellemesi_yapmaz(self):
+        kod = "\n".join(s for s in self._oku(DEPO / "sunucu" / "calistir.sh").splitlines()
+                        if not s.lstrip().startswith("#"))
+        for desen in ("git fetch", "git merge", "git pull", "git reset", "git checkout"):
+            self.assertNotIn(desen, kod)
+
+    def test_zamanlayici_saatlik_ve_yedek_gunluk(self):
+        cp = configparser.ConfigParser(strict=False, interpolation=None)
+        cp.read(SYSTEMD / "otoxtra.timer", encoding="utf-8")
+        self.assertIn("*:00:00", cp["Timer"].get("OnCalendar", ""))
+        cp.read(SYSTEMD / "otoxtra-yedek.timer", encoding="utf-8")
+        self.assertIn("03:30", cp["Timer"].get("OnCalendar", ""))
+
 if __name__ == "__main__":
     unittest.main()

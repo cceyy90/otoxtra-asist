@@ -85,6 +85,8 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 **Korunan dosyalar:** `.env`, `data/` (paylaşılan haber geçmişi), `queue/` (teslim kuyruğu), `logs/`, `backups/`. Bunlar git dışıdır; güncelleme ve geri alma bunlara dokunmaz.
 
+Komut çalışırken servis kapanırsa (ör. yeniden başlatma) komut **tekrar çalıştırılmaz**; servis açılınca "yarıda kalmış" diye bildirir, `/surum` ile kontrol edip gerekirse yeniden gönderirsin. Yeniden başlatma güncelleme betiğini yarıda kesmez (`KillMode=process`).
+
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
 **Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Haber/fotoğraf kuyruğu bu servis tarafından `data/telegram_updates_state.json` dosyasına yazılır; çalıştırıcı (`otoxtra.service`) Telegram'ı kendisi okumaz, bu dosyadan tüketir. Böylece iki süreç aynı bot tokenıyla yarışmaz (Telegram 409 çakışması oluşmaz) ve aynı güncelleme iki kez işlenmez. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.

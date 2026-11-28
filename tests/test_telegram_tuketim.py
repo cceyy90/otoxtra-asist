@@ -43,6 +43,7 @@ class SahteTelegramApi:
         self.guncellemeler: list[dict] = []
         self.getupdates_cagrilari: list[dict] = []
         self.hata_modu = False
+        self.ack_yok = False  # True: sunucu offset onayını yok sayar (tekrar teslim senaryosu)
 
     def ekle(self, uid: int, metin: str = "", chat: str = CHAT, foto: bool = False, caption: str = ""):
         mesaj: dict = {"message_id": uid, "chat": {"id": int(chat)}}
@@ -56,7 +57,7 @@ class SahteTelegramApi:
 
     def getupdates(self, params: dict) -> list[dict]:
         self.getupdates_cagrilari.append(dict(params))
-        if "offset" in params:
+        if "offset" in params and not self.ack_yok:
             onay = int(params["offset"])
             self.guncellemeler = [u for u in self.guncellemeler if u["update_id"] >= onay]
         limit = int(params.get("limit", 100))
@@ -97,7 +98,7 @@ def _sunucu_baslat(api: SahteTelegramApi):
     return sunucu
 
 
-class TelegramTuketimTestleri(unittest.TestCase):
+class TelegramOrtamMixin:
     def setUp(self):
         self.kok = Path(tempfile.mkdtemp(prefix="tgtuk-"))
         self.addCleanup(shutil.rmtree, self.kok, True)
@@ -124,6 +125,8 @@ class TelegramTuketimTestleri(unittest.TestCase):
     def _durum(self) -> dict:
         return json.loads((self.kok / "data" / "telegram_updates_state.json").read_text(encoding="utf-8"))
 
+
+class TelegramTuketimTestleri(TelegramOrtamMixin, unittest.TestCase):
     def test_ilk_baslatma_eski_guncellemeleri_onaylar_ve_yok_sayar(self):
         self.api.ekle(10, "/guncelle")
         self.api.ekle(11, "/geri_al")
@@ -223,6 +226,76 @@ class TelegramTuketimTestleri(unittest.TestCase):
         self.api.ekle(81, "/yardim")
         tg.ops_poll_once(long_poll_seconds=0)
         self.assertIn("offset", self.api.getupdates_cagrilari[1])
+
+
+class GuvenlikRegresyonTestleri(TelegramOrtamMixin, unittest.TestCase):
+    """Durum yazımı, bozuk durum, tekrar teslim ve yayın-yok garantileri."""
+
+    def test_kayit_basarisizsa_komut_donmez_ve_onay_ilerlemez(self):
+        tg.ops_poll_once(long_poll_seconds=0)  # ilk başlatma
+        self.api.ekle(90, "/geri_al")
+        with mock.patch.object(tg, "save_json", return_value=False):
+            self.assertIsNone(tg.ops_poll_once(long_poll_seconds=0))
+        self.assertEqual(self.api.guncellemeler[0]["update_id"], 90, msg="sunucu onaylamamalı")
+        sonuc = tg.ops_poll_once(long_poll_seconds=0)  # kayıt düzelince aynı güncelleme gelir
+        self.assertEqual([u["update_id"] for u in sonuc], [90])
+        self.assertEqual(self.api.getupdates_cagrilari[-2]["offset"], "1")
+        self.assertEqual(self.api.getupdates_cagrilari[-1]["offset"], "1")
+
+    def test_bozuk_durum_dosyasinda_poll_yapilmaz(self):
+        tg.ops_poll_once(long_poll_seconds=0)
+        (self.kok / "data" / "telegram_updates_state.json").write_text("{bozuk", encoding="utf-8")
+        self.api.ekle(95, "/geri_al")
+        cagri = len(self.api.getupdates_cagrilari)
+        self.assertIsNone(tg.ops_poll_once(long_poll_seconds=0))
+        self.assertEqual(len(self.api.getupdates_cagrilari), cagri,
+                         msg="bozuk durumda getUpdates çağrılmamalı (eski komutlar yeniden gelmesin)")
+
+    def test_son_onayli_id_tekrari_yok_sayilir(self):
+        tg.ops_poll_once(long_poll_seconds=0)
+        self.api.ekle(100, "/yardim")
+        self.assertEqual([u["update_id"] for u in tg.ops_poll_once(long_poll_seconds=0)], [100])
+        self.api.ack_yok = True
+        self.api.ekle(50, "/geri_al")  # eski id tekrar teslim edildi
+        self.assertEqual(tg.ops_poll_once(long_poll_seconds=0), [], msg="tekrar teslim işlenmemeli")
+        self.assertEqual(self._durum()["last_update_id"], 100)
+
+    def test_foto_poll_sirasinda_yayinlanmaz(self):
+        tg.ops_poll_once(long_poll_seconds=0)
+        self.api.ekle(110, foto=True, caption="Deneme haberi")
+        with mock.patch.object(tg, "_telegram_api_post") as post, \
+                mock.patch.object(tg, "_download_telegram_file") as indir, \
+                mock.patch.object(tg, "send_message") as gonder:
+            tg.ops_poll_once(long_poll_seconds=0)
+        post.assert_not_called()
+        indir.assert_not_called()
+        gonder.assert_not_called()
+        self.assertEqual(len(self._durum()["pending_groups"]), 1, msg="aday kuyrukta beklemeli, yayınlanmamalı")
+
+    def test_kuyruk_yeni_servis_oturumunda_korunur(self):
+        tg.ops_poll_once(long_poll_seconds=0)
+        self.api.ekle(120, foto=True, caption="Kalıcı aday")
+        tg.ops_poll_once(long_poll_seconds=0)
+        # "Yeniden başlatma": bellekte hiçbir şey kalmadan yeni poll/okuma
+        yeni = tg._load_state()
+        self.assertEqual([g["caption"] for g in yeni["pending_groups"]], ["Kalıcı aday"])
+        self.assertEqual(yeni["last_update_id"], 120)
+        self.assertEqual(tg.ops_poll_once(long_poll_seconds=0), [])
+        self.assertEqual(len(tg._load_state()["pending_groups"]), 1)
+
+    def test_orkestrator_ve_ajanlar_tuketici_fonksiyonlarini_cagirmaz(self):
+        """Telegram'dan otomatik yayın eklenmedi (B-06): üretim yolları kuyruk tüketicisini çağırmaz."""
+        kok = Path(__file__).resolve().parent.parent
+        dosyalar = list((kok / "core").glob("*.py")) + list((kok / "agents").glob("*.py")) + \
+            list((kok / "platforms").glob("*.py"))
+        yasak = ("consume_pending_shareable_content", "finalize_consumed_shareable_content",
+                 "ops_poll_once", "_consume_pending_icerik")
+        for dosya in dosyalar:
+            if dosya.name in ("telegram.py", "ops_bot.py"):
+                continue
+            metin = dosya.read_text(encoding="utf-8")
+            for ad in yasak:
+                self.assertNotIn(ad, metin, msg=f"{dosya.name} içinde {ad}")
 
 
 if __name__ == "__main__":

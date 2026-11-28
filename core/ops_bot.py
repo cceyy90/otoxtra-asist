@@ -27,6 +27,7 @@ Güvenlik kuralları:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -88,6 +89,53 @@ def _env(ad: str) -> str:
     return (os.environ.get(ad, "") or "").strip()
 
 
+def _marker_yolu() -> Path:
+    return _ROOT / "data" / "ops_komut_durumu.json"
+
+
+def marker_yaz(uid: int, komut: str) -> bool:
+    """Komut çalışmadan ÖNCE 'başladı' işaretini atomik yazar. Yazılamazsa False (komut çalıştırılmaz)."""
+    yol = _marker_yolu()
+    try:
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        gecici = yol.with_suffix(".json.tmp")
+        gecici.write_text(json.dumps({"uid": int(uid), "komut": komut}), encoding="utf-8")
+        os.replace(gecici, yol)
+        return True
+    except Exception as exc:
+        _log(f"komut durumu yazılamadı: {type(exc).__name__}", "ERROR")
+        return False
+
+
+def marker_sil() -> None:
+    try:
+        _marker_yolu().unlink()
+    except FileNotFoundError:
+        pass
+    except Exception as exc:
+        _log(f"komut durumu silinemedi: {type(exc).__name__}", "ERROR")
+
+
+def yarim_kalan_bildir(bildir: Callable[[str], object]) -> bool:
+    """
+    Servis, komut çalışırken (ör. güncelleme sırasında) kapandıysa 'başladı' işareti kalır.
+    Bu durumda komut YENİDEN ÇALIŞTIRILMAZ (özellikle /geri_al iki kez çalışmamalı); kullanıcıya bildirilir.
+    """
+    yol = _marker_yolu()
+    if not yol.exists():
+        return False
+    komut = "?"
+    try:
+        komut = str(json.loads(yol.read_text(encoding="utf-8")).get("komut", "?"))
+    except Exception:
+        pass
+    marker_sil()
+    _log(f"yarıda kalmış komut bulundu: {komut}; yeniden çalıştırılmadı", "WARNING")
+    bildir(f"Önceki /{komut} komutu yarıda kalmış (servis yeniden başladı). Tekrar çalıştırılmadı. "
+           "/surum ile durumu kontrol edip gerekirse yeniden gönder.")
+    return True
+
+
 def komut_coz(metin: str) -> Optional[str]:
     """Metnin ilk kelimesini sabit komut tablosuyla eşler. Eşleşmezse None (hiçbir şey çalışmaz)."""
     if not metin or not metin.strip():
@@ -96,6 +144,13 @@ def komut_coz(metin: str) -> Optional[str]:
     if "@" in ilk:  # /guncelle@BotAdi
         ilk = ilk.split("@", 1)[0]
     return KOMUTLAR.get(ilk)
+
+
+def _uid(update: dict) -> int:
+    try:
+        return int(update.get("update_id", 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def _komut_al(update: dict, chat_id: str) -> Optional[str]:
@@ -216,17 +271,22 @@ def isle(updates: list, chat_id: str, bildir: Callable[[str], object]) -> bool:
     ops_poll_once'ın döndürdüğü (zaten onaylanmış, yetkili sohbetten) güncellemeleri işler.
     Komutlar sırayla ve yalnızca bir kez çalışır. Yeniden başlatma gerekirse True döner.
     """
-    komutlar: list[str] = []
+    komutlar: list[tuple[int, str]] = []
     for update in updates:
         if not isinstance(update, dict):
             continue
         komut = _komut_al(update, chat_id)
         if komut:
-            komutlar.append(komut)
+            komutlar.append((_uid(update), komut))
 
-    for sira, komut in enumerate(komutlar):
-        _log(f"komut alındı: {komut}")
-        if komutu_calistir(komut, bildir):
+    for sira, (uid, komut) in enumerate(komutlar):
+        if not marker_yaz(uid, komut):
+            bildir(f"Komut başlatılamadı (sunucu durumu kaydedilemedi): /{komut}. Birkaç dakika sonra tekrar gönder.")
+            continue
+        _log(f"komut alındı: {komut} (update {uid})")
+        yeniden = komutu_calistir(komut, bildir)
+        marker_sil()
+        if yeniden:
             kalan = len(komutlar) - sira - 1
             if kalan:
                 bildir(f"Güncelleme sonrası {kalan} komut iptal edildi; gerekirse yeniden gönder.")
@@ -255,6 +315,7 @@ def dongu() -> int:
     def bildir(metin: str) -> object:
         return send_message(metin[:3500])
 
+    yarim_kalan_bildir(bildir)
     _log("başladı (tek getUpdates tüketicisi)")
     while True:
         try:

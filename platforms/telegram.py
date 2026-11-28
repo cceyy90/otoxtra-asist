@@ -260,15 +260,28 @@ def _load_state() -> dict:
     }
 
 
-def _save_state(last_update_id: int, pending_groups: list[dict]) -> None:
+def _save_state(last_update_id: int, pending_groups: list[dict]) -> bool:
+    """Durumu atomik yazar. Başarısızsa False döner (çağıran Telegram'ı onaylamamalı)."""
     path = _state_file_path()
-    save_json(
+    return bool(save_json(
         path,
         {
             "last_update_id": int(last_update_id),
             "pending_groups": pending_groups if isinstance(pending_groups, list) else [],
         },
-    )
+    ))
+
+
+def _durum_dosyasi_bozuk_mu() -> bool:
+    """Durum dosyası VAR ama okunamıyor/JSON değil ise True. (Bozuk dosya 0 gibi okunup eski güncellemeler tekrar gelmesin diye.)"""
+    path = _state_file_path()
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return not isinstance(json.load(f), dict)
+    except Exception:
+        return True
 
 
 def _telegram_api_get(method: str, params: Optional[dict] = None, timeout: int = 20) -> Optional[dict]:
@@ -689,13 +702,15 @@ def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
     """
     Operasyon servisinin TEK getUpdates çağrısı (TELEGRAM_TUKETICI=ops modunda).
 
-    - offset = son onaylanan update_id + 1. Telegram, bu offset'in altındaki güncellemeleri
-      onaylar ve bir daha döndürmez; böylece aynı güncelleme tekrar işlenmez.
-    - Fotoğraf/başlık adayları telegram_updates_state.json içine (kilit altında) yazılır;
-      runner consume_pending_shareable_content bunları oradan alır.
-    - Dönüş: yetkili sohbetten gelen ham güncelleme listesi (komut ayrıştırması çağıranda).
-      None: Telegram'a ulaşılamadı; hiçbir durum değişmedi.
-    - İlk başlatmada (durum dosyası yok) bekleyen eski güncellemeler onaylanır ve yok sayılır.
+    Güvenlik sözleşmesi:
+      - offset = son KAYDEDİLMİŞ update_id + 1. Telegram, offset'in altını onaylar; onay yalnızca
+        bir sonraki çağrıda offset ile gerçekleşir. Bu yüzden onay, durum dosyasına yazılan değere bağlıdır.
+      - Durum yazımı başarısızsa güncellemeler DÖNDÜRÜLMEZ (komut çalışmaz) ve onay ilerlemez;
+        aynı güncellemeler sonraki çağrıda tekrar gelir.
+      - Durum dosyası var ama bozuksa poll yapılmaz (0 kabul edilip eski güncellemeler yeniden işlenmez).
+      - Son onaylı id'nin altındaki (tekrar gelen) güncellemeler yok sayılır: aynı mesaj iki kez işlenmez.
+      - Fotoğraf adayları aynı kalıcı kuyruğa (pending_groups) yazılır; burada hiçbir fotoğraf yayınlanmaz.
+    Dönüş: yetkili sohbetten gelen güncellemeler (komut ayrıştırması çağıranda). None: hiçbir durum değişmedi.
     """
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     chat_id = _get_env("TELEGRAM_CHAT_ID")
@@ -703,6 +718,9 @@ def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
         return None
 
     with durum_kilidi():
+        if _durum_dosyasi_bozuk_mu():
+            log("telegram ops: durum dosyası bozuk; güvenlik için poll yapılmadı", "ERROR")
+            return None
         onceki = _load_state()
     son = int(onceki["last_update_id"])
 
@@ -716,7 +734,9 @@ def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
             return None
         ids = [int(u.get("update_id", 0) or 0) for u in ilk.get("result", []) if isinstance(u, dict)]
         with durum_kilidi():
-            _save_state(max(ids or [0]), [])
+            if not _save_state(max(ids or [0]), []):
+                log("telegram ops: ilk durum yazılamadı; onay ilerletilmedi", "ERROR")
+                return None
         log(f"telegram ops: ilk başlatma, {len(ids)} bekleyen eski güncelleme yok sayıldı", "INFO")
         return []
 
@@ -733,8 +753,11 @@ def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
     if veri is None:
         return None
 
-    guncellemeler = [u for u in veri.get("result", []) if isinstance(u, dict)]
+    ham = [u for u in veri.get("result", []) if isinstance(u, dict)]
+    # Son onaylı id'nin altı/eşiti tekrar gelmişse yok say (çift işleme koruması).
+    guncellemeler = [u for u in ham if int(u.get("update_id", 0) or 0) > son]
     en_yuksek = max([son] + [int(u.get("update_id", 0) or 0) for u in guncellemeler])
+
     with durum_kilidi():
         guncel = _load_state()
         pending = guncel["pending_groups"]
@@ -742,7 +765,11 @@ def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
         if adaylar:
             pending = _merge_pending_groups(pending, adaylar)
         if en_yuksek != son or adaylar:
-            _save_state(en_yuksek, pending)
+            if not _save_state(en_yuksek, pending):
+                # Kayıt yoksa onay ilerlemez, komut çalışmaz; güncellemeler sonraki çağrıda tekrar gelir.
+                log("telegram ops: durum yazılamadı; güncellemeler onaylanmadı, yeniden denenecek", "ERROR")
+                return None
+
     yetkili = [u for u in guncellemeler if _chat_id_of(u) == chat_id]
     # Kuyruk komutu (/kuyruk vb.) yanıtı: runner artık getUpdates görmediği için burada verilir.
     _handle_queue_commands(yetkili, chat_id)

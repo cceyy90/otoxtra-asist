@@ -82,6 +82,14 @@ class GuvenlikTestleri(unittest.TestCase):
 
 
 class IsleTestleri(unittest.TestCase):
+    def setUp(self):
+        self.gecici = Path(tempfile.mkdtemp(prefix="ops-kok-"))
+        self.addCleanup(shutil.rmtree, self.gecici, True)
+        (self.gecici / "data").mkdir()
+        patch = mock.patch.object(ops_bot, "_ROOT", self.gecici)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_komut_bir_kez_calisir(self):
         bildirilen = []
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "SONUC: ZATEN_GUNCEL\n")) as betik:
@@ -133,6 +141,14 @@ class IsleTestleri(unittest.TestCase):
 
 
 class TekTuketiciTestleri(unittest.TestCase):
+    def setUp(self):
+        self.gecici = Path(tempfile.mkdtemp(prefix="ops-kok-"))
+        self.addCleanup(shutil.rmtree, self.gecici, True)
+        (self.gecici / "data").mkdir()
+        patch = mock.patch.object(ops_bot, "_ROOT", self.gecici)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def test_ops_bot_kendi_getupdates_cagrisini_yapmaz(self):
         """Tek getUpdates tüketicisi kuralı: ops_bot doğrudan getUpdates çağırmaz."""
         kaynak = inspect.getsource(ops_bot)
@@ -163,6 +179,53 @@ class TekTuketiciTestleri(unittest.TestCase):
             kod = ops_bot.main(["--hata-bildir", "otoxtra-ops.service"])
         self.assertEqual(kod, 0)
         hb.assert_called_once_with("otoxtra-ops.service")
+
+
+class DurumKoruma(unittest.TestCase):
+    """Marker (yarıda kalan komut) ve yazım-hatası regresyonları."""
+
+    def setUp(self):
+        self.gecici = Path(tempfile.mkdtemp(prefix="ops-marker-"))
+        self.addCleanup(shutil.rmtree, self.gecici, True)
+        (self.gecici / "data").mkdir()
+        patch = mock.patch.object(ops_bot, "_ROOT", self.gecici)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_basarili_komut_sonrasi_marker_silinir(self):
+        with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "SONUC: ZATEN_GUNCEL\n")):
+            ops_bot.isle([_mesaj(10, "/guncelle")], CHAT, lambda m: None)
+        self.assertFalse((self.gecici / "data" / "ops_komut_durumu.json").exists())
+
+    def test_marker_yazilamazsa_komut_calismaz(self):
+        bildirilen = []
+        with mock.patch.object(ops_bot, "marker_yaz", return_value=False), \
+                mock.patch.object(ops_bot, "_betik_calistir") as betik:
+            yeniden = ops_bot.isle([_mesaj(11, "/geri_al")], CHAT, bildirilen.append)
+        betik.assert_not_called()
+        self.assertFalse(yeniden)
+        self.assertTrue(any("başlatılamadı" in m for m in bildirilen))
+
+    def test_yarida_kalan_komut_tekrar_calistirilmaz(self):
+        """Servis komut ortasında öldü: marker kalır; yeniden başlayınca komut ÇALIŞTIRILMAZ, bildirilir."""
+        with mock.patch.object(ops_bot, "_betik_calistir", side_effect=RuntimeError("olum")):
+            with self.assertRaises(RuntimeError):
+                ops_bot.isle([_mesaj(12, "/geri_al")], CHAT, lambda m: None)
+        self.assertTrue((self.gecici / "data" / "ops_komut_durumu.json").exists())
+
+        bildirilen = []
+        with mock.patch.object(ops_bot, "_betik_calistir") as betik:
+            bulundu = ops_bot.yarim_kalan_bildir(bildirilen.append)
+            ikinci = ops_bot.yarim_kalan_bildir(bildirilen.append)
+        betik.assert_not_called()
+        self.assertTrue(bulundu)
+        self.assertFalse(ikinci)
+        self.assertTrue(any("yarıda kalmış" in m and "geri_al" in m for m in bildirilen))
+
+    def test_marker_yokken_yarim_kalan_bildirimi_yok(self):
+        bildirilen = []
+        self.assertFalse(ops_bot.yarim_kalan_bildir(bildirilen.append))
+        self.assertEqual(bildirilen, [])
 
 
 if __name__ == "__main__":
