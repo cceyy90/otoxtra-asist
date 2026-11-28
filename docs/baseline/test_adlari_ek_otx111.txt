@@ -44,3 +44,51 @@ PipelineBaslatmaHatasiTestleri
   - Haftalık rapor çağrısı limit kapısından sonraya taşındı : 1 test kırıldı.
   - `_is_soft_skip_error` içinde "no article found" tanıması kapatıldı : 2 test kırıldı.
 - Test süresi: 20 test ≈ 0.06 sn (ağ erişimi yok).
+
+## OTX-112 — tests/test_posted_news_state.py — 27 test
+
+PostedNewsSemasiTestleri
+- test_dosya_yoksa_varsayilan_sema_doner
+- test_bozuk_alanlar_duzeltilir
+- test_kayit_alanlari_korunur
+- test_gunluk_sayac_gun_degisince_sifirlanir
+
+GunlukAksiyonVeHaftalikRaporTestleri
+- test_tetikleme_sayaci_her_cagrida_artar
+- test_haftalik_rapor_bir_kez_isaretlenir
+- test_haftalik_istatistik_hata_ve_skip_dagilimini_tutar
+- test_haftalik_rapor_gercekten_pazartesi_bir_kez_gonderilir
+- test_haftalik_rapor_token_satiri_icerir
+- test_token_suresi_dolmus_negatif_yazilir
+- test_haftalik_rapor_gonderilemezse_isaretlenmez
+
+VaryantCooldownTestleri
+- test_cooldown_kaydi_eklenir
+- test_eski_cooldown_temizlenir
+- test_cooldown_kaydi_save_ile_kalici_olur
+
+PersistKapaliTestleri
+- test_orchestrator_yardimcilari_veri_yazmaz
+- test_state_manager_bellek_ici_calisir
+
+AtomikYazmaTestleri
+- test_yazma_kesilirse_eski_dosya_korunur
+- test_save_json_gecerli_ve_unicode_yazar
+- test_bozuk_json_okuma_bos_doner
+- test_yazarken_yarim_dosya_okunmaz
+
+PipelineGecisTestleri
+- test_init_pipeline_tum_asamalari_beklemeye_alir
+- test_bos_run_id_reddedilir
+- test_asama_done_ve_error_gecisleri
+- test_gecersiz_asama_ve_durum_reddedilir
+- test_hata_bos_ise_varsayilan_mesaj_yazilir
+- test_durum_ozeti_dogru_hesaplanir
+- test_bozuk_pipeline_dosyasi_bos_semaya_doner
+
+### Mutasyon kanıtı (ürün kodu geçici bozulup geri alındı)
+- save_json atomikliği bozuldu (doğrudan yazma) -> 1 fail + 1 error
+- cooldown yaş sınırı yok sayıldı -> 1 fail
+- orchestrator `PERSIST_STATE` yok sayıldı -> 1 fail
+- state_manager `PERSIST_STATE` yok sayıldı -> 1 fail
+- `mark_weekly_report_sent` kaldırıldı -> 1 fail
