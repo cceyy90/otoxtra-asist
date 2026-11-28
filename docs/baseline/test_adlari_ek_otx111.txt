@@ -97,7 +97,7 @@ PipelineGecisTestleri
 
 LastUpdateIdTestleri
 - test_ilk_calismada_eski_guncellemeler_temizlenir
-- test_offset_son_update_id_artı_bir
+- test_offset_son_update_id_arti_bir
 - test_update_id_ileri_sarar_ve_kuyruk_korunur
 - test_baska_sohbet_ve_gorselsiz_mesaj_yok_sayilir
 - test_grup_birlestirme_ayni_anahtari_tekrarlamaz

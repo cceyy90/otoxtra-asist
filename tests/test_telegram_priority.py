@@ -104,7 +104,7 @@ class LastUpdateIdTestleri(_TelegramTemel):
         self.assertEqual(state["last_update_id"], 101)
         self.assertEqual(state["pending_groups"], [], "eski gruplar kuyruga alinmamali")
 
-    def test_offset_son_update_id_artı_bir(self):
+    def test_offset_son_update_id_arti_bir(self):
         """getUpdates cagrisi offset = last_update_id + 1 ile yapilir."""
         self._state_yaz(last_update_id=500)
         with mock.patch.object(telegram, "_telegram_api_get", return_value=None) as api:
