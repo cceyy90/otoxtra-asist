@@ -29,6 +29,9 @@ YEDEK_SH = DEPO / "sunucu" / "yedek.sh"
 GERI_SH = DEPO / "sunucu" / "geri_yukle.sh"
 BAZ_COMMIT = "293cb6f4a9ed798f3a87b18d06bf950e1f1065c7"
 SIFRE = "test-parolasi-0001"
+# OTX-115 fixture'ı: DEĞİŞTİRİLMEMİŞ baz yedek.sh ile üretilmiş gerçek v1 yedek.
+# Üretici: sunucu/fixture_uret.sh  (yalnızca sahte veri + sahte parola)
+V1_FIXTURE = DEPO / "tests" / "fixtures" / "yedek_v1.tar.gz.enc"
 
 
 # --------------------------------------------------------------------------- #
@@ -75,7 +78,9 @@ class Kutuphane:
     def __init__(self, test: unittest.TestCase):
         self.test = test
         self.kok = Path(tempfile.mkdtemp(prefix="otx105-"))
-        test.addCleanup(shutil.rmtree, self.kok, True)
+        # mkdtemp 0700 verir; root testlerinde ayrıcalıksız UID'nin geçebilmesi için 755.
+        os.chmod(self.kok, 0o755)
+        test.addCleanup(self._temizle)
         self.kurulum = self.kok / "kurulum"
         self.kurulum.mkdir()
         self.bildirim_dosyasi = self.kok / "bildirim.log"
@@ -258,6 +263,74 @@ class Kutuphane:
             )
         ham.unlink()
         return cikti
+
+    # -- root / UID yardımcıları (B1: sahiplik ve izin) ------------------------ #
+    def _temizle(self) -> None:
+        """Geçici dizini sil. Root testleri dizini başka UID'ye devrettiği için sudo ile siler."""
+        try:
+            shutil.rmtree(self.kok, True)
+        except Exception:
+            pass
+        if self.kok.exists():
+            subprocess.run(["sudo", "-n", "rm", "-rf", str(self.kok)], capture_output=True, check=False)
+
+    def _sahipligi_ver(self, uid: int) -> None:
+        """Test kurulumunun tamamını verilen UID'ye devret (root ya da sudo ile)."""
+        if os.geteuid() == 0:
+            for kok, dizinler, dosyalar in os.walk(self.kurulum):
+                for ad in dizinler + dosyalar:
+                    os.chown(os.path.join(kok, ad), uid, uid)
+            os.chown(self.kurulum, uid, uid)
+        else:
+            subprocess.run(["sudo", "-n", "chown", "-R", f"{uid}:{uid}", str(self.kurulum)],
+                           capture_output=True, check=False)
+
+    @staticmethod
+    def root_var() -> bool:
+        """Gerçek root mı, yoksa root'a geçilebiliyor mu (OTX105_ROOT_TESTS=1)?"""
+        try:
+            if os.geteuid() == 0:
+                return True
+        except AttributeError:  # pragma: no cover
+            return False
+        if os.environ.get("OTX105_ROOT_TESTS") == "1":
+            try:
+                return subprocess.run(["sudo", "-n", "true"], capture_output=True, timeout=20).returncode == 0
+            except Exception:
+                return False
+        return False
+
+    @staticmethod
+    def _ozel_kullanici_var() -> int | None:
+        """İzole testler için ayrıcalıksız bir UID (tercihen 'nobody'); root değilse None."""
+        if not Kutuphane.root_var():
+            return None
+        for ad in ("nobody", "daemon"):
+            try:
+                bilgi = __import__("pwd").getpwnam(ad)
+            except KeyError:
+                continue
+            if bilgi.pw_uid != 0:
+                return bilgi.pw_uid
+        return 65534
+
+    def root_ortam(self) -> dict:
+        """root çalıştırırken sudo ortamını taklit et (SUDO_UID/SUDO_GID temizlenir)."""
+        ortam = self.ortam()
+        ortam.pop("SUDO_UID", None)
+        ortam.pop("SUDO_GID", None)
+        return ortam
+
+    def root_calistir(self, betik: Path, args: list, girdi: str = "", fazla_ortam: dict | None = None):
+        ortam = self.root_ortam()
+        if fazla_ortam:
+            ortam.update(fazla_ortam)
+        onek = ["sudo", "-n"] if os.geteuid() != 0 else []
+        return subprocess.run(
+            [*onek, "bash", str(betik), *args],
+            cwd=str(self.kurulum),
+            input=girdi, capture_output=True, text=True, timeout=180, env=ortam,
+        )
 
     def uretim_ozeti(self) -> str:
         """Üretim verisinin (.env, data/, queue/) kanonik özeti."""
@@ -674,6 +747,123 @@ class GeriYuklemeGuvenlikTestleri(unittest.TestCase):
         sonuc = self.k.calistir(self.k.kurulum / "sunucu" / "geri_yukle.sh", ["/yok/yedek.enc", "--tehlikeli"])
         self.assertNotEqual(sonuc.returncode, 0)
         self.assertIn("Bilinmeyen seçenek", sonuc.stderr)
+
+    # ---------------- B1: sahiplik ve izin korunması ---------------- #
+    def test_b1_normal_kullanimda_sahiplik_degismez(self):
+        """.env/data/queue sahibi geri yükleme sonrası DEĞİŞMEZ (B1 regresyon testi)."""
+        self.assertEqual(self.k.yedek_al().returncode, 0)
+        yedek = self.k.son_yedek()
+        once = {oge: os.stat(self.k.kurulum / oge).st_uid for oge in (".env", "data", "queue")}
+
+        sonuc = self.k.geri_yukle(yedek)
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
+        for oge, uid in once.items():
+            self.assertEqual(os.stat(self.k.kurulum / oge).st_uid, uid,
+                             msg=f"{oge} sahibi değişti ({uid} -> {os.stat(self.k.kurulum / oge).st_uid})")
+
+    def test_b1_izinler_env600_dosyalar644(self):
+        """.env 600; data/queue dosyaları 644, dizinler 755. Çalıştırılabilir dosya izni korunur."""
+        betik = self.k.dosya_yaz("data/calistirilabilir.sh", "#!/bin/sh\necho x\n")
+        sema_yaz(betik, 0o755)
+        self.assertEqual(self.k.yedek_al().returncode, 0)
+        yedek = self.k.son_yedek()
+
+        sonuc = self.k.geri_yukle(yedek)
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
+        k = self.k.kurulum
+        self.assertEqual(stat.S_IMODE(os.stat(k / ".env").st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(os.stat(k / "data" / "posted_news.json").st_mode), 0o644)
+        self.assertEqual(stat.S_IMODE(os.stat(k / "data").st_mode) & 0o700, 0o700)
+        self.assertTrue(os.stat(k / "data" / "calistirilabilir.sh").st_mode & 0o111,
+                        msg="çalıştırılabilir dosyanın izni korunmalı")
+
+    def test_b1_root_olarak_bos_vps_kurtarma_sahipligi_otoxtra_yapar(self):
+        """Gerçekçi DR: root, boş kuruluma geri yükler -> dosyalar BOT kullanıcısına ait olmalı.
+
+        Gerçek root ve ayrıcalıksız bir UID gerektirir; yoksa atlanır (skip).
+        """
+        if not self.k.root_var():
+            self.skipTest("root gerekli (gerçek sahiplik testi)")
+        bot_uid = self.k._ozel_kullanici_var()
+        if bot_uid is None:
+            self.skipTest("ayrıcalıksız UID bulunamadı")
+
+        # Kurulumun sahibi bot kullanıcısı olsun: geri yükleme bunu devralmalı.
+        self.k._sahipligi_ver(bot_uid)
+
+        self.assertEqual(self.k.root_calistir(self.k.kurulum / "sunucu" / "yedek.sh", []).returncode, 0)
+        yedek = self.k.son_yedek()
+
+        # Boş VPS: .env, data/, queue/ YOK (root/sudo ile sil: dizin artık bot UID'sinde)
+        for goreli in (".env", "data", "queue"):
+            subprocess.run(["sudo", "-n", "rm", "-rf", str(self.k.kurulum / goreli)],
+                           capture_output=True, check=False)
+
+        sonuc = self.k.root_calistir(self.k.kurulum / "sunucu" / "geri_yukle.sh",
+                                     [str(yedek)], girdi=f"{SIFRE}\n")
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
+
+        for oge in (".env", "data", "queue"):
+            yol = self.k.kurulum / oge
+            self.assertEqual(os.stat(yol).st_uid, bot_uid,
+                             msg=f"{oge} root'a kaldı (B1): uid={os.stat(yol).st_uid}, beklenen={bot_uid}")
+        self.assertEqual(stat.S_IMODE(os.stat(self.k.kurulum / ".env").st_mode), 0o600)
+        # Bot kullanıcısı gerçekten okuyabiliyor mu?
+        okuma = subprocess.run(["sudo", "-n", "-u", f"#{bot_uid}", "cat", str(self.k.kurulum / ".env")],
+                               capture_output=True, text=True)
+        self.assertEqual(okuma.returncode, 0, msg=f"bot kullanıcısı .env okuyamıyor: {okuma.stderr}")
+
+    def test_b1_root_olarak_kod_sahipligi_ve_betik_izni(self):
+        """--kod ile geri yüklemede kod dosyaları root'a kalmamalı, .sh betikleri 755 kalmalı."""
+        if not self.k.root_var():
+            self.skipTest("root gerekli")
+        bot_uid = self.k._ozel_kullanici_var()
+        if bot_uid is None:
+            self.skipTest("ayrıcalıksız UID bulunamadı")
+        self.k._sahipligi_ver(bot_uid)
+        # chown sonrası başka UID'nin dosyasında chmod yapılamaz; root olarak ayarla.
+        subprocess.run(["sudo", "-n", "chmod", "755", str(self.k.kurulum / "sunucu" / "yedek.sh")],
+                       capture_output=True, check=False)
+
+        self.assertEqual(self.k.root_calistir(self.k.kurulum / "sunucu" / "yedek.sh", []).returncode, 0)
+        yedek = self.k.son_yedek()
+        sonuc = self.k.root_calistir(self.k.kurulum / "sunucu" / "geri_yukle.sh",
+                                     [str(yedek), "--kod"], girdi=f"{SIFRE}\n")
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
+        for goreli in ("core/runner.py", "sunucu/yedek.sh"):
+            yol = self.k.kurulum / goreli
+            self.assertEqual(os.stat(yol).st_uid, bot_uid, msg=f"{goreli} root'a kaldı (B1)")
+        self.assertEqual(stat.S_IMODE(os.stat(self.k.kurulum / "sunucu" / "yedek.sh").st_mode) & 0o100,
+                         0o100, msg="sunucu/*.sh çalıştırılabilir olmalı")
+
+    # ---------------- OTX-115 fixture: gerçek baz yedek ---------------- #
+    def test_v1_fixture_yeni_betikle_acilir(self):
+        """Depodaki v1 fixture (baz betikle üretilmiş GERÇEK yedek) yeni geri_yukle.sh ile açılır."""
+        self.assertTrue(V1_FIXTURE.is_file(), msg=f"fixture yok: {V1_FIXTURE}")
+        # Fixture sahte parolayla açılmalı; içeriği sahte olmalı.
+        acilan = self.k.coz(V1_FIXTURE)
+        self.assertTrue((acilan / "data" / "posted_news.json").is_file())
+        self.assertIn("ornek.test", (acilan / "data" / "posted_news.json").read_text())
+        self.assertNotIn("AIza", (acilan / ".env").read_text())
+
+        # Boş kuruluma geri yükle
+        (self.k.kurulum / "data" / "posted_news.json").write_text('{"posts": []}')
+        sonuc = self.k.geri_yukle(V1_FIXTURE)
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
+        self.assertIn("ornek.test", (self.k.kurulum / "data" / "posted_news.json").read_text())
+        self.assertEqual(stat.S_IMODE(os.stat(self.k.kurulum / ".env").st_mode), 0o600)
+        self.assertIn("--tum-test", sonuc.stdout)
+
+    def test_v1_fixture_bozulunca_reddedilir(self):
+        """Fixture'ın tek baytı bozulursa geri yükleme reddeder, veri değişmez (mutasyon kanıtı)."""
+        bozuk = self.k.kok / "bozuk-fixture.enc"
+        veri = bytearray(V1_FIXTURE.read_bytes())
+        veri[len(veri) // 2] ^= 0xFF
+        bozuk.write_bytes(bytes(veri))
+        onceki = self.k.uretim_ozeti()
+        sonuc = self.k.geri_yukle(bozuk)
+        self.assertNotEqual(sonuc.returncode, 0)
+        self.assertEqual(self.k.uretim_ozeti(), onceki)
 
     def test_sifre_komut_satirina_yazilmaz(self):
         """Parola stdin'den okunur, argüman olarak verilmez; çıktıda görünmez."""

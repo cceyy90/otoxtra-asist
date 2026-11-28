@@ -97,7 +97,11 @@ bash /root/otoxtra-kurulum/sunucu/kur.sh
 - **Doğrulama önce gelir:** arşivdeki her dosya (mutlak yol, `..`, sembolik/sert bağ, aygıt/FIFO) ve
   tüm `.json` dosyaları denetlenir. Denetim geçmezse **hiçbir şey uygulanmaz**, mevcut veri değişmez.
 - **Önceki hâl saklanır:** `.env`, `data/`, `queue/` (link ise gerçek hedefleri) geri yüklemeden önce
-  `backups/geri_yukleme_oncesi_<tarih>/` içine kopyalanır.
+  `backups/geri_yukleme_oncesi_<tarih>/` içine kopyalanır (sahipliği ve izinleriyle birlikte).
+- **Sahiplik ve izinler:** Geri yükleme root ile çalıştırılsa bile dosyalar **bot kullanıcısına**
+  (kurulum dizininin sahibi, yani `otoxtra`) ait olur — root'a kalmaz. İzinler: `.env` **600**,
+  `data/`+`queue/` dizinleri 755, dosyalar 644 (çalıştırılabilir dosyalar 755).
+  Arşivden **asla** setuid/setgid/sticky izni taşınmaz.
 - **`--kod` uyarısı:** Kod dosyalarını geri yükler ama `.git` geçmişini değiştirmez; sonraki otomatik
   güncelleme bu geri yüklemeyi sessizce bozabilir. Yalnızca GitHub erişimi yokken kullan.
 - **Sonrası zorunlu:** önce `--tum-test` ile paylaşım yapmadan dene; temiz geçmeden zamanlayıcıyı açma.

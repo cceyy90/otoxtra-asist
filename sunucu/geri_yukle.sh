@@ -169,6 +169,11 @@ for uye in uyeler:
             if not parca:
                 break
             cikti.write(parca)
+    # Arşivdeki izinleri uygula (yalnız 0777 maskesi: setuid/setgid/sticky asla taşınmaz).
+    try:
+        os.chmod(yol, (uye.mode & 0o777) | 0o600)
+    except OSError as exc:
+        hata(f"izin uygulanamadı: {uye.name!r} ({exc})")
 tf.close()
 print(f"Üye denetimi geçti: {len(uyeler)} üye.")
 PY
@@ -216,7 +221,52 @@ gercek_yol() {
 }
 
 # cp -a ama sembolik bağları ÇÖZEREK (hedefte bağ değil, gerçek içerik oluşur).
+# Kullanım: ön kopya (sahiplik/izin korunur -> geri dönüş birebir olur).
 kopyala_coz() { cp -aL -- "$1" "$2"; }
+
+# Uygulama kopyası: sahiplik/izin KORUNMAZ; önceki sahibi/izni ayrıca geri konur.
+# (Yedekteki sahiplik bilgisi güvenilmez; root olarak kopyalarken hedef root'a kalırdı -> B1.)
+kopyala_icerik() { cp -aL --no-preserve=ownership -- "$1" "$2"; }
+kopyala_dosya() { cp -f --no-preserve=ownership -- "$1" "$2"; }
+
+# Uygulama sonrası sahiplik + izin onarımı.
+# Kural: dosyalar BOT kullanıcısına ait olmalı — yani proje kökünün (kurulumun) sahibine.
+# SUDO_UID yalnızca yedek: `sudo bash geri_yukle.sh` diye çağıran yönetici, botun yerine
+# sahip olmamalı. Kök okunamıyorsa sudo'nun gerçek kullanıcısına düşer.
+beklenen_sahip() {
+  [ "$(id -u)" -eq 0 ] || return 0
+  local kok_uid kok_gid
+  kok_uid="$(stat -c %u "$BASE" 2>/dev/null || true)"
+  kok_gid="$(stat -c %g "$BASE" 2>/dev/null || true)"
+  if [ -n "$kok_uid" ] && [ "$kok_uid" != "0" ]; then
+    printf '%s:%s\n' "$kok_uid" "$kok_gid"
+  elif [ -n "${SUDO_UID:-}" ]; then
+    printf '%s:%s\n' "$SUDO_UID" "${SUDO_GID:-$SUDO_UID}"
+  elif [ -n "$kok_uid" ]; then
+    printf '%s:%s\n' "$kok_uid" "$kok_gid"
+  fi
+}
+
+sahipligi_geri_koy() {
+  local sahip; sahip="$(beklenen_sahip)"
+  [ -n "$sahip" ] || return 0
+  if ! chown -R -- "$sahip" "$1" 2>/dev/null; then
+    echo "    UYARI: sahiplik ayarlanamadı ($sahip): $1" >&2
+  fi
+}
+
+ayarla_izinler() {
+  # .env: 600. data/queue dizinleri 700/755, dosyalar 644, çalıştırılabilirler korunur.
+  local hedef="$1" tip="$2"
+  if [ "$tip" = "env" ]; then
+    chmod 600 -- "$hedef" 2>/dev/null || true
+  elif [ "$tip" = "dizin" ]; then
+    find "$hedef" -type d -exec chmod 755 {} + 2>/dev/null || true
+    find "$hedef" -type f ! -perm -u+x -exec chmod 644 {} + 2>/dev/null || true
+    find "$hedef" -type f -perm -u+x -exec chmod 755 {} + 2>/dev/null || true
+  fi
+}
+
 
 # --- 6) Mevcut veriyi geri yükleme öncesi kopyala (sembolik bağ hedefleri dahil) ---
 DAMGA="$(date +%Y%m%d-%H%M%S)"
@@ -242,17 +292,25 @@ done
 if [ -f "$ACILAN/.env" ]; then
   hedef_env="$(gercek_yol "$BASE/.env")"
   mkdir -p "$(dirname "$hedef_env")"
-  cp -f -- "$ACILAN/.env" "$hedef_env"
-  chmod 600 "$hedef_env"
+  kopyala_dosya "$ACILAN/.env" "$hedef_env"
+  sahipligi_geri_koy "$hedef_env"
+  chmod 600 -- "$hedef_env"
+  echo "    .env uygulandı (600, sahip: $(stat -c '%U:%G' "$hedef_env" 2>/dev/null || echo '?'))"
 fi
 
 for dizin in data queue; do
   if [ -d "$ACILAN/$dizin" ]; then
     hedef_dizin="$(gercek_yol "$BASE/$dizin")"
     mkdir -p "$hedef_dizin"
-    cp -RL -- "$ACILAN/$dizin/." "$hedef_dizin/"
+    kopyala_icerik "$ACILAN/$dizin/." "$hedef_dizin/"
+    sahipligi_geri_koy "$hedef_dizin"
+    ayarla_izinler "$hedef_dizin" dizin
+    echo "    $dizin/ uygulandı (sahip: $(stat -c '%U:%G' "$hedef_dizin" 2>/dev/null || echo '?'))"
   fi
 done
+
+# .env gerçek hedefi data/queue gibi bir dizin içinde olabilir; sahiplik en son bir kez daha.
+if [ -f "${hedef_env:-/yok}" ]; then sahipligi_geri_koy "$hedef_env"; fi
 
 if [ "$KOD" -eq 1 ]; then
   hedef_kok="$(gercek_yol "$BASE")"
@@ -267,15 +325,22 @@ if [ "$KOD" -eq 1 ]; then
       mkdir -p "$ONCE/kod"
       kopyala_coz "$hedef_kok/$d" "$ONCE/kod/$d"
     fi
-    rm -rf -- "$hedef_kok/$d"
+    # ${...:?} : boş/eşleşmeyen değişken "rm -rf /" felaketine dönüşmesin (SC2115)
+    rm -rf -- "${hedef_kok:?}/$d"
     cp -RL -- "$ACILAN/$d" "$hedef_kok/$d"
+    sahipligi_geri_koy "$hedef_kok/$d"
+    for betik in "$hedef_kok/$d"/*.sh; do
+      [ -f "$betik" ] || continue
+      chmod 755 -- "$betik" 2>/dev/null || true
+    done
     echo "    kod: $d geri yüklendi$oldurulen"
   done
   for f in requirements.txt README.md SCHEMA.md PRIVACY.md .env.ornek .gitignore; do
     if [ -f "$ACILAN/$f" ]; then
       mkdir -p "$ONCE/kod"
       if [ -f "$hedef_kok/$f" ]; then cp -a -- "$hedef_kok/$f" "$ONCE/kod/$f"; fi
-      cp -f -- "$ACILAN/$f" "$hedef_kok/$f"
+      cp -f --no-preserve=ownership -- "$ACILAN/$f" "$hedef_kok/$f"
+      sahipligi_geri_koy "$hedef_kok/$f"
     fi
   done
   cat <<'KODRISK'
