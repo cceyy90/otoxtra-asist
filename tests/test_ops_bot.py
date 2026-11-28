@@ -228,5 +228,37 @@ class DurumKoruma(unittest.TestCase):
         self.assertEqual(bildirilen, [])
 
 
+class BetikCiktisiTestleri(unittest.TestCase):
+    """Güncelleme çıktısı dosyaya yazılır (boru değil): servis yeniden başlasa da betik yarıda ölmez."""
+
+    def setUp(self):
+        self.gecici = Path(tempfile.mkdtemp(prefix="ops-cikti-"))
+        self.addCleanup(shutil.rmtree, self.gecici, True)
+        (self.gecici / "sunucu").mkdir()
+        (self.gecici / "logs").mkdir()
+        (self.gecici / "sunucu" / "guncelle.sh").write_text(
+            "#!/usr/bin/env bash\nfor i in $(seq 1 2000); do echo satir-$i; done\necho 'SONUC: ZATEN_GUNCEL'\n")
+        patch = mock.patch.object(ops_bot, "_ROOT", self.gecici)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_cikti_dosyaya_yazilir_ve_etiket_okunur(self):
+        kod, cikti = ops_bot._betik_calistir([])
+        self.assertEqual(kod, 0)
+        self.assertIn("SONUC: ZATEN_GUNCEL", cikti)
+        self.assertTrue((self.gecici / "logs" / "guncelle_cikti.log").exists())
+
+    def test_boru_kullanilmaz(self):
+        kaynak = inspect.getsource(ops_bot._betik_calistir)
+        self.assertNotIn("capture_output", kaynak)
+        self.assertNotIn("subprocess.PIPE", kaynak)
+
+    def test_yarida_kalan_guncelleme_mesaji(self):
+        bildirilen = []
+        with mock.patch.object(ops_bot, "_betik_calistir", return_value=(2, "SONUC: YARIDA_KALDI\n")):
+            yeniden = ops_bot.komutu_calistir("guncelle", bildirilen.append)
+        self.assertFalse(yeniden)
+        self.assertTrue(any("yarıda" in m for m in bildirilen))
+
 if __name__ == "__main__":
     unittest.main()

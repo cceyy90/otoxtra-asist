@@ -67,6 +67,7 @@ GUNCELLE_SONUCLARI = {
     "BOT_CALISIYOR": ("Bot şu an çalışıyor, güncelleme yapılmadı. Birkaç dakika sonra /guncelle yaz.", False),
     "YEREL_DEGISIKLIK": ("Sunucudaki izlenen dosyalarda yerel değişiklik var; güvenlik için güncelleme yapılmadı.", False),
     "AG_HATASI": ("GitHub'a ulaşılamadı; güncelleme yapılmadı.", False),
+    "YARIDA_KALDI": ("Önceki güncelleme yarıda kalmıştı; eski sürüme dönüldü. Tekrar /guncelle ile yeniden denenebilir.", False),
     "YEREL_FARK": ("Sürümler birleştirilemedi (yerel commit farkı); güncelleme yapılmadı.", False),
     "DEPO_YOK": ("Kurulum bir git deposu değil; güncelleme yapılamaz.", False),
 }
@@ -192,16 +193,28 @@ def surum_metni() -> str:
 
 
 def _betik_calistir(args: list[str]) -> tuple[int, str]:
+    """
+    guncelle.sh'ı çalıştırır. Çıktı BORUYA değil dosyaya yazılır: servis yeniden başlarsa boru
+    kapanır ve betik SIGPIPE ile yarıda ölürdü (yarım güncelleme). Dosya yazımı bu riski kaldırır.
+    """
     betik = _ROOT / "sunucu" / "guncelle.sh"
+    cikti_yolu = _ROOT / "logs" / "guncelle_cikti.log"
     try:
-        sonuc = subprocess.run(
-            ["bash", str(betik), *args],
-            cwd=str(_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=GUNCELLEME_ZAMAN_ASIMI,
-        )
-        return sonuc.returncode, (sonuc.stdout or "") + (sonuc.stderr or "")
+        cikti_yolu.parent.mkdir(parents=True, exist_ok=True)
+        with open(cikti_yolu, "w", encoding="utf-8") as cikti:
+            sonuc = subprocess.run(
+                ["bash", str(betik), *args],
+                cwd=str(_ROOT),
+                stdin=subprocess.DEVNULL,
+                stdout=cikti,
+                stderr=subprocess.STDOUT,
+                timeout=GUNCELLEME_ZAMAN_ASIMI,
+            )
+        try:
+            metin = cikti_yolu.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            metin = ""
+        return sonuc.returncode, metin
     except subprocess.TimeoutExpired:
         return 124, "SONUC: ZAMAN_ASIMI"
     except Exception as exc:

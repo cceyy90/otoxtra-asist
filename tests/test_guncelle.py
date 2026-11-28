@@ -221,6 +221,38 @@ class GuncelleTestleri(unittest.TestCase):
         self.assertEqual(yok.returncode, 3)
         self.assertEqual(self._etiket(yok), "GERI_ALINACAK_YOK")
 
+    def test_yarida_kalan_guncelleme_eski_surume_doner(self):
+        """Merge'den sonra test öncesi kesilen güncelleme: sonraki çalıştırma kodu eski sürüme alır (test edilmemiş kod kalmaz)."""
+        self._surum2_yayinla()
+        self._git(self.kurulum, "fetch", "-q", "origin", "main")
+        self._git(self.kurulum, "merge", "--ff-only", "-q", "FETCH_HEAD")  # kesilen güncellemenin durumu
+        (self.kurulum / "logs" / ".guncelleme_devam").write_text(f"{self.surum1} {self.surum2}\n")
+        sonuc = self._calistir()
+        self.assertEqual(sonuc.returncode, 2, msg=sonuc.stdout + sonuc.stderr)
+        self.assertEqual(self._etiket(sonuc), "YARIDA_KALDI")
+        self.assertEqual(self._head(), self.surum1, msg="test edilmemiş sürüm kalmamalı")
+        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
+        self.assertFalse((self.kurulum / "logs" / ".bozuk_surum").exists(),
+                         msg="kesinti bozuk sürüm sayılmamalı; yeniden denenebilmeli")
+        # Yeniden deneme başarılı olabilmeli
+        ikinci = self._calistir()
+        self.assertEqual(self._etiket(ikinci), "GUNCELLENDI")
+        self.assertEqual(self._head(), self.surum2)
+
+    def test_basarili_guncelleme_isaretini_kaldirir(self):
+        self._surum2_yayinla()
+        sonuc = self._calistir()
+        self.assertEqual(self._etiket(sonuc), "GUNCELLENDI")
+        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
+        self.assertEqual((self.kurulum / "logs" / ".onceki_surum").read_text().strip(), self.surum1)
+
+    def test_bozuk_surumde_isaret_kalmaz(self):
+        self._surum2_yayinla(TEST_BOZUK)
+        sonuc = self._calistir()
+        self.assertEqual(self._etiket(sonuc), "TESTLER_BASARISIZ")
+        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
+
+
     def test_son_satir_her_zaman_sonuc_etiketi(self):
         """Ops servisi son satırı okur: çıktının son satırı 'SONUC: ...' olmalı."""
         self._surum2_yayinla()

@@ -18,7 +18,7 @@
 # Çıktının son satırı her zaman "SONUC: <etiket>" biçimindedir (core/ops_bot.py bunu okur).
 # Çıkış kodları:
 #   0   GUNCELLENDI | ZATEN_GUNCEL | GERI_ALINDI
-#   2   TESTLER_BASARISIZ | PAKET_HATASI (eski sürümde kalındı)
+#   2   TESTLER_BASARISIZ | PAKET_HATASI | YARIDA_KALDI (eski sürümde kalındı)
 #   3   YEREL_DEGISIKLIK | AG_HATASI | BOZUK_SURUM | YEREL_FARK | GERI_ALINACAK_YOK | DEPO_YOK | GERI_ALMA_HATASI
 #   75  BOT_CALISIYOR (kilit dolu, sonra tekrar dene)
 #
@@ -32,6 +32,7 @@ mkdir -p data logs
 MOD="${1:-guncelle}"
 ONCEKI_DOSYA="$BASE/logs/.onceki_surum"
 BOZUK_DOSYA="$BASE/logs/.bozuk_surum"
+DEVAM_DOSYA="$BASE/logs/.guncelleme_devam"   # "ESKI UZAK": merge ile test/karar arasında çökmeye karşı
 TEST_LOG="$BASE/logs/guncelle_test.log"
 PY="$BASE/.venv/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3 || echo python3)"
@@ -99,6 +100,22 @@ fi
 # ============================================================
 # Güncelleme
 # ============================================================
+# Önceki güncelleme merge'den sonra, test kararından önce kesildiyse kod TEST EDİLMEMİŞ olabilir.
+# Bu durumda eski sürüme dönülür (bozuk işaretlenmez; sonraki /guncelle yeniden dener).
+if [ -f "$DEVAM_DOSYA" ]; then
+  m_eski=""; m_uzak=""
+  read -r m_eski m_uzak < "$DEVAM_DOSYA" || true
+  log "Önceki güncelleme yarıda kalmış (${m_eski:0:7} -> ${m_uzak:0:7}); eski sürüme dönülüyor."
+  if [ -n "${m_eski:-}" ] && git cat-file -e "${m_eski}^{commit}" 2>/dev/null; then
+    if ! git reset -q --hard "$m_eski"; then
+      log "HATA: yarım kalan güncelleme geri alınamadı."
+      bitir GERI_ALMA_HATASI 3
+    fi
+  fi
+  rm -f "$DEVAM_DOSYA"
+  bitir YARIDA_KALDI 2
+fi
+
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   log "İzlenen dosyalarda yerel değişiklik var, güncelleme reddedildi:"
   git status --short --untracked-files=no | head -n 20
@@ -130,7 +147,9 @@ if [ "$UZAK" = "$(dosya_oku "$BOZUK_DOSYA")" ]; then
   bitir BOZUK_SURUM 3
 fi
 
+echo "$ESKI $UZAK" > "$DEVAM_DOSYA"
 if ! git merge --ff-only -q "$UZAK" 2>/dev/null; then
+  rm -f "$DEVAM_DOSYA"
   log "Fast-forward yapılamadı (yerel commit farkı veya çakışan dosya)."
   bitir YEREL_FARK 3
 fi
@@ -142,6 +161,7 @@ geri_don() {
     bitir GERI_ALMA_HATASI 3
   fi
   echo "$UZAK" > "$BOZUK_DOSYA"
+  rm -f "$DEVAM_DOSYA"
   log "Eski sürüme dönüldü: ${ESKI:0:7} (yeni sürüm ${UZAK:0:7} işaretlendi)."
   bitir "$etiket" 2
 }
@@ -156,6 +176,7 @@ if ! "$PY" -m unittest discover -s tests -p "test_*.py" > "$TEST_LOG" 2>&1; then
   geri_don TESTLER_BASARISIZ
 fi
 
+rm -f "$DEVAM_DOSYA"   # önce işareti kaldır: bu noktadan sonra çökme "yarım güncelleme" sayılmaz
 echo "$ESKI" > "$ONCEKI_DOSYA"
 echo "SURUM: ${ESKI:0:7} -> ${UZAK:0:7}"
 log "Güncellendi: ${ESKI:0:7} -> ${UZAK:0:7}"
