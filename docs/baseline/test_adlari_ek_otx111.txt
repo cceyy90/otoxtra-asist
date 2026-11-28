@@ -142,3 +142,86 @@ gözleminde netleşmeli; değişiklik bu kartın kapsamı dışında ve ayrı on
 - Grup kuyruktan düşürülmüyor : 1 fail
 - Yerel görsel temizliği kapatıldı : 2 fail
 - Orchestrator'a `consume_pending_shareable_content()` eklendi : 1 fail
+
+## OTX-114 — tests/test_publisher_calls.py — 26 test
+
+FacebookZinciriTestleri (B-11 görsel yedek zinciri)
+- test_iki_gorsel_coklu_fonksiyonla_gonderilir
+- test_coklu_basarisizsa_tek_gorsel_denenir
+- test_gorseller_basarisizsa_yalniz_metin_gonderilir
+- test_gorsel_yoksa_dogrudan_yalniz_metin
+- test_var_olmayan_gorsel_yolu_elinde_edilir
+- test_no_image_kaynagi_metne_zorlar
+- test_ayni_gorsel_iki_kez_gonderilmez
+
+CagriSirasiTestleri
+- test_sira_fb_threads_story_instagram_fb_story
+- test_threads_text_only_modu_metin_gonderir
+- test_threads_text_and_image_modu_tek_gorsel
+- test_threads_carousel_tek_gorselde_gorsel_moduna_duser
+- test_threads_kapaliysa_cagrilmaz
+- test_threads_istisnasi_yayini_durdurmaz
+- test_telegram_bildirimi_her_zaman_en_sonda
+
+StoryKosullariTestleri
+- test_kimlik_yoksa_story_denenmez
+- test_story_karti_yoksa_story_denenmez
+- test_fb_test_modu_story_gonderilmez_ama_notification_gider
+- test_story_karti_kosu_sonunda_silinir
+
+KararKapilariTestleri
+- test_image_asamasi_tamamlanmamis_sa_paylasim_yok
+- test_metin_yoksa_paylasim_yok
+- test_gorsel_test_modu_paylasmaz_skip_isaretler
+- test_gunluk_limit_dolunca_paylasim_yok
+- test_manuel_oncelik_gunluk_limiti_atlar
+- test_skor_bazli_atlama_paylasmaz
+- test_basarili_paylasim_yayin_durumunu_done_yapar
+- test_kritik_istisna_yakalanir_ve_hata_durumu_yazilir
+
+## OTX-114 — tests/test_platform_retry_kaydi.py — 14 test (K-3 kaydı, DÜZELTME DEĞİL)
+
+FacebookK3Testleri
+- test_zaman_asiminda_ayni_istek_uc_kez_gonderilir   [K-3 çekirdek risk]
+- test_baglanti_hatasinda_da_tekrar_denenir
+- test_ikinci_denemede_basarili_olursa_tekrar_durur
+- test_http_500_tekrar_denenir
+- test_http_429_tekrar_denenir
+- test_kalici_http_400_tekrar_denenmez
+- test_api_hatasi_kodu_100_tekrar_denenmez
+- test_gecici_api_hatasi_kodu_2_tekrar_denenir
+- test_yeniden_denenebilir_hata_kumesi_sabit
+- test_yayin_cagrisi_da_ayni_retry_sarmalini_kullanir
+
+ThreadsK3Testleri
+- test_zaman_asiminda_uc_deneme
+- test_threads_sabitleri_fb_ile_ayni
+
+InstagramStoryRetryTestleri
+- test_yayin_istegi_zaman_asiminda_tekrar_edilmez
+- test_host_failover_ayri_bir_katman
+
+### K-3 kaydı (OTX-210'a girdi)
+Mevcut davranış: `facebook._post_with_retry` ve `threads_api._post_with_retry`
+zaman aşımı/bağlantı hatası/5xx/429'da **aynı isteği 3 kez** gönderir
+(bekleme 2s, 4s). Yayın (`post_photo` → feed/photos) isteği de bu sarmalı
+kullandığı için, Facebook isteği kabul edip yanıt vermezse **mükerrer paylaşım**
+riski vardır. Instagram story `media_publish` isteği tek denemedir; oradaki
+host failover yayın isteğini çoğaltmaz. Düzeltme OTX-210 kapsamı ve ayrı onay.
+
+### Mutasyon kanıtı
+- FB `_RETRY_ATTEMPTS 3 → 2` : 7 fail
+- Timeout'ta retry kapatıldı : 3 fail
+- 400 de retry edilir yapıldı : 3 fail
+- Publisher metin yedeği kaldırıldı : 3 fail (publisher) + yan etki
+- Threads `_RETRY_ATTEMPTS 3 → 1` : 2 fail
+
+### Altyapı notu
+`tests/fakes/sinir.py`'ye `SahteFacebook`, `SahteThreads`, `SahteInstagram`
+eklendi (gerçek modül yüzeyini taklit eder; `_try_call_multi_fn`'in "başka isim
+dene" dalı yanlışlıkla tetiklenmez).
+
+### Süreç notu (önemli)
+Mutasyon deneylerinde ürün kodu `cp` ile geri yüklenirken dosya mtime'ı korunmuş,
+Python **bayat `__pycache__`** kullanmış ve gerçekte düzeltilmiş kod için
+"fail" görülmüştür. Doğrulama: mutasyon sonrası `rm -rf */__pycache__`.

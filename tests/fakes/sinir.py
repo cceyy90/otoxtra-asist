@@ -66,3 +66,69 @@ class SahteSaat:
     def ilerlet(self, **kwargs):
         self.an = self.an + timedelta(**kwargs)
         return self.an
+
+
+class SahteFacebook:
+    """`platforms.facebook` modulunun gercek yuzeyini taklit eder.
+
+    Yalnizca gercekte var olan fonksiyonlar tanimlidir (post_photos, post_photo,
+    post_text, post_story); boylece `_try_call_multi_fn`in "baska isim dene"
+    dallanmasi yanlislikla tetiklenmez.
+    """
+
+    def __init__(self, coklu=None, tek=None, metin=None, story=None):
+        self._coklu = coklu
+        self._tek = tek
+        self._metin = metin
+        self._story = story
+        self.kayit = CagriKaydi()
+
+    def post_photos(self, image_paths, message):
+        self.kayit.ekle("post_photos", image_paths, message)
+        return self._coklu
+
+    def post_photo(self, image_path, message):
+        self.kayit.ekle("post_photo", image_path, message)
+        return self._tek
+
+    def post_text(self, message):
+        self.kayit.ekle("post_text", message)
+        return self._metin
+
+    def post_story(self, image_path):
+        self.kayit.ekle("post_story", image_path)
+        return self._story
+
+
+class SahteThreads:
+    """`platforms.threads` modul yuzeyi."""
+
+    def __init__(self, metin=None, gorsel=None, carousel=None):
+        self._metin = metin
+        self._gorsel = gorsel
+        self._carousel = carousel
+        self.kayit = CagriKaydi()
+
+    def post_text(self, message):
+        self.kayit.ekle("post_text", message)
+        return self._metin
+
+    def post_with_image(self, message, image_path, article=None):
+        self.kayit.ekle("post_with_image", message, image_path)
+        return self._gorsel
+
+    def post_carousel(self, message, image_paths, article=None):
+        self.kayit.ekle("post_carousel", message, image_paths)
+        return self._carousel
+
+
+class SahteInstagram:
+    """`platforms.instagram` modul yuzeyi."""
+
+    def __init__(self, story=None):
+        self._story = story
+        self.kayit = CagriKaydi()
+
+    def post_story(self, image_path):
+        self.kayit.ekle("post_story", image_path)
+        return self._story
