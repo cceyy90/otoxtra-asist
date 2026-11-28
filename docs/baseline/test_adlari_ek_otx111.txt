@@ -92,3 +92,53 @@ PipelineGecisTestleri
 - orchestrator `PERSIST_STATE` yok sayıldı -> 1 fail
 - state_manager `PERSIST_STATE` yok sayıldı -> 1 fail
 - `mark_weekly_report_sent` kaldırıldı -> 1 fail
+
+## OTX-113 — tests/test_telegram_priority.py — 21 test
+
+LastUpdateIdTestleri
+- test_ilk_calismada_eski_guncellemeler_temizlenir
+- test_offset_son_update_id_artı_bir
+- test_update_id_ileri_sarar_ve_kuyruk_korunur
+- test_baska_sohbet_ve_gorselsiz_mesaj_yok_sayilir
+- test_grup_birlestirme_ayni_anahtari_tekrarlamaz
+- test_bozuk_state_dosyasi_guvenli_sifirlanir
+
+KuyrukTuketimTestleri
+- test_hazir_grup_secildi_payload_ve_kuyruk_guncellenir
+- test_basligi_olmayan_grup_atlanir
+- test_gorsel_indirilemezse_grup_tuketilmez
+- test_cok_gorselli_grup_hepsini_indirir_ilki_ana_gorsel
+- test_ayni_file_id_iki_kez_indirilmez
+- test_kuyruk_komutu_yanitlanir
+- test_kuyruk_ozeti_metni_snapshot
+- test_kuyruk_bos_metni_snapshot
+- test_aciklamasiz_grup_bekleyen_sayilir
+
+MedyaTemizlemeTestleri
+- test_mesajlar_silinir_ve_dosyalar_temizlenir
+- test_ayni_dosya_iki_kez_silinmeye_calisilmaz
+- test_olmayan_dosya_hata_vermez
+- test_bozuk_payload_cokme_yerine_sessiz_doner
+
+OncelikSirasiTestleri
+- test_orchestrator_telegram_tuketimini_cagirmaz
+- test_orchestrator_kuyruk_durumunu_degistirmez
+
+### BULGU (düzeltilmedi, kayda geçti) — B-06 metni ile kod farkı
+Plan B-06 "Telegram içeriği haftalık rapordan sonra, günlük limitten önce
+öncelikli işlenir" diyor. Mevcut kodda `consume_pending_shareable_content` ve
+`finalize_consumed_shareable_content` **hiçbir üretim kodundan çağrılmıyor**
+(`grep -rn` ile doğrulandı; tek referanslar kendi dosyası ve testler).
+`core/orchestrator.py` içinde yalnızca "Telegram yalnızca operasyonel
+bildirimler içindir" yorumu var ve mevcut `tests/test_telegram_operational_only.py`
+bu davranışı koruyor. Bu kart öncelik sırasını değil **mevcut davranışı** kaydeder.
+Etki: Telegram'a gönderilen foto+açıklama otomatik paylaşılmıyor (manuel giriş yolu kapalı).
+Değerlendirme: bu bir hata mı yoksa bilinçli kapatma mı olduğu OPS-101/VPS
+gözleminde netleşmeli; değişiklik bu kartın kapsamı dışında ve ayrı onay gerektirir.
+
+### Mutasyon kanıtı
+- `offset = last_update_id + 1` → `last_update_id` : 1 fail
+- İlk çalışma eski güncelleme temizliği kapatıldı : 1 fail
+- Grup kuyruktan düşürülmüyor : 1 fail
+- Yerel görsel temizliği kapatıldı : 2 fail
+- Orchestrator'a `consume_pending_shareable_content()` eklendi : 1 fail
