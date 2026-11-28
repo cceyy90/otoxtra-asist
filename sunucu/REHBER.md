@@ -89,7 +89,7 @@ Komut çalışırken servis kapanırsa (ör. yeniden başlatma) komut **tekrar �
 
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
-**Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Haber/fotoğraf kuyruğu bu servis tarafından `data/telegram_updates_state.json` dosyasına yazılır; çalıştırıcı (`otoxtra.service`) Telegram'ı kendisi okumaz, bu dosyadan tüketir. Böylece iki süreç aynı bot tokenıyla yarışmaz (Telegram 409 çakışması oluşmaz) ve aynı güncelleme iki kez işlenmez. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.
+**Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Onaylanan son güncelleme `data/telegram_updates_state.json` dosyasında tutulur. Çalıştırıcı (`otoxtra.service`) Telegram'ı hiç okumaz; böylece iki süreç aynı bot tokenıyla yarışmaz (409 çakışması oluşmaz). Telegram operasyonel kanaldır: gelen fotoğraf ve metinler içerik olarak işlenmez, kuyruğa alınmaz ve haber üretimini tetiklemez; yalnızca `/guncelle`, `/geri_al`, `/surum`, `/yardim` komutları çalışır. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.
 
 ---
 

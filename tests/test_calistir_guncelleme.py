@@ -113,11 +113,6 @@ class CalistirGuncellemeTestleri(unittest.TestCase):
         self.assertEqual((self.kurulum / "REHBER.txt").read_text(), "sürüm 1\n")
         self.assertIn("PY_ARGS: -m core.runner --simdi", self._log_metni())
 
-    def test_runner_ops_tuketici_modunda_baslar(self):
-        """Runner getUpdates'i kendisi çağırmaz: TELEGRAM_TUKETICI=ops ile başlar."""
-        self._calistir()
-        self.assertIn("TUKETICI: ops", self._log_metni())
-
     def test_kilit_doluyken_tur_atlanir(self):
         """Güncelleme/yedek kilidi tutarken runner başlamaz."""
         tutamac = open(self.kurulum / "data" / ".calisiyor.lock", "a+")

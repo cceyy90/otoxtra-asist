@@ -7,8 +7,6 @@
 # bot çalışırken güncelleme yapılmaz, güncelleme sürerken bot başlamaz.
 # Kilit, exec ÖNCESİ bırakılır (kilidi tutarak exec edilirse runner kendi kilidini alamaz).
 #
-# Telegram tüketimi: bu süreçte TELEGRAM_TUKETICI=ops ayarlanır; runner getUpdates ÇAĞIRMAZ.
-# Tek getUpdates tüketicisi operasyon servisidir (otoxtra-ops.service, core/ops_bot.py).
 set -u
 BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$BASE" || exit 1
@@ -25,5 +23,4 @@ fi
 flock -u 9 2>/dev/null || true
 exec 9>&-
 
-export TELEGRAM_TUKETICI=ops
 exec "$PY" -m core.runner "$@"

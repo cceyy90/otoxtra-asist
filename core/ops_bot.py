@@ -9,12 +9,12 @@ Desteklenen komutlar (SABİT liste; başka hiçbir metin çalıştırılmaz, kab
 
 Güvenlik kuralları:
   - Yalnızca TELEGRAM_CHAT_ID'den gelen mesajlar işlenir. Başka sohbet/kullanıcı yetkisi yoktur.
-  - getUpdates TEK yerden çağrılır: platforms.telegram.ops_poll_once (bu süreç). Runner
-    (TELEGRAM_TUKETICI=ops iken) getUpdates çağırmaz; fotoğraf adaylarını aynı kalıcı kuyruk
-    dosyasından (data/telegram_updates_state.json) kilit altında tüketir. Böylece iki tüketici
-    yarışmaz ve 409 çakışması oluşmaz.
-  - Offset = son onaylanan update_id + 1. Onaylanan güncelleme Telegram'dan bir daha gelmez;
-    komutlar onaylandıktan sonra çalışır, bu yüzden aynı komut iki kez çalışmaz.
+  - Telegram OPERASYONEL kanaldır. Gelen fotoğraf/açıklama/metin içerik olarak İŞLENMEZ, kuyruğa
+    alınmaz ve haber üretimini tetiklemez. Yalnızca sabit komutlar çalıştırılır.
+  - getUpdates tek yerden çağrılır: platforms.telegram.ops_poll_once (bu süreç). Offset = son
+    onaylanan update_id + 1; onaylanan güncelleme bir daha gelmez. Durum yazılamazsa onay ilerlemez.
+  - Komut çalıştırılmadan önce 'başladı' işareti yazılır; servis komut ortasında kapanırsa komut
+    yeniden çalıştırılmaz, kullanıcıya bildirilir (özellikle /geri_al iki kez çalışmamalı).
   - İlk başlatmada bekleyen eski mesajlar yok sayılır (eski bir /guncelle yeniden çalışmaz).
   - Güncelleme/geri alma başarılıysa süreç çıkar (kod 0); systemd (Restart=always) yeni kodla başlatır.
     Aynı toplu mesajda bundan sonra gelen komutlar iptal edilir ve kullanıcıya bildirilir.
@@ -316,7 +316,7 @@ def dongu() -> int:
         return send_message(metin[:3500])
 
     yarim_kalan_bildir(bildir)
-    _log("başladı (tek getUpdates tüketicisi)")
+    _log("başladı (tek getUpdates tüketicisi, yalnızca komutlar)")
     while True:
         try:
             updates = ops_poll_once(long_poll_seconds=POLL_SANIYE)

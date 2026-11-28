@@ -179,45 +179,6 @@ class TelegramTuketimTestleri(TelegramOrtamMixin, unittest.TestCase):
         sonuc = tg.ops_poll_once(long_poll_seconds=0)
         self.assertEqual([u["update_id"] for u in sonuc], [40], msg="güncelleme kaybolmamalı")
 
-    def test_ops_modunda_runner_getupdates_cagirmaz(self):
-        tg.ops_poll_once(long_poll_seconds=0)  # ilk başlatma
-        self.api.ekle(50, "foto yok")
-        cagri_oncesi = len(self.api.getupdates_cagrilari)
-        with mock.patch.dict(os.environ, {"TELEGRAM_TUKETICI": "ops"}), \
-                mock.patch.object(tg, "_download_telegram_file", return_value="") as indir:
-            sonuc = tg.consume_pending_shareable_content()
-        self.assertIsNone(sonuc)
-        self.assertEqual(len(self.api.getupdates_cagrilari), cagri_oncesi, msg="runner getUpdates çağırmamalı")
-        indir.assert_not_called()
-
-    def test_foto_adayi_ops_pollda_kuyruga_yazilir_runner_gorur(self):
-        tg.ops_poll_once(long_poll_seconds=0)  # ilk başlatma
-        self.api.ekle(60, foto=True, caption="Haber başlığı deneme")
-        tg.ops_poll_once(long_poll_seconds=0)
-        durum = self._durum()
-        self.assertEqual(len(durum["pending_groups"]), 1)
-        self.assertEqual(durum["pending_groups"][0]["caption"], "Haber başlığı deneme")
-        self.assertEqual(durum["last_update_id"], 60)
-
-        seen = []
-
-        def indir(file_id, update_id, message_id):
-            seen.append(file_id)
-            return ""  # gerçek dosya indirme yok; yalnızca kuyruk okunduğu doğrulanır
-
-        with mock.patch.dict(os.environ, {"TELEGRAM_TUKETICI": "ops"}), \
-                mock.patch.object(tg, "_download_telegram_file", side_effect=indir), \
-                mock.patch.object(tg, "_telegram_api_post", return_value=None):
-            tg.consume_pending_shareable_content()
-        self.assertEqual(seen, ["fid-60"], msg="runner kuyruktaki fotoğrafı görmeli")
-
-    def test_kuyruk_komutu_ops_pollda_yanitlanir(self):
-        tg.ops_poll_once(long_poll_seconds=0)  # ilk başlatma
-        self.api.ekle(70, "/kuyruk")
-        with mock.patch.object(tg, "send_message", return_value=True) as gonder:
-            tg.ops_poll_once(long_poll_seconds=0)
-        gonder.assert_called_once()
-
     def test_eski_offset_sozlesmesi_ops_tarafinda_kullanilir(self):
         """Ops poll, offset'siz çağrıyı yalnızca ilk başlatmada yapar."""
         self.api.ekle(80, "/yardim")
@@ -260,9 +221,11 @@ class GuvenlikRegresyonTestleri(TelegramOrtamMixin, unittest.TestCase):
         self.assertEqual(tg.ops_poll_once(long_poll_seconds=0), [], msg="tekrar teslim işlenmemeli")
         self.assertEqual(self._durum()["last_update_id"], 100)
 
-    def test_foto_poll_sirasinda_yayinlanmaz(self):
+    def test_foto_ve_metin_icerik_olarak_islenmez(self):
+        """Telegram operasyonel kanaldır: fotoğraf/açıklama kuyruğa alınmaz, indirilmez, yayınlanmaz."""
         tg.ops_poll_once(long_poll_seconds=0)
         self.api.ekle(110, foto=True, caption="Deneme haberi")
+        self.api.ekle(111, "merhaba, bu bir haber olsun")
         with mock.patch.object(tg, "_telegram_api_post") as post, \
                 mock.patch.object(tg, "_download_telegram_file") as indir, \
                 mock.patch.object(tg, "send_message") as gonder:
@@ -270,18 +233,26 @@ class GuvenlikRegresyonTestleri(TelegramOrtamMixin, unittest.TestCase):
         post.assert_not_called()
         indir.assert_not_called()
         gonder.assert_not_called()
-        self.assertEqual(len(self._durum()["pending_groups"]), 1, msg="aday kuyrukta beklemeli, yayınlanmamalı")
+        self.assertEqual(self._durum()["pending_groups"], [], msg="içerik kuyruğu oluşmamalı")
+        self.assertEqual(self._durum()["last_update_id"], 111, msg="onay yine ilerlemeli")
 
-    def test_kuyruk_yeni_servis_oturumunda_korunur(self):
+    def test_kuyruk_komutu_yanitlanmaz(self):
+        """/kuyruk artık sabit komut değildir; hiçbir içerik kuyruğu raporu gönderilmez."""
         tg.ops_poll_once(long_poll_seconds=0)
-        self.api.ekle(120, foto=True, caption="Kalıcı aday")
+        self.api.ekle(115, "/kuyruk")
+        with mock.patch.object(tg, "send_message", return_value=True) as gonder:
+            tg.ops_poll_once(long_poll_seconds=0)
+        gonder.assert_not_called()
+
+    def test_yeniden_baslatmada_onay_korunur(self):
+        """Servis yeniden başlayınca (yeni okuma) onaylanmış güncelleme tekrar gelmez."""
         tg.ops_poll_once(long_poll_seconds=0)
-        # "Yeniden başlatma": bellekte hiçbir şey kalmadan yeni poll/okuma
-        yeni = tg._load_state()
-        self.assertEqual([g["caption"] for g in yeni["pending_groups"]], ["Kalıcı aday"])
-        self.assertEqual(yeni["last_update_id"], 120)
+        self.api.ekle(120, "/yardim")
+        self.assertEqual([u["update_id"] for u in tg.ops_poll_once(long_poll_seconds=0)], [120])
+        yeni_oturum = tg._load_state()  # bellek sıfırlanmış gibi: yalnızca diskten
+        self.assertEqual(yeni_oturum["last_update_id"], 120)
         self.assertEqual(tg.ops_poll_once(long_poll_seconds=0), [])
-        self.assertEqual(len(tg._load_state()["pending_groups"]), 1)
+        self.assertEqual(self.api.getupdates_cagrilari[-1]["offset"], "121")
 
     def test_orkestrator_ve_ajanlar_tuketici_fonksiyonlarini_cagirmaz(self):
         """Telegram'dan otomatik yayın eklenmedi (B-06): üretim yolları kuyruk tüketicisini çağırmaz."""
