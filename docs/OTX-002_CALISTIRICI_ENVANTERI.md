@@ -25,7 +25,7 @@
   - `schedule` veya `workflow_dispatch` ile çalışan hiçbir GitHub Actions tanımı depoda mevcut değildir.
 - **GitHub Secrets / Ortam Değişkenleri:**
   - **Durum:** `[İNSAN DOĞRULAMASI GEREKLİ]`
-  - **Gerekli envanter bilgisi:** Repo `Settings → Secrets and variables → Actions` altında yayın/platform anahtarlarının (`FB_*`, `THREADS_*`, `IG_*`, `TELEGRAM_*`, `GEMINI_*` vb.) hâlâ tanımlı olup olmadığı kontrol edilmeli; kullanılmayanlar kesim öncesi temizlenmelidir. *(Değerler okunmaz/yazdırılmaz.)*
+  - **Gerekli envanter bilgisi:** Repo `Settings → Secrets and variables → Actions` altında tanımlı secret'ların eski bir otomasyon tarafından kullanılıp kullanılmadığı kontrol edilmeli. **Hiçbir secret silinmeyecek veya değiştirilmeyecek;** secret bulunması tek başına aktif bir yayın çalıştırıcısı olduğu anlamına gelmez. *(Değerler okunmaz/yazdırılmaz.)*
 
 ---
 
@@ -62,7 +62,7 @@
 
 ## 6. İnsan Tarafından Yapılacak Doğrulama Adımları (Kısa ve Sıralı)
 
-1. **GitHub Actions & Secrets:** Repo `Settings → Secrets and variables → Actions` ekranına bak; aktif workflow olmadığını ve kullanılmayan eski yayın secret'larının kaldırıldığını onayla.
+1. **GitHub Actions & Secrets:** Repo `Settings → Secrets and variables → Actions` ekranında aktif bir workflow/otomasyon tarafından kullanılan eski bir secret bağlantısı olmadığını doğrulayın (hiçbir secret silinmez/değiştirilmez).
 2. **Cloudflare:** Cloudflare hesabında `Workers & Pages` altında otoXtra'ya ait aktif Worker veya Cron Trigger olmadığını (varsa kapatıldığını/secret'ının silindiğini) onayla.
 3. **Eski makine (Keenetic / PC):** Eski modemde ve kişisel bilgisayarda zamanlanmış görev / çalışan `core.runner` olmadığını onayla.
 4. **Test VPS / Eski VPS:** Sunucuda zamanlayıcının (`cron` / `otoxtra.timer`) kapalı olduğunu ve `pgrep -af core.runner` çıktısının boş olduğunu onayla.
