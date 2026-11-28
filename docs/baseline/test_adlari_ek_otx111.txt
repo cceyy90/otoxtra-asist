@@ -1,0 +1,46 @@
+# OTX-111 ek test adları (oltxtra-asist)
+
+Kart: OTX-111 — orchestrator akışı karakterizasyon testleri (`B-05`, `B-06`, `B-07`).
+Eklenen dosyalar: `tests/test_orchestrator_flow.py`, `tests/fakes/__init__.py`, `tests/fakes/sinir.py`.
+`docs/baseline/test_adlari.txt` **değiştirilmedi** (baz liste sabit kalır).
+
+## tests/test_orchestrator_flow.py — 20 test
+
+GunlukLimitVeAralikTestleri
+1. test_gunluk_limit_dolunca_pipeline_baslamaz
+2. test_minimum_aralik_dolmadan_paylasim_yok
+3. test_aralik_dolduysa_pipeline_baslar
+4. test_karar_sirasi_haftalik_rapor_once_limit_sonra
+5. test_haftalik_rapor_pazartesi_disarida_gonderilmez
+
+NoShareRaporuTestleri
+6. test_rapor_sayilari_ve_sebebi_icerir
+7. test_rapor_gonderilemezse_calisma_durmaz
+8. test_eksik_veriyle_rapor_sifir_gosterir
+9. test_top3_en_fazla_uc_haber
+
+YumusakAtlamaTestleri
+10. test_yumusak_skip_metinleri_taninir
+11. test_gercek_hata_yumusak_skip_sayilmaz
+12. test_fetch_yumusak_skip_skip_istatistigi_yazar
+13. test_fetch_gercek_hata_error_istatistigi_yazar
+14. test_score_skip_ciktisi_paylasimi_durdurur
+15. test_publish_skip_ciktisi_raporlanir
+16. test_writer_hatasi_pipeline_i_durdurur
+17. test_basarili_akis_no_share_raporu_uretmez
+
+PipelineBaslatmaHatasiTestleri
+18. test_init_pipeline_basarisizsa_hata_istatistigi_ve_rapor
+19. test_beklenmeyen_istisna_yakalanir_ve_raporlanir
+20. test_kayit_okunamazsa_no_share_raporu_da_gonderilemez  [mevcut davranış kaydı]
+
+## Notlar
+
+- Testler gerçek `orchestrator.main()` çağırır; yalnızca dış sınırlar (dosya sistemi, Telegram, saat) sahtedir.
+- Ağır ajanlar varsayılan olarak `_run_agent` yamasıyla **hiç çalışmaz**; kapı yanlışlıkla
+  açılırsa test gerçek ağa çıkmak yerine hızlı başarısız olur.
+- Mutasyon kanıtı (ürün kodu geçici olarak bozulup geri alındı):
+  - `today_count < max_daily` → `<=` : 1 test kırıldı.
+  - Haftalık rapor çağrısı limit kapısından sonraya taşındı : 1 test kırıldı.
+  - `_is_soft_skip_error` içinde "no article found" tanıması kapatıldı : 2 test kırıldı.
+- Test süresi: 20 test ≈ 0.06 sn (ağ erişimi yok).
