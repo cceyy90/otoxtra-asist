@@ -67,6 +67,8 @@ Telegram'a mesaj geliyorsa ve hata görmüyorsan tamam. Bundan sonra bot hedef s
 - **Otomatik:** Her gün 03:30'da şifreli yedek alınır ve **Telegram sohbetine dosya olarak** gelir. Telefondan indirip bir yere (Drive, bilgisayar) kaydet. İçinde `.env` (anahtarlar), kodlar ve haber geçmişi var. Şifrelidir, `YEDEK_SIFRESI` olmadan açılmaz.
 - **Elle iste:** `sudo -u otoxtra bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh` (Telegram'a da gönderir)
 - **Sunucuda durur:** son 7 yedek `/home/otoxtra/otoxtra-bot/backups/` içindedir.
+- **Bot çalışırken yedek alınmaz:** Yedek, botla **aynı kilidi** kullanır. Bot çalışıyorsa **toplam 3 deneme** yapılır: ilk deneme + 15 dakika arayla 2 tekrar (en kötü durumda ilk denemeden sonra 30 dakika beklenir). Yine alınamazsa yedek **alınmaz**, çıkış kodu 75 ile biter ve Telegram'a uyarı gelir (yarım/tutarsız yedek üretilmez). **Otomatik yedek günde yalnızca 03:30'da bir kez çalışır**; bu durumda o günün otomatik yedeği atlanır. Uyarıyı görürsen yedeği elle al: `sudo -u otoxtra bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh`.
+- **Sembolik bağlar:** `.env`, `data/` veya `queue/` başka bir diske **link** ise yedek linki değil **arkasındaki gerçek içeriği** saklar. Başka yerlerdeki linkler arşive link olarak girer ve **geri yükleme bunları reddeder**; yedek alınırken bu linkler ekranda uyarı olarak listelenir.
 - **Dosyayı bilgisayara indirmek için:** WinSCP (PC) veya Termius SFTP (telefon) ile `backups/` klasöründen sürükle.
 - **Hosting panelindeki "ücretsiz günlük yedek"** sunucunun tamamının kopyasıdır ve genelde sadece aynı sağlayıcıda geri yüklenir. Başka sunucuya taşımak için bizim yedeği kullan. İkisini birlikte tut.
 
@@ -86,12 +88,32 @@ bash /root/otoxtra-kurulum/sunucu/kur.sh
 ```
 (Şifreyi sorar. İlk kur ".env boş" diyerek durabilir, geri yükleme `.env`'yi getirir, ikinci kur zamanlayıcıyı kurar.)
 
+**Geri yükleme güvenlik kuralları (OTX-105):**
+- **Zamanlayıcı açıksa geri yükleme reddedilir.** Önce zamanlayıcıyı kendin durdur:
+  `rm -f /etc/cron.d/otoxtra` (cron) veya `systemctl disable --now otoxtra.timer` (systemd),
+  sonra `pgrep -af core.runner` ile çalışan bot olmadığını doğrula.
+  Ardından komutu `--zamanlayici-durdurdum` ile çalıştır:
+  `bash .../sunucu/geri_yukle.sh /root/DOSYA.tar.gz.enc --zamanlayici-durdurdum`
+- **Doğrulama önce gelir:** arşivdeki her dosya (mutlak yol, `..`, sembolik/sert bağ, aygıt/FIFO) ve
+  tüm `.json` dosyaları denetlenir. Denetim geçmezse **hiçbir şey uygulanmaz**, mevcut veri değişmez.
+- **Önceki hâl saklanır:** `.env`, `data/`, `queue/` (link ise gerçek hedefleri) geri yüklemeden önce
+  `backups/geri_yukleme_oncesi_<tarih>/` içine kopyalanır (sahipliği ve izinleriyle birlikte).
+- **Sahiplik ve izinler:** Geri yükleme root ile çalıştırılsa bile dosyalar **bot kullanıcısına**
+  (kurulum dizininin sahibi, yani `otoxtra`) ait olur — root'a kalmaz. İzinler: `.env` **600**,
+  `data/`+`queue/` dizinleri 755, dosyalar 644 (çalıştırılabilir dosyalar 755).
+  Arşivden **asla** setuid/setgid/sticky izni taşınmaz.
+- **`--kod` uyarısı:** Kod dosyalarını geri yükler ama `.git` geçmişini değiştirmez; sonraki otomatik
+  güncelleme bu geri yüklemeyi sessizce bozabilir. Yalnızca GitHub erişimi yokken kullan.
+- **Sonrası zorunlu:** önce `--tum-test` ile paylaşım yapmadan dene; temiz geçmeden zamanlayıcıyı açma.
+
 ### Yol B: GitHub hiç yoksa, sadece yedek dosyası varsa
 Yedek kodları da içerir. Yeni sunucuda root olarak:
 ```
 apt-get update && apt-get install -y openssl
 mkdir /root/otoxtra-kurulum
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /root/DOSYA_ADI.tar.gz.enc | tar xz -C /root/otoxtra-kurulum
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /root/DOSYA_ADI.tar.gz.enc -out /root/yedek.tar.gz
+tar xzf /root/yedek.tar.gz -C /root/otoxtra-kurulum
+rm -f /root/yedek.tar.gz
 bash /root/otoxtra-kurulum/sunucu/kur.sh
 ```
 Şifreyi sorar. İçinde `.env` ve haber geçmişi geldiği için kurulum tamamlanır. Bu yolda sunucu GitHub'dan güncelleme almaz. Sonradan almak istersen aşağıdaki "Kod adresini değiştirme" bölümüne bak.

@@ -1,0 +1,61 @@
+{
+  "posts": [
+    {
+      "title": "Ornek haber basligi bir",
+      "url": "https://ornek.test/haber/1",
+      "topic_fingerprint": "fp-aaa",
+      "source": "Ornek Kaynak",
+      "score": 88,
+      "trend_count": 1,
+      "posted_at": "2026-01-05T09:15:00+03:00",
+      "fb_post_id": "100_200",
+      "image_source": "news",
+      "image_count": 1,
+      "hook": "kisa kanca"
+    },
+    {
+      "title": "Ornek haber basligi iki",
+      "url": "https://ornek.test/haber/2",
+      "topic_fingerprint": "fp-bbb",
+      "source": "Ornek Kaynak",
+      "score": 91,
+      "trend_count": 2,
+      "posted_at": "2026-01-05T13:40:00+03:00",
+      "fb_post_id": "100_201",
+      "image_source": "headline_card",
+      "image_count": 1,
+      "hook": ""
+    },
+    {
+      "title": "Ornek haber basligi uc (ayni url)",
+      "url": "https://ornek.test/haber/2",
+      "topic_fingerprint": "fp-ccc",
+      "source": "Baska Kaynak",
+      "score": 76,
+      "trend_count": 1,
+      "posted_at": "2026-01-06T08:05:00+03:00",
+      "fb_post_id": "100_202",
+      "image_source": "no_image",
+      "image_count": 0,
+      "hook": ""
+    }
+  ],
+  "daily_counts": {"2026-01-05": 2, "2026-01-06": 1},
+  "last_check_time": "2026-01-06T08:10:00+03:00",
+  "stats": {
+    "daily_actions": {"2026-01-05": 5, "2026-01-06": 3},
+    "weekly": {
+      "2026-W02": {
+        "actions": 8,
+        "shares": 3,
+        "error_total": 2,
+        "errors": {"FETCH_FAILED: zaman asimi": 2},
+        "skip_total": 5,
+        "skips": {"no_article_found": 3, "score_based": 2},
+        "report_sent": false,
+        "report_sent_at": null
+      }
+    }
+  },
+  "shared_variant_cooldowns": {}
+}

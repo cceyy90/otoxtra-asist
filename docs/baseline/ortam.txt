@@ -1,0 +1,65 @@
+# docs/baseline/ortam.txt — BAZ ORTAM (OTX-001)
+# Kaynak commit: 293cb6f4a9ed798f3a87b18d06bf950e1f1065c7
+# Üretim: 2026-11-28 13:56:12 UTC, izole klon (/tmp/baz-olcum)
+# NOT: pytest requirements.txt'te YOK ve venv'de kurulu değil -> tek yöntem: unittest.
+#      (OTX-001 iki yöntem istiyor; pytest eklenmesi ayrı onay gerektirir.)
+
+## tests/ dosyalarının sha256 (baz commit)
+a4c22458d2b2d73adebcacd82f8d36dccc2b5f4020e3575ba1e0bb9b93723379  tests/test_fetch_resilience.py
+95df46bf1073e4e630922561cc481c9214a8be9d1117caa46870388094d72020  tests/test_final_verification.py
+fa996caa87d979346767d888f15cb43d182ecf6b5d2342d023bbb92770c6b08a  tests/test_image_search.py
+287682bbc80d87339aa4d9f9435e138a909d25c4e041b409977c5ea615e1adde  tests/test_kayit_yok.py
+8b8592b7dc3651d992782217490c61600ff0497ccefead68fdabe305a0f69dd0  tests/test_runner.py
+3a85ec3789273a749752e88a6f35f74896d3a879438670837a4b0ea56bb7b535  tests/test_safety_net.py
+e4888b005ca5d989e02e12e8699b942218616533aa0e011010dc88aa859df408  tests/test_telegram_operational_only.py
+a21e40458addf8e4b338c12fe68044d3d40b335ba2bd6ca10326a6a90d534edc  tests/test_telegram_token_redaction.py
+032db90aabbc1e5284b5fe850e1c0c50e1b5f9df28949a4a44f5914c89e386fd  tests/test_writer_tone.py
+
+## Python ve işletim sistemi
+python: 3.11.2
+platform: Linux-6.1.158+-x86_64-with-glibc2.36
+
+## pip freeze (venv: requirements.txt ile kuruldu; baz commit ile aynı dosya)
+annotated-types==0.8.0
+anyio==4.16.0
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==50.0.2
+ddgs==9.16.1
+distro==1.9.0
+feedparser==6.0.14
+feedparser-sgmllib==2.1.0
+filelock==4.3.2
+fsspec==2026.9.0
+google-auth==2.63.1
+google-genai==3.6.1
+groq==1.7.0
+h11==0.16.0
+hf-xet==1.8.0
+httpcore==1.0.9
+httpcore2==2.16.2
+httpx==0.29.0
+httpx2==2.16.2
+huggingface_hub==2.5.0
+idna==3.20
+lxml==6.2.0
+packaging==26.4
+pillow==13.0.0
+primp==2.0.1
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+python-dateutil==4.0.0
+PyYAML==6.0.4
+requests==2.34.2
+shellcheck_py==0.11.0.1
+sniffio==1.3.1
+soupsieve==2.10
+
+## Test sonucu (baz commit)
+python -m unittest discover -s tests -p 'test_*.py'  ->  Ran 144 tests, OK

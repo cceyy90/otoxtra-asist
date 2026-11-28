@@ -1,0 +1,31 @@
+[2026-01-05 06:00:02] [INFO] Saat 06: hedef saatlerde degil, calisma atlandi
+[2026-01-05 07:00:01] [INFO] Calisma basladi: tetikleme #1
+[2026-01-05 07:00:03] [INFO] Today posts: 0/10
+[2026-01-05 07:02:10] [INFO] Haberler çekildi
+[2026-01-05 07:03:40] [INFO] AI puanlama tamamlandı
+[2026-01-05 07:04:05] [INFO] Görseller puanlandı
+[2026-01-05 07:04:05] [INFO] Image summary: source=news, count=1, primary=/tmp/x.jpg
+[2026-01-05 07:04:50] [INFO] Story card: olusturma basliyor...
+[2026-01-05 07:04:52] [INFO] IG Story paylasim basarili: 111
+[2026-01-05 07:04:53] [INFO] FB Story paylasim basarili: 222
+[2026-01-05 07:04:54] [INFO] BASARIYLA PAYLASILDI (FB/Threads/Story akislari tamamlandi)
+[2026-01-05 08:00:01] [INFO] Calisma basladi: tetikleme #2
+[2026-01-05 08:00:02] [INFO] Onceki calisma hala suruyor, bu calisma atlandi
+[2026-01-05 09:00:01] [INFO] Calisma basladi: tetikleme #3
+[2026-01-05 09:00:05] [INFO] Today posts: 1/10
+[2026-01-05 09:01:00] [INFO] AI puanlama tamamlandı
+[2026-01-05 09:01:02] [INFO] Image summary: source=headline_card, count=1, primary=/tmp/y.jpg
+[2026-01-05 09:01:30] [INFO] Score skip: no_article_above_threshold
+[2026-01-05 10:00:01] [INFO] Calisma basladi: tetikleme #4
+[2026-01-05 10:00:40] [ERROR] Calisma 35 dakikayi asti, durduruldu
+[2026-01-05 11:00:01] [INFO] Calisma basladi: tetikleme #5
+[2026-01-05 11:00:20] [INFO] Image summary: source=no_image, count=0, primary=
+[2026-01-05 11:00:30] [INFO] Publish skip: score_based
+[2026-01-05 12:00:01] [INFO] Calisma basladi: tetikleme #6
+[2026-01-05 12:00:55] [ERROR] [PUBLISH] Facebook paylasimi basarisiz!
+[2026-01-05 12:00:56] [WARNING] Threads paylasimi hata: zaman asimi
+[2026-01-05 13:00:01] [INFO] Calisma basladi: tetikleme #7
+[2026-01-05 13:00:10] [INFO] Publish skip: min_post_interval_not_reached
+[2026-01-05 14:00:01] [ERROR] Critical orchestrator error: deneme hatasi
+[2026-01-05 15:00:01] [INFO] Saat 15: hedef saatlerde degil, calisma atlandi
+[2026-01-06 03:30:01] [INFO] Yedek alindi: otoxtra-yedek-20260106.tar.gz.enc
