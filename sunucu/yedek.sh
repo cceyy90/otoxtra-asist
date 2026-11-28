@@ -86,6 +86,13 @@ temizle() {
 }
 trap temizle EXIT
 
+# Beklenmeyen hata (açıkça yakalanmayan komut başarısızlığı) da Telegram'a bildirilir.
+# Açık "exit 1" yolları kendi mesajlarını zaten gönderir; burada yalnızca yakalanmayanlar.
+hata_yakala() {
+  bildir "otoXtra: yedek betiği beklenmedik bir hatayla durdu (satır $1). backups/ klasörünü kontrol et; yedek eksik veya şüpheliyse elle yeniden al."
+}
+trap 'hata_yakala $LINENO' ERR
+
 # --- 0) Uyarı: .env/data/queue dışındaki sembolik bağlar arşive BAĞ olarak girer ---
 # Geri yükleme, güvenlik gereği arşivdeki HER sembolik bağı reddeder. Böyle bir bağ varsa
 # yedek alınır (veri güvende) ama geri yüklenemez; sorun DR anında değil, ŞİMDİ görülsün.

@@ -1,7 +1,7 @@
 """
 core/runner.py - Sunucuda botun TEK giriş noktası.
 
-Zamanlayıcı (cron) her saat başı bunu çalıştırır:
+Zamanlayıcı (systemd otoxtra.timer, çağıran: sunucu/calistir.sh) her saat başı bunu çalıştırır:
     python -m core.runner
 
 Bu modül şunları yapar:

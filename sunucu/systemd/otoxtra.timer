@@ -1,0 +1,12 @@
+# Her saat başı otoxtra.service'i çalıştırır (bot sadece hedef saatlerde paylaşır, bkz. config/settings.json).
+# Persistent=true: sunucu kapalıyken kaçan çalıştırma, açılışta bir kez telafi edilir.
+[Unit]
+Description=otoXtra saatlik zamanlayici
+
+[Timer]
+OnCalendar=*-*-* *:00:00
+Persistent=true
+Unit=otoxtra.service
+
+[Install]
+WantedBy=timers.target

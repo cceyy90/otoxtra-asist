@@ -1,0 +1,12 @@
+# Her gün 03:30 (sistem saat dilimi Europe/Istanbul; kur.sh ayarlar).
+# Persistent=true: o saatte sunucu kapalıysa açılışta bir kez telafi yedeği alınır.
+[Unit]
+Description=otoXtra gunluk yedek zamanlayici
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+Unit=otoxtra-yedek.service
+
+[Install]
+WantedBy=timers.target

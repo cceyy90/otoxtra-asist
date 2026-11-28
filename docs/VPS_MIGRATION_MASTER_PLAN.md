@@ -107,7 +107,7 @@ Plan, bir betiğin, aracın veya modülün var olduğunu **varsaymaz**. Her varl
 ## 4. Mevcut mimari ve korunacak davranışlar
 
 ### 4.1 Akış özeti `[VAR@2d967e9]`
-Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. Sıra: haftalık rapor, **Telegram öncelikli paylaşım** (günlük limitten önce), günlük limit ve minimum aralık kontrolü, pipeline aşamaları `fetch → score → write → image → publish`. Yayın yerleri: Facebook sayfası, Threads, Instagram/Facebook Story (haber kartı). Reels **yok**. Telegram hem bildirim hem içerik girişi (fotoğraf + açıklama, bekleyen grup kuyruğu).
+Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. (Eski plan metni; B-06 ile Telegram içerik girişi kapsam dışıdır, kuyruk ve öncelikli paylaşım yoktur.) Sıra: haftalık rapor, günlük limit ve minimum aralık kontrolü, pipeline aşamaları `fetch → score → write → image → publish`. Yayın yerleri: Facebook sayfası, Threads, Instagram/Facebook Story (haber kartı). Reels **yok**. Telegram yalnızca operasyonel kanaldır (bildirim, `/guncelle`, `/geri_al`, `/surum`, `/yardim`); fotoğraf ve açıklama içerik olarak alınmaz, kuyruğa girmez.
 
 ### 4.2 Korunacak davranışlar (B-kodları)
 
@@ -118,7 +118,7 @@ Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. Sıra: haftalı
 | B-03 | 35 dk zaman aşımı: durdurulur, Telegram bildirimi, çıkış 124. `BotTimeout` `BaseException` |
 | B-04 | Hata/zaman aşımında Telegram bildirimi («Paylaşım yapılmadı. Sebep: …»), `--bildir` |
 | B-05 | `posted_news.json` şeması (`posts, daily_counts, last_check_time, stats, shared_variant_cooldowns`), günlük limit, minimum aralık, atomik yazım |
-| B-06 | **Ürün kararı (2026-11-28, sahip onayı):** Telegram **yalnızca operasyonel bildirim kanalıdır**. Gelen fotoğraf/açıklama otomatik yayınlanmaz; otomatik paylaşım özelliği **eklenmez**. Mevcut kodda `consume_pending_shareable_content` / `finalize_consumed_shareable_content` hiçbir üretim yolundan çağrılmıyor (OTX-113 bulgusu) — bu, **bilinçli ürün tercihidir**, regresyon değildir. Korunan gerçek davranış: haftalık rapor → günlük limit → pipeline sırası; Telegram kuyruğu (`last_update_id`, `pending_groups`) ve yerel medya temizliği yardımcıları yalnız kendi başlarına çalışır. (Eski metin: "Telegram öncelikli paylaşım: haftalık rapordan sonra, günlük limitten önce" — **geçersiz varsayım**, sahip kararıyla düzeltildi.) |
+| B-06 | **Telegram'ın rolü (2026-11-28, sahip onayı; PR #5 ile netleştirildi).** Otoxtra bir haber üretim ve otomatik yayın botudur: haber toplama → aşamalı AI değerlendirme → puanlama ve eleme → haber yazımı → görsel hazırlama → Instagram/Facebook/Threads yayını. Bu iş akışı kararın kapsamında **değildir** ve değiştirilmez. Kapsam yalnızca **Telegram kanalına** aittir: Telegram bu aşamada yalnızca operasyonel kanaldır (`/guncelle`, `/geri_al`, `/surum`, `/yardim`, çalışma ve hata bildirimleri, durum sorguları). Telegram'dan gelen fotoğraf ve açıklamalar haber üretim akışını tetiklemez, içerik kuyruğuna alınmaz ve otomatik yayınlanmaz; yeni bir Telegram içerik alma sistemi eklenmez. Eski ana koddaki içerik yardımcıları (`consume_pending_shareable_content` vb.) çağrılmıyor; mevcut testleri nedeniyle silinmedi. **Gelecek plan (kapsam dışı):** Otoxtra'ya iki yan bot eklenmesi planlanıyor, Otoxtra ana işlem botu olacak; bu PR'da yeni entegrasyon veya altyapı yoktur. |
 | B-07 | Pipeline sırası ve soft-skip nedenleri, `_send_no_share_report` |
 | B-08 | AI model yedek zinciri (Gemini → Groq → OpenRouter → HuggingFace), düşünme ayarları, zaman aşımları |
 | B-09 | Görsel zinciri: haber görseli (vision) → akıllı arama (+soft-accept) → AI URL → başlık kartı. `MAX_IMAGES_PER_NEWS=1` |
@@ -194,7 +194,8 @@ Ortak olan: dizin düzeni, env dosyası, bot başına kullanıcı, yedek ve geri
 ### 6.4 Güncelleme ve geri alma (çalışan sürüm sabit kalır)
 **İlke:** Çalışan bir süreç, ömrü boyunca **tek bir sürümün** kodunu kullanır.
 
-- **Faz 1 (geçici kural):** K-1 giderilene kadar otomatik güncelleme **kapalıdır**. Güncelleme yalnızca insanın elle başlattığı, çalışma olmadığı doğrulanmış bir işlemdir. K-1, OTX-104 ile düzeltilir (güncelleme yalnızca runner kilidi alınabiliyorsa yapılır, kilit tutulurken değil `exec` öncesi bırakılır).
+- **Güncel karar (PR #5):** Otomatik güncelleme **tamamen kaldırıldı** (saatlik güncelleme yok, `calistir.sh` git işlemi yapmaz). Güncelleme yalnızca Telegram `/guncelle` ile manuel başlar; `/geri_al` önceki sürüme döner. Telegram `getUpdates` tek tüketici (`otoxtra-ops.service`) olarak yeniden tasarlandı.
+- **Faz 1 (geçici kural, tarihçe):** K-1 giderilene kadar otomatik güncelleme **kapalıdır**. Güncelleme yalnızca insanın elle başlattığı, çalışma olmadığı doğrulanmış bir işlemdir. K-1, OTX-104 ile düzeltilir (güncelleme yalnızca runner kilidi alınabiliyorsa yapılır, kilit tutulurken değil `exec` öncesi bırakılır).
 - **Faz 2 (kalıcı):** Her sürüm `surumler/<sha>/` içinde değişmez bir dizindir. `guncel` bağlantısı **atomik** değiştirilir. Süreç başlarken `realpath` ile **gerçek sürüm dizinini çözer** ve `cwd`/`PYTHONPATH`'i o gerçek yola sabitler. Böylece bağlantı değişse de çalışan süreç sonradan yeni sürümden modül yüklemez. Sürüm başına `venv` yerine `requirements` özetli ortak venv kullanılır.
 - **Durum şeması uyumu:** Durum dosyalarında yeni alan ekleme geriye uyumludur. Sürüm N+1'in yazdığı durum, sürüm N tarafından **okunabilmelidir** (rollback testi: eski kod + yeni durum). Şema bozan değişiklik ayrı major onayı ister.
 - **Rollback:** `guncel` ↔ `onceki` takası, git ve ağ gerektirmez. Otomatik geri alma: güncellemeden sonra ardışık 2 çalışmanın hata koduyla bitmesi (skip ve limit çıkışları hata sayılmaz). Bozuk sürüm işaretlenir, aynı sha tekrar denenmez (B-14).
@@ -477,7 +478,7 @@ Tüketici `icerik_anahtari` ve medya sha256'larını **kendisi yeniden hesaplar*
 - **Başarı:** Runner çalışırken `calistir.sh` **kodu değiştirmez**. Runner yokken güncelleme çalışır. Ardışık çağrılar bozulmaz.
 - **Testler:** Sahte uzak depo + tutulan kilit; mutasyon kanıtı. Ubuntu: T-UPD-RUN.
 - **Geri dönüş:** `git revert`; ayrıca Faz 1'de otomatik güncelleme zaten kapalıdır.
-- **Geçiş:** T-UPD-RUN geçti. **Yalnızca bu geçişten sonra** otomatik güncelleme açılabilir (D-03).
+- **Geçiş:** T-UPD-RUN geçti. (Not: PR #5 ile otomatik güncelleme ayrıca tamamen kaldırıldı; açılmayacak, yalnızca manuel `/guncelle` kalır.)
 
 #### OTX-105: Yedek ve geri yükleme güvenlik düzeltmeleri (K-2, K-11) [V]
 **Betik düzeltme | Etiket: ön tespitli blocker | Bağımlı: OTX-115 (v1 fixture) | Korunan: B-13, B-05**
@@ -996,7 +997,7 @@ REL-000 raporundan türetilir: video doğrulama (`ffprobe`), iki aşamalı yayı
 |---|---|---|---|
 | D-01 | Kod kaynağı: yeni GitHub hesabı/depo, baz sha doğrulaması, `YEDEK_KOD_ADRESI` | Yeni hesap + GitLab yedeği, import sonrası sha kontrolü | Faz 0 |
 | D-02 | Üretim VPS ve **ayrı test VPS** (yayın token'ı yok) | Ubuntu 24.04, 2 çekirdek/4 GB üretim, test için kısa süreli ucuz VPS | Faz 0 |
-| D-03 | Faz 1 boyunca otomatik güncelleme **kapalı** | Evet, OTX-104 + T-UPD-RUN geçene kadar | Faz 1 |
+| D-03 | Otomatik güncelleme **kaldırıldı** (PR #5); güncelleme yalnızca manuel Telegram `/guncelle` | Evet | Faz 1 |
 | D-04 | Gözlem eşikleri (Bölüm 12.3) | Olduğu gibi | Faz 1 |
 | D-05 | Yedek şifrelemesi: mevcut `openssl` CBC + MANIFEST mi, bütünlük korumalı yönteme geçiş mi | Bütünlük korumalı yönteme geçiş (v1 okuma korunur) | OTX-208 öncesi |
 | D-06 | İkinci yedek hedefi | Önce haftalık elle indirme (runbook), sonra otomatik harici hedef | Faz 2 |

@@ -43,14 +43,18 @@ hata()  { echo "[$(zaman)] HATA: $*" >&2; }
 # Yol kancaları: varsayılanlar canlı düzendir; yalnızca test/ops için değiştirilebilir.
 CRON_DOSYASI="${OTOXTRA_CRON_DOSYASI:-/etc/cron.d/otoxtra}"
 SYSTEMD_BIRIMI="${OTOXTRA_SYSTEMD_BIRIMI:-otoxtra.timer}"
+# Saatlik çalıştırma, günlük yedek ve Telegram operasyon servisi: üçü de geri yükleme sırasında durmalı.
+SYSTEMD_EK_BIRIMLER="${OTOXTRA_SYSTEMD_EK_BIRIMLER:-otoxtra-yedek.timer otoxtra-ops.service}"
 
 zamanlayici_nedenleri() {
   if command -v systemctl >/dev/null 2>&1; then
-    if systemctl is-active "$SYSTEMD_BIRIMI" >/dev/null 2>&1; then
-      echo "systemd: $SYSTEMD_BIRIMI etkin"
-    elif systemctl is-enabled "$SYSTEMD_BIRIMI" >/dev/null 2>&1; then
-      echo "systemd: $SYSTEMD_BIRIMI kurulu (enabled)"
-    fi
+    for birim in $SYSTEMD_BIRIMI $SYSTEMD_EK_BIRIMLER; do
+      if systemctl is-active "$birim" >/dev/null 2>&1; then
+        echo "systemd: $birim etkin"
+      elif systemctl is-enabled "$birim" >/dev/null 2>&1; then
+        echo "systemd: $birim kurulu (enabled)"
+      fi
+    done
   fi
   if [ -r "$CRON_DOSYASI" ]; then echo "cron: $CRON_DOSYASI kurulu"; fi
   if crontab -l 2>/dev/null | grep -q "otoxtra\|sunucu/yedek.sh\|sunucu/calistir.sh"; then
@@ -65,8 +69,8 @@ if [ -n "$NEDENLER" ] && [ "$DURDURDUM" -ne 1 ]; then
   cat >&2 <<'NASIL'
 Nasıl devam edilir:
   1) Zamanlayıcıyı KENDİNİZ durdurun ve çalışan bot olmadığını doğrulayın. Örnek:
-       sudo systemctl disable --now otoxtra.timer      # systemd kullanılıyorsa
-       sudo rm -f /etc/cron.d/otoxtra                  # cron kullanılıyorsa
+       sudo systemctl disable --now otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service
+       sudo rm -f /etc/cron.d/otoxtra                  # eski cron kurulumu varsa
        pgrep -af "core.runner" || echo "çalışan bot yok"
   2) Aynı komutu --zamanlayici-durdurdum ile tekrar çalıştırın.
 NASIL

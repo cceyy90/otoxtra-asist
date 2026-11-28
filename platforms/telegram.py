@@ -19,6 +19,11 @@ def _get_env(name: str) -> str:
     return (os.environ.get(name, "") or "").strip()
 
 
+def _api_base() -> str:
+    """Telegram API kök adresi. Üretimde varsayılan; yalnızca testlerde TELEGRAM_API_BASE ile değişir."""
+    return (_get_env("TELEGRAM_API_BASE") or "https://api.telegram.org").rstrip("/")
+
+
 def _sanitize_log_text(text: object, bot_token: str = "", limit: int = 250) -> str:
     """Log metnindeki Telegram token'larini ve hassas URL'leri maskeler."""
     raw = str(text or "")
@@ -134,7 +139,7 @@ def send_message(text: str) -> bool:
         log("telegram.send_message: TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID eksik", "WARNING")
         return False
 
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    url = f"{_api_base()}/bot{bot_token}/sendMessage"
     payload = {
         "chat_id": chat_id,
         "text": text.strip(),
@@ -230,22 +235,36 @@ def _load_state() -> dict:
     }
 
 
-def _save_state(last_update_id: int, pending_groups: list[dict]) -> None:
+def _save_state(last_update_id: int, pending_groups: list[dict]) -> bool:
+    """Durumu atomik yazar. Başarısızsa False döner (çağıran Telegram'ı onaylamamalı)."""
     path = _state_file_path()
-    save_json(
+    return bool(save_json(
         path,
         {
             "last_update_id": int(last_update_id),
             "pending_groups": pending_groups if isinstance(pending_groups, list) else [],
         },
-    )
+    ))
+
+
+def _durum_dosyasi_bozuk_mu() -> bool:
+    """Durum dosyası VAR ama okunamıyor/JSON nesnesi değilse True.
+    (Bozuk dosya 0 gibi okunursa eski güncellemeler yeniden gelir; bu yüzden poll yapılmaz.)"""
+    path = _state_file_path()
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return not isinstance(json.load(f), dict)
+    except Exception:
+        return True
 
 
 def _telegram_api_get(method: str, params: Optional[dict] = None, timeout: int = 20) -> Optional[dict]:
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     if not bot_token:
         return None
-    url = f"https://api.telegram.org/bot{bot_token}/{method}"
+    url = f"{_api_base()}/bot{bot_token}/{method}"
     try:
         response = requests.get(url, params=params or {}, timeout=timeout)
         if response.status_code >= 400:
@@ -499,7 +518,7 @@ def _download_telegram_file(file_id: str, update_id: int, message_id: int) -> st
     safe_ext = ext if ext.lower() in {".jpg", ".jpeg", ".png", ".webp"} else ".jpg"
     local_path = os.path.join(media_dir, f"tg_{update_id}_{message_id}{safe_ext}")
 
-    file_url = f"https://api.telegram.org/file/bot{bot_token}/{file_path}"
+    file_url = f"{_api_base()}/file/bot{bot_token}/{file_path}"
     try:
         with requests.get(file_url, stream=True, timeout=30) as response:
             if response.status_code >= 400:
@@ -640,11 +659,84 @@ def consume_pending_shareable_content() -> Optional[dict]:
     return selected_payload
 
 
+def _chat_id_of(update: dict) -> str:
+    mesaj = update.get("message") if isinstance(update, dict) else None
+    if not isinstance(mesaj, dict):
+        return ""
+    return str((mesaj.get("chat") or {}).get("id", "")).strip()
+
+
+def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
+    """
+    Operasyon servisinin TEK getUpdates çağrısı (core/ops_bot.py).
+
+    Telegram yalnızca operasyonel kanaldır: bu fonksiyon içerik (fotoğraf/açıklama) KAYDETMEZ,
+    kuyruğa almaz ve yayınlamaz. Yalnızca update_id onayını (offset) ilerletir.
+
+      - offset = son kaydedilmiş update_id + 1. Telegram, offset'in altını onaylar.
+      - Durum yazımı başarısızsa güncellemeler DÖNDÜRÜLMEZ ve onay ilerlemez; sonraki çağrıda tekrar gelir.
+      - Durum dosyası var ama bozuksa poll yapılmaz (eski güncellemeler yeniden işlenmesin).
+      - Son onaylı id'nin altındaki tekrar teslimler yok sayılır.
+      - Dönüş: yetkili sohbetten gelen güncellemeler. Çağıran (ops_bot) yalnızca sabit komutları işler.
+        None: hiçbir durum değişmedi.
+    """
+    bot_token = _get_env("TELEGRAM_BOT_TOKEN")
+    chat_id = _get_env("TELEGRAM_CHAT_ID")
+    if not bot_token or not chat_id:
+        return None
+
+    if _durum_dosyasi_bozuk_mu():
+        log("telegram ops: durum dosyası bozuk; güvenlik için poll yapılmadı", "ERROR")
+        return None
+    onceki = _load_state()
+    son = int(onceki["last_update_id"])
+
+    if not onceki["state_exists"]:
+        # İlk başlatma: bekleyen eski güncellemeler onaylanır ve yok sayılır.
+        ilk = _telegram_api_get(
+            "getUpdates",
+            {"limit": 100, "allowed_updates": json.dumps(["message"])},
+            timeout=20,
+        )
+        if ilk is None:
+            return None
+        ids = [int(u.get("update_id", 0) or 0) for u in ilk.get("result", []) if isinstance(u, dict)]
+        if not _save_state(max(ids or [0]), []):
+            log("telegram ops: ilk durum yazılamadı; onay ilerletilmedi", "ERROR")
+            return None
+        log(f"telegram ops: ilk başlatma, {len(ids)} bekleyen eski güncelleme yok sayıldı", "INFO")
+        return []
+
+    veri = _telegram_api_get(
+        "getUpdates",
+        {
+            "offset": son + 1,
+            "limit": 100,
+            "timeout": int(long_poll_seconds),
+            "allowed_updates": json.dumps(["message"]),
+        },
+        timeout=int(long_poll_seconds) + 15,
+    )
+    if veri is None:
+        return None
+
+    ham = [u for u in veri.get("result", []) if isinstance(u, dict)]
+    guncellemeler = [u for u in ham if int(u.get("update_id", 0) or 0) > son]
+    en_yuksek = max([son] + [int(u.get("update_id", 0) or 0) for u in guncellemeler])
+    if en_yuksek != son:
+        # Mevcut pending_groups (eski/ana koddan) olduğu gibi korunur; bu fonksiyon yeni aday eklemez.
+        if not _save_state(en_yuksek, onceki["pending_groups"]):
+            log("telegram ops: durum yazılamadı; güncellemeler onaylanmadı, yeniden denenecek", "ERROR")
+            return None
+
+    return [u for u in guncellemeler if _chat_id_of(u) == chat_id]
+
+
 def _telegram_api_post(method: str, payload: Optional[dict] = None, timeout: int = 20) -> Optional[dict]:
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     if not bot_token:
         return None
-    url = f"https://api.telegram.org/bot{bot_token}/{method}"
+    url = f"{_api_base()}/bot{bot_token}/{method}"
     try:
         response = requests.post(url, json=payload or {}, timeout=timeout)
         if response.status_code >= 400:

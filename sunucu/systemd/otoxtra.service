@@ -1,0 +1,18 @@
+# otoXtra saatlik çalıştırma: yalnızca runner (calistir.sh). Kod GÜNCELLEMEZ; güncelleme Telegram /guncelle ile manuel.
+# Zamanlayıcı: otoxtra.timer. Elle: sudo systemctl start otoxtra.service
+[Unit]
+Description=otoXtra bot calistirici (saatlik)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=otoxtra
+Group=otoxtra
+WorkingDirectory=/home/otoxtra/otoxtra-bot
+Environment=HOME=/home/otoxtra
+ExecStart=/bin/bash /home/otoxtra/otoxtra-bot/sunucu/calistir.sh
+# Runner en fazla 35 dk (core/runner.py); pay bırakılmış üst sınır.
+TimeoutStartSec=50min
+NoNewPrivileges=true
+PrivateTmp=true

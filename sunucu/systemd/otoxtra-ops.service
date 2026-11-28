@@ -1,0 +1,31 @@
+# Telegram operasyon komutları: /guncelle, /geri_al, /surum, /yardim (core/ops_bot.py).
+# Sürekli çalışır; açılışta otomatik başlar; beklenmedik çıkışta yeniden başlar.
+# Güncelleme sonrası süreç kontrollü çıkar (kod 0) ve Restart=always ile yeni kodla başlar.
+[Unit]
+Description=otoXtra Telegram operasyon komutlari
+Wants=network-online.target
+After=network-online.target
+# 10 dakikada 5'ten fazla başlatma denemesi -> servis durur ve OnFailure ile bildirim gider.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+OnFailure=otoxtra-hata.service
+
+[Service]
+Type=simple
+User=otoxtra
+Group=otoxtra
+WorkingDirectory=/home/otoxtra/otoxtra-bot
+Environment=HOME=/home/otoxtra
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/otoxtra/otoxtra-bot/.venv/bin/python -m core.ops_bot
+Restart=always
+RestartSec=30
+TimeoutStopSec=30
+# Yalnızca ana süreç sonlandırılır; yeniden başlatmada çalışmakta olan guncelle.sh (güncelleme/geri alma)
+# yarıda öldürülmez, kendi testleri ve geri dönüşüyle tamamlanır (kod yarım kalmaz).
+KillMode=process
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

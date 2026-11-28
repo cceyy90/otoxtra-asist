@@ -2,6 +2,8 @@
 # otoXtra sunucu kurulumu. Boş bir Ubuntu 24.04 sunucuda root olarak çalıştır:
 #   bash kur.sh
 # Güvenle tekrar çalıştırılabilir (zaten yapılmış adımları atlar).
+# Zamanlayıcılar systemd ile kurulur (sunucu/systemd/): saatlik çalıştırma, günlük yedek,
+# sürekli çalışan Telegram operasyon servisi. Eski cron kurulumu varsa kaldırılır (çift çalışma olmasın).
 set -euo pipefail
 
 KULLANICI="otoxtra"
@@ -15,7 +17,7 @@ fi
 echo "==> 1/7 Sistem paketleri kuruluyor..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq python3 python3-venv python3-pip git openssl curl tzdata fail2ban cron nano >/dev/null
+apt-get install -y -qq python3 python3-venv python3-pip git openssl curl tzdata fail2ban nano >/dev/null
 
 PY_OK=$(python3 -c 'import sys; print(1 if sys.version_info >= (3, 10) else 0)')
 if [ "$PY_OK" != "1" ]; then
@@ -82,19 +84,20 @@ if [ -n "$EKSIK" ]; then
   exit 0
 fi
 
-echo "==> 7/7 Zamanlayıcı (cron) kuruluyor..."
-cat > /etc/cron.d/otoxtra <<CRON
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Her saat başı: kodu güncelle + botu çalıştır (bot sadece hedef saatlerde çalışır)
-0 * * * * ${KULLANICI} ${HEDEF}/sunucu/calistir.sh >> ${HEDEF}/logs/cron.log 2>&1
-# Her gün 03:30: şifreli yedek al ve Telegram'a gönder
-30 3 * * * ${KULLANICI} ${HEDEF}/sunucu/yedek.sh >> ${HEDEF}/logs/cron.log 2>&1
-CRON
-chmod 644 /etc/cron.d/otoxtra
-systemctl enable --now cron >/dev/null 2>&1 || true
+echo "==> 7/7 Zamanlayıcılar (systemd) kuruluyor..."
+# Eski cron kurulumu (önceki sürümler) varsa kaldır: aynı işin iki kez çalışmasını önler.
+rm -f /etc/cron.d/otoxtra
+for birim in otoxtra.service otoxtra.timer otoxtra-yedek.service otoxtra-yedek.timer \
+             otoxtra-ops.service otoxtra-hata.service; do
+  install -m 644 "$HEDEF/sunucu/systemd/$birim" "/etc/systemd/system/$birim"
+done
+systemctl daemon-reload
+# otoxtra.timer: saatlik çalıştırma. otoxtra-yedek.timer: 03:30 yedek. otoxtra-ops: Telegram komutları.
+systemctl enable --now otoxtra.timer otoxtra-yedek.timer >/dev/null
+systemctl enable --now otoxtra-ops.service >/dev/null
 
 echo
 echo "KURULUM TAMAM."
+echo "Zamanlayıcılar: systemctl list-timers 'otoxtra*'   Operasyon servisi: systemctl status otoxtra-ops"
 echo "Sıradaki adım (paylaşım yapmadan deneme):"
 echo "   sudo -u ${KULLANICI} ${HEDEF}/sunucu/calistir.sh --simdi --tum-test"
