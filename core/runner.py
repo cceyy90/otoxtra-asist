@@ -14,8 +14,8 @@ Bu modül şunları yapar:
 
 Elle çalıştırma (SSH'dan):
     python -m core.runner --simdi                  # saat kontrolünü atla, hemen çalış
-    python -m core.runner --simdi --tum-test       # paylaşım yapmadan tam test
-    python -m core.runner --simdi --kayit-yok      # durum dosyalarına yazma
+    python -m core.runner --simdi --tum-test       # platform yayını yok; Telegram durum bildirimi olabilir
+    python -m core.runner --simdi --kayit-yok      # kalıcı durum dosyalarını yazma (yayını kapatmaz)
 """
 import argparse
 import fcntl
@@ -85,14 +85,14 @@ def _setup_file_logging() -> None:
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="otoXtra bot çalıştırıcı")
     p.add_argument("--simdi", action="store_true", help="Hedef saat kontrolünü atla, hemen çalış")
-    p.add_argument("--gorsel-test", action="store_true", help="Görsel test modu (sadece Telegram'a görsel atar)")
+    p.add_argument("--gorsel-test", action="store_true", help="Görsel test modu (platformlara veya Telegram'a görsel göndermez)")
     p.add_argument("--skor-detay", action="store_true", help="Puan dökümü logunu aç")
     p.add_argument("--gecikme-yok", action="store_true", help="Rastgele beklemeyi kapat")
-    p.add_argument("--tum-test", action="store_true", help="Facebook ve Threads paylaşımı yapılmaz")
+    p.add_argument("--tum-test", action="store_true", help="Platform yayını yapılmaz; Telegram durum bildirimi gönderilebilir")
     p.add_argument("--sadece-facebook-test", action="store_true", help="Sadece Facebook paylaşımı durur")
     p.add_argument("--sadece-threads-test", action="store_true", help="Sadece Threads paylaşımı durur")
     p.add_argument("--aralik-atla", action="store_true", help="Min paylaşım aralığı kontrolünü atla")
-    p.add_argument("--kayit-yok", action="store_true", help="Durum dosyalarına (data/, queue/) yazma")
+    p.add_argument("--kayit-yok", action="store_true", help="Kalıcı durum dosyalarına yazma (yayını kapatmaz)")
     p.add_argument("--bildir", metavar="METIN", help="Telegram'a kısa bir mesaj gönderip çık (sunucu betikleri kullanır)")
     return p.parse_args(argv)
 
@@ -121,14 +121,17 @@ def is_target_hour(hour: int, target_hours: List[int]) -> bool:
 def acquire_lock():
     """Kilidi almaya çalışır. Başka çalışma sürüyorsa None döner."""
     _LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
-    handle = open(_LOCK_PATH, "w")
+    persist = os.environ.get("PERSIST_STATE", "true").strip().lower() not in {"false", "0", "no", "off"}
+    # Aynı kilit dosyası kullanılmalı; kayıt yok modunda içeriği değiştirilmez.
+    handle = open(_LOCK_PATH, "w" if persist else "a")
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
         return None
-    handle.write(str(os.getpid()))
-    handle.flush()
+    if persist:
+        handle.write(str(os.getpid()))
+        handle.flush()
     return handle
 
 
