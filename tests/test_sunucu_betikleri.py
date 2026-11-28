@@ -124,22 +124,17 @@ class SunucuBetikleriTestleri(unittest.TestCase):
         return subprocess.run(["git", *args], cwd=str(cwd), capture_output=True,
                               text=True, check=True, env=ortam).stdout.strip()
 
-    def test_bozuk_surum_uygulanmaz_ve_bir_daha_denenmez(self):
-        """B-14: testleri geçmeyen sürüm uygulanmaz, logs/.bozuk_surum'a yazılır, tekrar denenmez."""
+    def test_calistir_bozuk_surumu_da_uygulamaz(self):
+        """Otomatik güncelleme kaldırıldı: calistir.sh yeni (bozuk olabilecek) sürümü HİÇ uygulamaz."""
         (self.kok / "gitconfig").write_text("[safe]\n\tdirectory = *\n[init]\n\tdefaultBranch = main\n")
         uzak = self.kok / "uzak.git"
         self._git(self.kok, "init", "--bare", "-q", str(uzak))
-
         hazir = self.kok / "hazir"
         hazir.mkdir()
         self._git(hazir, "init", "-q")
-        (hazir / "tests").mkdir()
-        (hazir / "tests" / "test_ok.py").write_text(
-            "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n")
         (hazir / "R.txt").write_text("v1\n")
         self._git(hazir, "add", "-A")
         self._git(hazir, "commit", "-qm", "v1")
-        iyi = self._git(hazir, "rev-parse", "HEAD")
         self._git(hazir, "remote", "add", "origin", str(uzak))
         self._git(hazir, "push", "-q", "origin", "HEAD:main")
 
@@ -154,35 +149,22 @@ class SunucuBetikleriTestleri(unittest.TestCase):
         (calisma / ".env").write_text("TELEGRAM_BOT_TOKEN=\nTELEGRAM_CHAT_ID=\n")
         sahte_py = calisma / ".venv" / "bin" / "python"
         sahte_py.parent.mkdir(parents=True)
-        sahte_py.write_text("#!/usr/bin/env bash\n"
-                            'if [ "$1" = "-m" ] && [ "$2" = "unittest" ]; then exit 1; fi\n'
-                            "exit 0\n")
+        sahte_py.write_text("#!/usr/bin/env bash\nexit 0\n")
         os.chmod(sahte_py, 0o755)
 
-        # Uzakta BOZUK sürüm (testleri geçmez)
         (hazir / "R.txt").write_text("v2-bozuk\n")
         self._git(hazir, "add", "-A")
         self._git(hazir, "commit", "-qm", "v2 bozuk")
-        bozuk = self._git(hazir, "rev-parse", "HEAD")
         self._git(hazir, "push", "-q", "origin", "HEAD:main")
 
-        ortam = self._ortam({"FAKE": "1", "GIT_CONFIG_GLOBAL": str(self.kok / "gitconfig")})
-        ilk = subprocess.run(["bash", str(calisma / "sunucu" / "calistir.sh"), "--simdi"],
-                             cwd=str(calisma), capture_output=True, text=True,
-                             timeout=180, env=ortam)
-        self.assertEqual(ilk.returncode, 0, msg=ilk.stdout + ilk.stderr)
-        self.assertIn("ESKİ sürüme dönüldü", ilk.stdout)
-        self.assertEqual((calisma / "R.txt").read_text(), "v1\n", msg="bozuk sürüm uygulanmamalı")
-        self.assertEqual((calisma / "logs" / ".bozuk_surum").read_text().strip(), bozuk)
-
-        # İkinci çalışma: aynı bozuk sürüm denenmez
-        ikinci = subprocess.run(["bash", str(calisma / "sunucu" / "calistir.sh"), "--simdi"],
-                                cwd=str(calisma), capture_output=True, text=True,
-                                timeout=180, env=ortam)
-        self.assertEqual(ikinci.returncode, 0, msg=ikinci.stdout + ikinci.stderr)
-        self.assertNotIn("Kod güncellendi", ikinci.stdout)
+        ortam = self._ortam({"GIT_CONFIG_GLOBAL": str(self.kok / "gitconfig")})
+        for _ in range(2):
+            sonuc = subprocess.run(["bash", str(calisma / "sunucu" / "calistir.sh"), "--simdi"],
+                                   cwd=str(calisma), capture_output=True, text=True,
+                                   timeout=180, env=ortam)
+            self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
         self.assertEqual((calisma / "R.txt").read_text(), "v1\n")
-        self.assertEqual(self._git(calisma, "rev-parse", "HEAD"), iyi)
+        self.assertFalse((calisma / "logs" / ".bozuk_surum").exists())
 
 
 if __name__ == "__main__":

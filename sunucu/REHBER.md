@@ -62,9 +62,7 @@ Telegram'a mesaj geliyorsa ve hata görmüyorsan tamam. Bundan sonra bot hedef s
 | Servis günlüğü (Telegram komutları, saatlik çalışma) | `journalctl -u otoxtra-ops -n 100` / `journalctl -u otoxtra -n 100` |
 | Yedek günlüğü | `journalctl -u otoxtra-yedek -n 100` |
 
-**Kod güncellemesi otomatiktir.** GitHub'da bir PR Merge edilince sunucu en geç bir sonraki saat başında yeni kodu çeker ve testlerden geçirir. Testler geçmezse **eski sürüme döner** ve Telegram'a "Güncelleme geri alındı" mesajı atar. Senin bir şey yapmana gerek yok.
-
-**İstersen anında:** Telegram'dan `/guncelle` yaz (bkz. aşağıdaki "Telegram komutları" bölümü).
+**Kod güncellemesi OTOMATİK DEĞİLDİR.** Sunucu GitHub'dan kendiliğinden kod çekmez; saatlik çalıştırıcı kodu değiştirmez. Yeni sürümü yalnızca sen Telegram'dan `/guncelle` yazarak uygularsın (bkz. aşağıdaki "Telegram komutları" bölümü). Güncelleme sonrası haber zamanlayıcısı bir sonraki saatte yeni kodla çalışır.
 
 ---
 
@@ -74,7 +72,7 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 | Komut | Ne yapar |
 |---|---|
 | `/guncelle` | GitHub'daki yeni sürümü uygular. Yeni sürüm yoksa **hiçbir şey yapmaz** ve yeniden başlatmaz. |
-| `/geri_al` | Son güncellemeden önceki sürüme döner. Geri alınan sürüm bir daha otomatik uygulanmaz. |
+| `/geri_al` | Son güncellemeden önceki sürüme döner. Geri alınan (reddedilen) sürüm `/guncelle` ile de bir daha uygulanmaz; düzeltilmiş yeni bir sürüm gerekir. |
 | `/surum` | Çalışan sürümü, son commit'i ve geri alınabilir sürümü gösterir (salt okunur). |
 | `/yardim` | Komut listesi. |
 
@@ -89,7 +87,7 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
-**Telegram komut kanalı:** Komutlar ayrı bir süreçte okunur ve Telegram'ın güncelleme kuyruğu **onaylanmaz**; haber paylaşımının fotoğraf kuyruğu bu yüzden etkilenmez. Servis ilk başladığında bekleyen eski mesajlar yok sayılır.
+**Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Haber/fotoğraf kuyruğu bu servis tarafından `data/telegram_updates_state.json` dosyasına yazılır; çalıştırıcı (`otoxtra.service`) Telegram'ı kendisi okumaz, bu dosyadan tüketir. Böylece iki süreç aynı bot tokenıyla yarışmaz (Telegram 409 çakışması oluşmaz) ve aynı güncelleme iki kez işlenmez. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.
 
 ---
 

@@ -1,4 +1,4 @@
-# otoXtra saatlik çalıştırma: kod güncelleme (calistir.sh) + runner.
+# otoXtra saatlik çalıştırma: yalnızca runner (calistir.sh). Kod GÜNCELLEMEZ; güncelleme Telegram /guncelle ile manuel.
 # Zamanlayıcı: otoxtra.timer. Elle: sudo systemctl start otoxtra.service
 [Unit]
 Description=otoXtra bot calistirici (saatlik)

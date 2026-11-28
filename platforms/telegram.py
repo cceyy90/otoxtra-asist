@@ -3,9 +3,11 @@ platforms/telegram.py
 Basit Telegram mesaj gonderim katmani.
 """
 
+import fcntl
 import json
 import os
 import re
+from contextlib import contextmanager
 from typing import Optional
 from urllib.parse import quote, quote_plus
 
@@ -17,6 +19,11 @@ from core.logger import log
 
 def _get_env(name: str) -> str:
     return (os.environ.get(name, "") or "").strip()
+
+
+def _api_base() -> str:
+    """Telegram API kök adresi. Üretimde varsayılan; yalnızca testlerde TELEGRAM_API_BASE ile değişir."""
+    return (_get_env("TELEGRAM_API_BASE") or "https://api.telegram.org").rstrip("/")
 
 
 def _sanitize_log_text(text: object, bot_token: str = "", limit: int = 250) -> str:
@@ -134,7 +141,7 @@ def send_message(text: str) -> bool:
         log("telegram.send_message: TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID eksik", "WARNING")
         return False
 
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    url = f"{_api_base()}/bot{bot_token}/sendMessage"
     payload = {
         "chat_id": chat_id,
         "text": text.strip(),
@@ -168,6 +175,29 @@ def send_message(text: str) -> bool:
 
 def _state_file_path() -> str:
     return os.path.join(get_project_root(), "data", "telegram_updates_state.json")
+
+
+def ops_tuketici_mi() -> bool:
+    """
+    True ise getUpdates'i yalnızca operasyon servisi (core/ops_bot.py) çağırır.
+    Runner bu modda Telegram güncellemelerini kendisi okumaz/onaylamaz; yalnızca
+    operasyon servisinin yazdığı kuyruk durumunu (telegram_updates_state.json) tüketir.
+    calistir.sh bu modu ayarlar. Varsayılan (boş) eski davranıştır.
+    """
+    return _get_env("TELEGRAM_TUKETICI").lower() == "ops"
+
+
+@contextmanager
+def durum_kilidi():
+    """telegram_updates_state.json okuma-değiştirme-yazma bölgelerini runner ile operasyon servisi arasında serileştirir."""
+    yol = os.path.join(get_project_root(), "data", ".telegram_durum.lock")
+    os.makedirs(os.path.dirname(yol), exist_ok=True)
+    with open(yol, "a") as tutamac:
+        fcntl.flock(tutamac, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(tutamac, fcntl.LOCK_UN)
 
 
 def _load_state() -> dict:
@@ -245,7 +275,7 @@ def _telegram_api_get(method: str, params: Optional[dict] = None, timeout: int =
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     if not bot_token:
         return None
-    url = f"https://api.telegram.org/bot{bot_token}/{method}"
+    url = f"{_api_base()}/bot{bot_token}/{method}"
     try:
         response = requests.get(url, params=params or {}, timeout=timeout)
         if response.status_code >= 400:
@@ -499,7 +529,7 @@ def _download_telegram_file(file_id: str, update_id: int, message_id: int) -> st
     safe_ext = ext if ext.lower() in {".jpg", ".jpeg", ".png", ".webp"} else ".jpg"
     local_path = os.path.join(media_dir, f"tg_{update_id}_{message_id}{safe_ext}")
 
-    file_url = f"https://api.telegram.org/file/bot{bot_token}/{file_path}"
+    file_url = f"{_api_base()}/file/bot{bot_token}/{file_path}"
     try:
         with requests.get(file_url, stream=True, timeout=30) as response:
             if response.status_code >= 400:
@@ -520,7 +550,15 @@ def consume_pending_shareable_content() -> Optional[dict]:
     Telegram sohbetinden gelen (gorsel + aciklama) ilk mesaji alir, indirir
     ve bot pipeline'inda haber benzeri islenecek payload dondurur.
     Bulunamazsa None dondurur.
+    Ops modunda (ops_tuketici_mi) getUpdates çağrılmaz; kuyruk kilit altında tüketilir.
     """
+    if ops_tuketici_mi():
+        with durum_kilidi():
+            return _consume_pending_icerik(ops_modu=True)
+    return _consume_pending_icerik(ops_modu=False)
+
+
+def _consume_pending_icerik(ops_modu: bool) -> Optional[dict]:
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     chat_id = _get_env("TELEGRAM_CHAT_ID")
     if not bot_token or not chat_id:
@@ -533,7 +571,7 @@ def consume_pending_shareable_content() -> Optional[dict]:
     if not isinstance(pending_groups, list):
         pending_groups = []
 
-    updates_result = _telegram_api_get(
+    updates_result = None if ops_modu else _telegram_api_get(
         "getUpdates",
         {
             "offset": last_update_id + 1,
@@ -640,11 +678,82 @@ def consume_pending_shareable_content() -> Optional[dict]:
     return selected_payload
 
 
+def _chat_id_of(update: dict) -> str:
+    mesaj = update.get("message") if isinstance(update, dict) else None
+    if not isinstance(mesaj, dict):
+        return ""
+    return str((mesaj.get("chat") or {}).get("id", "")).strip()
+
+
+def ops_poll_once(long_poll_seconds: int = 25) -> Optional[list]:
+    """
+    Operasyon servisinin TEK getUpdates çağrısı (TELEGRAM_TUKETICI=ops modunda).
+
+    - offset = son onaylanan update_id + 1. Telegram, bu offset'in altındaki güncellemeleri
+      onaylar ve bir daha döndürmez; böylece aynı güncelleme tekrar işlenmez.
+    - Fotoğraf/başlık adayları telegram_updates_state.json içine (kilit altında) yazılır;
+      runner consume_pending_shareable_content bunları oradan alır.
+    - Dönüş: yetkili sohbetten gelen ham güncelleme listesi (komut ayrıştırması çağıranda).
+      None: Telegram'a ulaşılamadı; hiçbir durum değişmedi.
+    - İlk başlatmada (durum dosyası yok) bekleyen eski güncellemeler onaylanır ve yok sayılır.
+    """
+    bot_token = _get_env("TELEGRAM_BOT_TOKEN")
+    chat_id = _get_env("TELEGRAM_CHAT_ID")
+    if not bot_token or not chat_id:
+        return None
+
+    with durum_kilidi():
+        onceki = _load_state()
+    son = int(onceki["last_update_id"])
+
+    if not onceki["state_exists"]:
+        ilk = _telegram_api_get(
+            "getUpdates",
+            {"limit": 100, "allowed_updates": json.dumps(["message"])},
+            timeout=20,
+        )
+        if ilk is None:
+            return None
+        ids = [int(u.get("update_id", 0) or 0) for u in ilk.get("result", []) if isinstance(u, dict)]
+        with durum_kilidi():
+            _save_state(max(ids or [0]), [])
+        log(f"telegram ops: ilk başlatma, {len(ids)} bekleyen eski güncelleme yok sayıldı", "INFO")
+        return []
+
+    veri = _telegram_api_get(
+        "getUpdates",
+        {
+            "offset": son + 1,
+            "limit": 100,
+            "timeout": int(long_poll_seconds),
+            "allowed_updates": json.dumps(["message"]),
+        },
+        timeout=int(long_poll_seconds) + 15,
+    )
+    if veri is None:
+        return None
+
+    guncellemeler = [u for u in veri.get("result", []) if isinstance(u, dict)]
+    en_yuksek = max([son] + [int(u.get("update_id", 0) or 0) for u in guncellemeler])
+    with durum_kilidi():
+        guncel = _load_state()
+        pending = guncel["pending_groups"]
+        adaylar = _build_grouped_candidates(guncellemeler, chat_id) if guncellemeler else []
+        if adaylar:
+            pending = _merge_pending_groups(pending, adaylar)
+        if en_yuksek != son or adaylar:
+            _save_state(en_yuksek, pending)
+    yetkili = [u for u in guncellemeler if _chat_id_of(u) == chat_id]
+    # Kuyruk komutu (/kuyruk vb.) yanıtı: runner artık getUpdates görmediği için burada verilir.
+    _handle_queue_commands(yetkili, chat_id)
+    return yetkili
+
+
 def _telegram_api_post(method: str, payload: Optional[dict] = None, timeout: int = 20) -> Optional[dict]:
     bot_token = _get_env("TELEGRAM_BOT_TOKEN")
     if not bot_token:
         return None
-    url = f"https://api.telegram.org/bot{bot_token}/{method}"
+    url = f"{_api_base()}/bot{bot_token}/{method}"
     try:
         response = requests.post(url, json=payload or {}, timeout=timeout)
         if response.status_code >= 400:

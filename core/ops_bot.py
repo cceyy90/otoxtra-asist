@@ -8,13 +8,16 @@ Desteklenen komutlar (SABİT liste; başka hiçbir metin çalıştırılmaz, kab
   /yardim     komut listesi
 
 Güvenlik kuralları:
-  - Yalnızca TELEGRAM_CHAT_ID'den gelen mesajlar işlenir.
-  - getUpdates çağrısında offset GÖNDERİLMEZ. Bu süreç Telegram güncellemelerini ONAYLAMAZ;
-    böylece runner'ın fotoğraf kuyruğu (data/telegram_updates_state.json) etkilenmez.
-  - İşlenen son update_id data/ops_telegram_state.json içinde tutulur. Her komut, çalıştırılmadan
-    ÖNCE kaydedilir: süreç komut ortasında çökse bile aynı komut iki kez çalışmaz.
+  - Yalnızca TELEGRAM_CHAT_ID'den gelen mesajlar işlenir. Başka sohbet/kullanıcı yetkisi yoktur.
+  - getUpdates TEK yerden çağrılır: platforms.telegram.ops_poll_once (bu süreç). Runner
+    (TELEGRAM_TUKETICI=ops iken) getUpdates çağırmaz; fotoğraf adaylarını aynı kalıcı kuyruk
+    dosyasından (data/telegram_updates_state.json) kilit altında tüketir. Böylece iki tüketici
+    yarışmaz ve 409 çakışması oluşmaz.
+  - Offset = son onaylanan update_id + 1. Onaylanan güncelleme Telegram'dan bir daha gelmez;
+    komutlar onaylandıktan sonra çalışır, bu yüzden aynı komut iki kez çalışmaz.
   - İlk başlatmada bekleyen eski mesajlar yok sayılır (eski bir /guncelle yeniden çalışmaz).
   - Güncelleme/geri alma başarılıysa süreç çıkar (kod 0); systemd (Restart=always) yeni kodla başlatır.
+    Aynı toplu mesajda bundan sonra gelen komutlar iptal edilir ve kullanıcıya bildirilir.
 
 Çalıştırma:
   python -m core.ops_bot                    sürekli döngü (systemd: otoxtra-ops.service)
@@ -24,7 +27,6 @@ Güvenlik kuralları:
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import subprocess
 import sys
@@ -34,7 +36,7 @@ from typing import Callable, Optional
 
 _ROOT = Path(__file__).resolve().parent.parent
 
-POLL_SANIYE = 15
+POLL_SANIYE = 25  # uzun poll süresi (Telegram long polling)
 GUNCELLEME_ZAMAN_ASIMI = 1500  # saniye (test + pip süresi dahil)
 OPS_BIRIM_ADI = "otoxtra-ops.service"
 
@@ -86,30 +88,6 @@ def _env(ad: str) -> str:
     return (os.environ.get(ad, "") or "").strip()
 
 
-def _durum_yolu() -> Path:
-    return _ROOT / "data" / "ops_telegram_state.json"
-
-
-def load_state() -> Optional[int]:
-    """Son işlenen update_id. Dosya yoksa ya da bozuksa None (ilk başlatma gibi davranılır)."""
-    yol = _durum_yolu()
-    if not yol.exists():
-        return None
-    try:
-        veri = json.loads(yol.read_text(encoding="utf-8"))
-        return int(veri.get("son_update_id", 0))
-    except Exception:
-        return None
-
-
-def save_state(son_update_id: int) -> None:
-    yol = _durum_yolu()
-    yol.parent.mkdir(parents=True, exist_ok=True)
-    gecici = yol.with_suffix(".json.tmp")
-    gecici.write_text(json.dumps({"son_update_id": int(son_update_id)}), encoding="utf-8")
-    os.replace(gecici, yol)
-
-
 def komut_coz(metin: str) -> Optional[str]:
     """Metnin ilk kelimesini sabit komut tablosuyla eşler. Eşleşmezse None (hiçbir şey çalışmaz)."""
     if not metin or not metin.strip():
@@ -118,13 +96,6 @@ def komut_coz(metin: str) -> Optional[str]:
     if "@" in ilk:  # /guncelle@BotAdi
         ilk = ilk.split("@", 1)[0]
     return KOMUTLAR.get(ilk)
-
-
-def _uid(update: dict) -> Optional[int]:
-    try:
-        return int(update.get("update_id", 0))
-    except (TypeError, ValueError):
-        return None
 
 
 def _komut_al(update: dict, chat_id: str) -> Optional[str]:
@@ -240,55 +211,27 @@ def komutu_calistir(komut: str, bildir: Callable[[str], object]) -> bool:
     return bool(yeniden_baslat and kod == 0)
 
 
-def isle(
-    updates: list,
-    son_id: int,
-    chat_id: str,
-    bildir: Callable[[str], object],
-) -> tuple[int, bool]:
+def isle(updates: list, chat_id: str, bildir: Callable[[str], object]) -> bool:
     """
-    Bekleyen güncellemeleri işler. (yeni son_id, yeniden_baslat) döner.
-    Komut sırayla ve yalnızca bir kez çalışır; her komut öncesi durum kaydedilir.
+    ops_poll_once'ın döndürdüğü (zaten onaylanmış, yetkili sohbetten) güncellemeleri işler.
+    Komutlar sırayla ve yalnızca bir kez çalışır. Yeniden başlatma gerekirse True döner.
     """
-    yeni: list[tuple[int, str]] = []
-    en_yuksek = son_id
+    komutlar: list[str] = []
     for update in updates:
         if not isinstance(update, dict):
             continue
-        uid = _uid(update)
-        if uid is None:
-            continue
-        en_yuksek = max(en_yuksek, uid)
-        if uid <= son_id:
-            continue
         komut = _komut_al(update, chat_id)
         if komut:
-            yeni.append((uid, komut))
+            komutlar.append(komut)
 
-    yeni.sort(key=lambda p: p[0])
-    for uid, komut in yeni:
-        save_state(uid)  # çalıştırmadan ÖNCE kaydet (en fazla bir kez)
-        _log(f"komut alındı: {komut} (update {uid})")
+    for sira, komut in enumerate(komutlar):
+        _log(f"komut alındı: {komut}")
         if komutu_calistir(komut, bildir):
-            return uid, True  # kalan komutlar bir sonraki (yeni kodlu) süreçte işlenir
-
-    if en_yuksek != son_id:
-        save_state(en_yuksek)
-    return en_yuksek, False
-
-
-def _bekleyen_guncellemeler() -> Optional[list]:
-    from platforms.telegram import _telegram_api_get
-
-    veri = _telegram_api_get(
-        "getUpdates",
-        {"limit": 100, "allowed_updates": json.dumps(["message"])},
-        timeout=20,
-    )
-    if veri is None:
-        return None
-    sonuc = veri.get("result", [])
-    return sonuc if isinstance(sonuc, list) else []
+            kalan = len(komutlar) - sira - 1
+            if kalan:
+                bildir(f"Güncelleme sonrası {kalan} komut iptal edildi; gerekirse yeniden gönder.")
+            return True
+    return False
 
 
 def hata_bildir(birim: str) -> None:
@@ -301,7 +244,7 @@ def hata_bildir(birim: str) -> None:
 
 
 def dongu() -> int:
-    from platforms.telegram import send_message
+    from platforms.telegram import ops_poll_once, send_message
 
     chat_id = _env("TELEGRAM_CHAT_ID")
     if not _env("TELEGRAM_BOT_TOKEN") or not chat_id:
@@ -312,30 +255,19 @@ def dongu() -> int:
     def bildir(metin: str) -> object:
         return send_message(metin[:3500])
 
-    son_id = load_state()
-    _log(f"başladı (son update: {son_id if son_id is not None else 'yok'})")
+    _log("başladı (tek getUpdates tüketicisi)")
     while True:
         try:
-            updates = _bekleyen_guncellemeler()
+            updates = ops_poll_once(long_poll_seconds=POLL_SANIYE)
             if updates is None:
                 time.sleep(POLL_SANIYE)
                 continue
-
-            if son_id is None:
-                # İlk başlatma: bekleyen eski mesajlar işlenmez.
-                son_id = max([_uid(u) or 0 for u in updates if isinstance(u, dict)] or [0])
-                save_state(son_id)
-                _log(f"ilk başlatma: {len(updates)} bekleyen güncelleme yok sayıldı")
-            else:
-                if len(updates) >= 100:
-                    _log("100+ bekleyen Telegram güncellemesi; yalnızca ilk 100 okundu", "WARNING")
-                son_id, yeniden_baslat = isle(updates, son_id, chat_id, bildir)
-                if yeniden_baslat:
-                    _log("güncelleme/geri alma sonrası süreç kontrollü olarak yeniden başlatılıyor")
-                    return 0
-        except Exception as exc:  # döngü servisi düşürmesin; durum her komutta zaten kaydedildi
+            if isle(updates, chat_id, bildir):
+                _log("güncelleme/geri alma sonrası süreç kontrollü olarak yeniden başlatılıyor")
+                return 0
+        except Exception as exc:  # döngü servisi düşürmesin
             _log(f"döngü hatası: {type(exc).__name__}", "ERROR")
-        time.sleep(POLL_SANIYE)
+            time.sleep(POLL_SANIYE)
 
 
 def main(argv: Optional[list[str]] = None) -> int:

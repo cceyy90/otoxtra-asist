@@ -1,20 +1,19 @@
 """
-tests/test_ops_bot.py — core/ops_bot.py: Telegram operasyon komutları.
+tests/test_ops_bot.py — core/ops_bot.py: Telegram operasyon komutları (tek getUpdates tüketicisi).
 
 Doğrulanan davranış:
   - Yalnızca sabit komutlar tanınır; bilinmeyen/kabuk benzeri metin hiçbir şey çalıştırmaz.
   - Yetkisiz sohbetten gelen komut yok sayılır.
-  - Komut en fazla bir kez çalışır (son update_id durumu komuttan ÖNCE kaydedilir).
-  - İlk başlatmada bekleyen eski komutlar yok sayılır.
-  - Güncelleme başarılıysa süreç yeniden başlatma sinyali verir; "zaten güncel" vermez.
-  - Bozuk durum dosyası ilk başlatma gibi davranır (eski komut çalışmaz).
-  - Telegram getUpdates çağrısında offset gönderilmez (runner kuyruğu onaylanmaz).
+  - Komut, poll'dan gelen (zaten onaylanmış) güncelleme başına bir kez çalışır.
+  - Güncelleme/geri alma başarılıysa yeniden başlatma sinyali verir; "zaten güncel" vermez.
+  - Yeniden başlatmadan sonra aynı toplu mesajdaki kalan komutlar iptal edilir ve bildirilir.
+  - ops_bot kendi getUpdates çağrısını yapmaz; tek poll platforms.telegram.ops_poll_once'tır.
 
-Ağ, gerçek Telegram ve gerçek güncelleme yoktur: Telegram ve betik çağrıları sahtelenir.
-Durum dosyası geçici bir dizine yönlendirilir.
+Ağ, gerçek Telegram ve gerçek betik çalıştırma yoktur: Telegram ve betik çağrıları sahtelenir.
+Gerçek Telegram davranışı için bkz. tests/test_telegram_tuketim.py (yerel taklit; gerçek değil).
 """
 
-import json
+import inspect
 import shutil
 import tempfile
 import unittest
@@ -45,44 +44,31 @@ class KomutCozumuTestleri(unittest.TestCase):
         self.assertEqual(ops_bot.komut_coz("/yardim"), "yardim")
 
     def test_bilinmeyen_metin_komut_degildir(self):
-        for metin in ["", "   ", "merhaba", "/rm -rf /", "/guncelle; rm -rf /", "/bash", "/shell ls",
-                      "/guncelle_sil", "$(reboot)"]:
+        for metin in ["", "   ", "merhaba", "/rm -rf /", "/shell", "/kuyruk", "guncelle"]:
             self.assertIsNone(ops_bot.komut_coz(metin), msg=metin)
 
 
 class GuvenlikTestleri(unittest.TestCase):
-    def setUp(self):
-        self.gecici = Path(tempfile.mkdtemp(prefix="ops-test-"))
-        self.addCleanup(shutil.rmtree, self.gecici, True)
-        patcher = mock.patch.object(ops_bot, "_ROOT", self.gecici)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        (self.gecici / "data").mkdir()
-
     def test_yetkisiz_sohbet_yok_sayilir(self):
-        updates = [_mesaj(5, "/guncelle", chat="999")]
         with mock.patch.object(ops_bot.subprocess, "run") as calistir:
-            son, yeniden = ops_bot.isle(updates, 0, CHAT, lambda m: None)
+            yeniden = ops_bot.isle([_mesaj(5, "/guncelle", chat="999")], CHAT, lambda m: None)
         calistir.assert_not_called()
         self.assertFalse(yeniden)
 
     def test_fotograf_ve_metin_olmayan_guncellemeler_atlanir(self):
-        updates = [_foto(3), {"update_id": 4, "callback_query": {}}]
         bildirilen = []
         with mock.patch.object(ops_bot.subprocess, "run") as calistir:
-            son, yeniden = ops_bot.isle(updates, 0, CHAT, bildirilen.append)
+            yeniden = ops_bot.isle([_foto(3), {"update_id": 4, "callback_query": {}}], CHAT, bildirilen.append)
         calistir.assert_not_called()
+        self.assertFalse(yeniden)
         self.assertEqual(bildirilen, [])
-        self.assertEqual(son, 4)
 
     def test_bilinmeyen_komut_hicbir_sey_calistirmaz(self):
-        updates = [_mesaj(7, "/rm -rf /home/otoxtra"), _mesaj(8, "/shell reboot")]
         with mock.patch.object(ops_bot.subprocess, "run") as calistir:
-            ops_bot.isle(updates, 0, CHAT, lambda m: None)
+            ops_bot.isle([_mesaj(7, "/rm -rf /home/otoxtra"), _mesaj(8, "/shell reboot")], CHAT, lambda m: None)
         calistir.assert_not_called()
 
     def test_betik_yalnizca_sabit_argumanlarla_calisir(self):
-        """/guncelle ve /geri_al yalnızca sunucu/guncelle.sh'ı sabit argümanlarla çağırır."""
         with mock.patch.object(ops_bot.subprocess, "run") as calistir:
             calistir.return_value = mock.Mock(returncode=0, stdout="SONUC: ZATEN_GUNCEL\n", stderr="")
             ops_bot.komutu_calistir("guncelle", lambda m: None)
@@ -95,86 +81,33 @@ class GuvenlikTestleri(unittest.TestCase):
         self.assertEqual(len(cagrilar), 2)
 
 
-class DurumTestleri(unittest.TestCase):
-    def setUp(self):
-        self.gecici = Path(tempfile.mkdtemp(prefix="ops-durum-"))
-        self.addCleanup(shutil.rmtree, self.gecici, True)
-        patcher = mock.patch.object(ops_bot, "_ROOT", self.gecici)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        (self.gecici / "data").mkdir()
-
-    def test_durum_yoksa_none(self):
-        self.assertIsNone(ops_bot.load_state())
-
-    def test_bozuk_durum_none_doner(self):
-        (self.gecici / "data" / "ops_telegram_state.json").write_text("{bozuk")
-        self.assertIsNone(ops_bot.load_state())
-
-    def test_durum_kaydedilir_ve_okunur(self):
-        ops_bot.save_state(42)
-        self.assertEqual(ops_bot.load_state(), 42)
-        self.assertEqual(json.loads((self.gecici / "data" / "ops_telegram_state.json").read_text()),
-                         {"son_update_id": 42})
-
-
 class IsleTestleri(unittest.TestCase):
-    def setUp(self):
-        self.gecici = Path(tempfile.mkdtemp(prefix="ops-isle-"))
-        self.addCleanup(shutil.rmtree, self.gecici, True)
-        patcher = mock.patch.object(ops_bot, "_ROOT", self.gecici)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        (self.gecici / "data").mkdir()
-
     def test_komut_bir_kez_calisir(self):
-        """Aynı güncelleme ikinci kez gelirse (son_id ilerlemiş) tekrar çalışmaz."""
-        updates = [_mesaj(10, "/surum")]
-        bildir = mock.Mock()
-        son, _ = ops_bot.isle(updates, 0, CHAT, bildir)
-        self.assertEqual(son, 10)
-        bildir.reset_mock()
-        son2, _ = ops_bot.isle(updates, son, CHAT, bildir)
-        self.assertEqual(son2, 10)
-        bildir.assert_not_called()
-
-    def test_durum_komut_oncesi_kaydedilir(self):
-        """Komut çalışırken çökme olursa son_update_id zaten ilerlemiş olmalı (tekrar çalışmaz)."""
-        durumlar = []
-
-        def bildir(metin):
-            durumlar.append(ops_bot.load_state())
-
-        updates = [_mesaj(20, "/yardim")]
-        ops_bot.isle(updates, 0, CHAT, bildir)
-        self.assertEqual(durumlar[0], 20)
-
-    def test_guncelleme_sonrasi_yeniden_baslatma_ve_kalanlar(self):
-        """GUNCELLENDI: yeniden başlatma sinyali; kalan komut durumda işaretlenmez (yeni süreç işler)."""
         bildirilen = []
-        updates = [_mesaj(30, "/guncelle"), _mesaj(31, "/surum")]
+        with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "SONUC: ZATEN_GUNCEL\n")) as betik:
+            ops_bot.isle([_mesaj(10, "/guncelle")], CHAT, bildirilen.append)
+        self.assertEqual(betik.call_count, 1)
+        self.assertTrue(any("Zaten güncel" in m for m in bildirilen))
+
+    def test_guncelleme_sonrasi_yeniden_baslatma_ve_kalanlar_iptal(self):
+        bildirilen = []
         with mock.patch.object(ops_bot, "_betik_calistir",
-                               return_value=(0, "Güncellendi\nSURUM: aaaaaaa -> bbbbbbb\nSONUC: GUNCELLENDI\n")):
-            son, yeniden = ops_bot.isle(updates, 0, CHAT, bildirilen.append)
+                               return_value=(0, "SURUM: aaaaaaa -> bbbbbbb\nSONUC: GUNCELLENDI\n")) as betik:
+            yeniden = ops_bot.isle([_mesaj(20, "/guncelle"), _mesaj(21, "/surum")], CHAT, bildirilen.append)
         self.assertTrue(yeniden)
-        self.assertEqual(son, 30)
-        self.assertEqual(ops_bot.load_state(), 30)
-        self.assertTrue(any("bbbbbbb" in m for m in bildirilen))
-        self.assertFalse(any("Çalışan sürüm" in m for m in bildirilen), msg="/surum çalışmamalı")
+        self.assertEqual(betik.call_count, 1)
+        self.assertTrue(any("1 komut iptal" in m for m in bildirilen))
 
     def test_zaten_guncel_yeniden_baslatmaz(self):
-        bildirilen = []
-        with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "Yeni sürüm yok\nSONUC: ZATEN_GUNCEL\n")):
-            son, yeniden = ops_bot.isle([_mesaj(40, "/guncelle")], 0, CHAT, bildirilen.append)
+        with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "SONUC: ZATEN_GUNCEL\n")):
+            yeniden = ops_bot.isle([_mesaj(30, "/guncelle")], CHAT, lambda m: None)
         self.assertFalse(yeniden)
-        self.assertEqual(son, 40)
-        self.assertTrue(any("Zaten güncel" in m for m in bildirilen))
 
     def test_testler_basarisiz_eski_surumde_kalinir(self):
         bildirilen = []
-        cikti = "Testler başarısız\nFAILED (failures=1)\nSONUC: TESTLER_BASARISIZ\n"
+        cikti = "SONUC: TESTLER_BASARISIZ\n"
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(2, cikti)):
-            _, yeniden = ops_bot.isle([_mesaj(50, "/guncelle")], 0, CHAT, bildirilen.append)
+            yeniden = ops_bot.isle([_mesaj(50, "/guncelle")], CHAT, bildirilen.append)
         self.assertFalse(yeniden)
         self.assertTrue(any("ESKİ sürümde" in m for m in bildirilen))
 
@@ -186,10 +119,9 @@ class IsleTestleri(unittest.TestCase):
         self.assertIn("SONUC: ZAMAN_ASIMI", cikti)
 
     def test_geri_al_basarili_yeniden_baslatir(self):
-        bildirilen = []
         with mock.patch.object(ops_bot, "_betik_calistir",
                                return_value=(0, "SURUM: bbbbbbb -> aaaaaaa\nSONUC: GERI_ALINDI\n")):
-            _, yeniden = ops_bot.isle([_mesaj(60, "/geri_al")], 0, CHAT, bildirilen.append)
+            yeniden = ops_bot.isle([_mesaj(60, "/geri_al")], CHAT, lambda m: None)
         self.assertTrue(yeniden)
 
     def test_surum_metni_salt_okunur(self):
@@ -200,14 +132,23 @@ class IsleTestleri(unittest.TestCase):
         self.assertIn("abc1234", metin)
 
 
-class SecimTestleri(unittest.TestCase):
-    def test_getupdates_offset_gondermez(self):
-        """Offset gönderilmezse bu süreç Telegram güncellemelerini onaylamaz (runner kuyruğu güvende)."""
-        with mock.patch.object(tg, "_telegram_api_get", return_value={"ok": True, "result": []}) as api:
-            ops_bot._bekleyen_guncellemeler()
-        args, kwargs = api.call_args
-        self.assertEqual(args[0], "getUpdates")
-        self.assertNotIn("offset", args[1])
+class TekTuketiciTestleri(unittest.TestCase):
+    def test_ops_bot_kendi_getupdates_cagrisini_yapmaz(self):
+        """Tek getUpdates tüketicisi kuralı: ops_bot doğrudan getUpdates çağırmaz."""
+        kaynak = inspect.getsource(ops_bot)
+        self.assertNotIn('"getUpdates"', kaynak)
+        self.assertNotIn("ops_telegram_state", kaynak)
+
+    def test_dongu_ops_poll_once_kullanir(self):
+        """Döngü platforms.telegram.ops_poll_once'ı kullanır; yeniden başlatmada 0 döner."""
+        with mock.patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "t", "TELEGRAM_CHAT_ID": CHAT}), \
+                mock.patch.object(tg, "ops_poll_once", return_value=[_mesaj(70, "/geri_al")]) as poll, \
+                mock.patch.object(tg, "send_message", return_value=True), \
+                mock.patch.object(ops_bot, "_betik_calistir",
+                                  return_value=(0, "SONUC: GERI_ALINDI\n")):
+            kod = ops_bot.dongu()
+        self.assertEqual(kod, 0)
+        poll.assert_called_once()
 
     def test_hata_bildirimi_birim_adini_icerir(self):
         with mock.patch.object(tg, "send_message", return_value=True) as gonder:

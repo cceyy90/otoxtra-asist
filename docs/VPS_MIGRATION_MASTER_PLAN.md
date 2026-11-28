@@ -194,7 +194,8 @@ Ortak olan: dizin düzeni, env dosyası, bot başına kullanıcı, yedek ve geri
 ### 6.4 Güncelleme ve geri alma (çalışan sürüm sabit kalır)
 **İlke:** Çalışan bir süreç, ömrü boyunca **tek bir sürümün** kodunu kullanır.
 
-- **Faz 1 (geçici kural):** K-1 giderilene kadar otomatik güncelleme **kapalıdır**. Güncelleme yalnızca insanın elle başlattığı, çalışma olmadığı doğrulanmış bir işlemdir. K-1, OTX-104 ile düzeltilir (güncelleme yalnızca runner kilidi alınabiliyorsa yapılır, kilit tutulurken değil `exec` öncesi bırakılır).
+- **Güncel karar (PR #5):** Otomatik güncelleme **tamamen kaldırıldı** (saatlik güncelleme yok, `calistir.sh` git işlemi yapmaz). Güncelleme yalnızca Telegram `/guncelle` ile manuel başlar; `/geri_al` önceki sürüme döner. Telegram `getUpdates` tek tüketici (`otoxtra-ops.service`) olarak yeniden tasarlandı.
+- **Faz 1 (geçici kural, tarihçe):** K-1 giderilene kadar otomatik güncelleme **kapalıdır**. Güncelleme yalnızca insanın elle başlattığı, çalışma olmadığı doğrulanmış bir işlemdir. K-1, OTX-104 ile düzeltilir (güncelleme yalnızca runner kilidi alınabiliyorsa yapılır, kilit tutulurken değil `exec` öncesi bırakılır).
 - **Faz 2 (kalıcı):** Her sürüm `surumler/<sha>/` içinde değişmez bir dizindir. `guncel` bağlantısı **atomik** değiştirilir. Süreç başlarken `realpath` ile **gerçek sürüm dizinini çözer** ve `cwd`/`PYTHONPATH`'i o gerçek yola sabitler. Böylece bağlantı değişse de çalışan süreç sonradan yeni sürümden modül yüklemez. Sürüm başına `venv` yerine `requirements` özetli ortak venv kullanılır.
 - **Durum şeması uyumu:** Durum dosyalarında yeni alan ekleme geriye uyumludur. Sürüm N+1'in yazdığı durum, sürüm N tarafından **okunabilmelidir** (rollback testi: eski kod + yeni durum). Şema bozan değişiklik ayrı major onayı ister.
 - **Rollback:** `guncel` ↔ `onceki` takası, git ve ağ gerektirmez. Otomatik geri alma: güncellemeden sonra ardışık 2 çalışmanın hata koduyla bitmesi (skip ve limit çıkışları hata sayılmaz). Bozuk sürüm işaretlenir, aynı sha tekrar denenmez (B-14).
@@ -477,7 +478,7 @@ Tüketici `icerik_anahtari` ve medya sha256'larını **kendisi yeniden hesaplar*
 - **Başarı:** Runner çalışırken `calistir.sh` **kodu değiştirmez**. Runner yokken güncelleme çalışır. Ardışık çağrılar bozulmaz.
 - **Testler:** Sahte uzak depo + tutulan kilit; mutasyon kanıtı. Ubuntu: T-UPD-RUN.
 - **Geri dönüş:** `git revert`; ayrıca Faz 1'de otomatik güncelleme zaten kapalıdır.
-- **Geçiş:** T-UPD-RUN geçti. **Yalnızca bu geçişten sonra** otomatik güncelleme açılabilir (D-03).
+- **Geçiş:** T-UPD-RUN geçti. (Not: PR #5 ile otomatik güncelleme ayrıca tamamen kaldırıldı; açılmayacak, yalnızca manuel `/guncelle` kalır.)
 
 #### OTX-105: Yedek ve geri yükleme güvenlik düzeltmeleri (K-2, K-11) [V]
 **Betik düzeltme | Etiket: ön tespitli blocker | Bağımlı: OTX-115 (v1 fixture) | Korunan: B-13, B-05**
@@ -996,7 +997,7 @@ REL-000 raporundan türetilir: video doğrulama (`ffprobe`), iki aşamalı yayı
 |---|---|---|---|
 | D-01 | Kod kaynağı: yeni GitHub hesabı/depo, baz sha doğrulaması, `YEDEK_KOD_ADRESI` | Yeni hesap + GitLab yedeği, import sonrası sha kontrolü | Faz 0 |
 | D-02 | Üretim VPS ve **ayrı test VPS** (yayın token'ı yok) | Ubuntu 24.04, 2 çekirdek/4 GB üretim, test için kısa süreli ucuz VPS | Faz 0 |
-| D-03 | Faz 1 boyunca otomatik güncelleme **kapalı** | Evet, OTX-104 + T-UPD-RUN geçene kadar | Faz 1 |
+| D-03 | Otomatik güncelleme **kaldırıldı** (PR #5); güncelleme yalnızca manuel Telegram `/guncelle` | Evet | Faz 1 |
 | D-04 | Gözlem eşikleri (Bölüm 12.3) | Olduğu gibi | Faz 1 |
 | D-05 | Yedek şifrelemesi: mevcut `openssl` CBC + MANIFEST mi, bütünlük korumalı yönteme geçiş mi | Bütünlük korumalı yönteme geçiş (v1 okuma korunur) | OTX-208 öncesi |
 | D-06 | İkinci yedek hedefi | Önce haftalık elle indirme (runbook), sonra otomatik harici hedef | Faz 2 |

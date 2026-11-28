@@ -10,8 +10,10 @@
 #   - İzlenen dosyalarda yerel değişiklik varsa güncelleme reddedilir (elle yapılan düzenleme ezilmez).
 #   - Yeni sürüm: fast-forward -> (requirements değiştiyse pip) -> birim testleri.
 #     Testler geçmezse eski sürüme dönülür; sürüm logs/.bozuk_surum'a yazılır ve bir daha uygulanmaz
-#     (calistir.sh ile aynı kayıt dosyası).
+#     (manuel /guncelle bu sürümü bir daha uygulamaz).
 #   - Başarılı güncellemede önceki sürüm logs/.onceki_surum'a yazılır (geri alma noktası).
+#   - Otomatik güncelleme YOKTUR: bu betik yalnızca Telegram /guncelle, /geri_al (ops servisi) ya da
+#     insan eliyle çağrılır. calistir.sh kodu hiçbir zaman çekmez.
 #
 # Çıktının son satırı her zaman "SONUC: <etiket>" biçimindedir (core/ops_bot.py bunu okur).
 # Çıkış kodları:
@@ -86,7 +88,7 @@ if [ "$MOD" = "--geri-al" ]; then
   if ! git diff --quiet "$ESKI" "$ONCEKI" -- requirements.txt; then
     paket_kur || log "UYARI: paket kurulumu başarısız (eski sürüm için gerekli paketler kontrol edilmeli)."
   fi
-  # Geri alınan sürüm, otomatik güncellemenin (calistir.sh) bir daha uygulamaması için işaretlenir.
+  # Geri alınan sürüm, bir daha /guncelle ile uygulanmasın diye işaretlenir.
   echo "$ESKI" > "$BOZUK_DOSYA"
   rm -f "$ONCEKI_DOSYA"
   echo "SURUM: ${ESKI:0:7} -> ${ONCEKI:0:7}"
