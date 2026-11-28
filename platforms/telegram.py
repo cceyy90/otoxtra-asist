@@ -3,8 +3,11 @@ platforms/telegram.py
 Basit Telegram mesaj gonderim katmani.
 """
 
+import json
 import os
+import re
 from typing import Optional
+from urllib.parse import quote, quote_plus
 
 import requests
 
@@ -14,6 +17,105 @@ from core.logger import log
 
 def _get_env(name: str) -> str:
     return (os.environ.get(name, "") or "").strip()
+
+
+def _sanitize_log_text(text: object, bot_token: str = "", limit: int = 250) -> str:
+    """Log metnindeki Telegram token'larini ve hassas URL'leri maskeler."""
+    raw = str(text or "")
+    if not raw:
+        return ""
+
+    sanitized = raw
+    if bot_token:
+        sanitized = sanitized.replace(bot_token, "[REDACTED]")
+        for encoded in (quote(bot_token, safe=""), quote_plus(bot_token)):
+            if encoded and encoded != bot_token:
+                sanitized = re.sub(
+                    re.escape(encoded),
+                    "[REDACTED]",
+                    sanitized,
+                    flags=re.IGNORECASE,
+                )
+        if ":" in bot_token:
+            _, secret_part = bot_token.split(":", 1)
+            if len(secret_part) >= 6:
+                sanitized = sanitized.replace(secret_part, "[REDACTED]")
+                for encoded_secret in (quote(secret_part, safe=""), quote_plus(secret_part)):
+                    if encoded_secret and encoded_secret != secret_part:
+                        sanitized = re.sub(
+                            re.escape(encoded_secret),
+                            "[REDACTED]",
+                            sanitized,
+                            flags=re.IGNORECASE,
+                        )
+
+    sanitized = re.sub(
+        r"(?:https?:\\?/\\?/)?api\.telegram\.org[^\s\"'<>]*",
+        "[REDACTED_URL]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
+    sanitized = re.sub(
+        r"https?:\\?/\\?/[^\s\"'<>]+",
+        "[REDACTED_URL]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
+    sanitized = re.sub(
+        r"(?:/?file)?/bot[^\s\"'<>]*",
+        "[REDACTED_URL]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
+    sanitized = re.sub(
+        r"\bbot\d+(?::|%3a)[A-Za-z0-9_%-]+",
+        "bot[REDACTED]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
+    sanitized = re.sub(
+        r"\b\d+(?::|%3a)[A-Za-z0-9_-]{6,}\b",
+        "[REDACTED]",
+        sanitized,
+        flags=re.IGNORECASE,
+    )
+    return sanitized[:limit]
+
+
+def _format_api_error(data: object, bot_token: str = "") -> str:
+    """Telegram API hata yanitindan yalnizca guvenli ozet alanlarini cikarir."""
+    if not isinstance(data, dict):
+        return f"gecersiz yanit ({type(data).__name__})"
+
+    parts: list[str] = []
+    error_code = data.get("error_code")
+    if isinstance(error_code, int) and not isinstance(error_code, bool):
+        parts.append(f"error_code={error_code}")
+
+    description = data.get("description")
+    if isinstance(description, str) and description.strip():
+        safe_desc = _sanitize_log_text(description.strip(), bot_token=bot_token, limit=250)
+        if safe_desc:
+            parts.append(safe_desc)
+
+    return " - ".join(parts) if parts else "ok=False"
+
+
+def _format_http_error(status_code: int, response_text: object, bot_token: str = "") -> str:
+    """HTTP hata logunu token veya hassas URL icermeden bicimlendirir."""
+    if isinstance(response_text, str):
+        stripped = response_text.strip()
+        if stripped.startswith("{") and len(stripped) <= 65536:
+            try:
+                parsed = json.loads(stripped)
+            except Exception:
+                parsed = None
+            if isinstance(parsed, dict) and (
+                (isinstance(parsed.get("error_code"), int) and not isinstance(parsed.get("error_code"), bool))
+                or (isinstance(parsed.get("description"), str) and parsed.get("description", "").strip())
+            ):
+                return f"HTTP {status_code}: {_format_api_error(parsed, bot_token=bot_token)}"
+    return f"HTTP {status_code}"
 
 
 def send_message(text: str) -> bool:
@@ -43,21 +145,24 @@ def send_message(text: str) -> bool:
         response = requests.post(url, json=payload, timeout=15)
         if response.status_code >= 400:
             log(
-                f"telegram.send_message HTTP {response.status_code}: {response.text[:300]}",
+                f"telegram.send_message {_format_http_error(response.status_code, response.text, bot_token)}",
                 "WARNING",
             )
             return False
 
         data = response.json()
         if not data.get("ok", False):
-            log(f"telegram.send_message API error: {str(data)[:300]}", "WARNING")
+            log(
+                f"telegram.send_message API error: {_format_api_error(data, bot_token)}",
+                "WARNING",
+            )
             return False
 
         log("telegram.send_message basarili", "INFO")
         return True
 
     except Exception as exc:
-        log(f"telegram.send_message hata: {exc}", "WARNING")
+        log(f"telegram.send_message hata: {type(exc).__name__}", "WARNING")
         return False
 
 
@@ -144,15 +249,21 @@ def _telegram_api_get(method: str, params: Optional[dict] = None, timeout: int =
     try:
         response = requests.get(url, params=params or {}, timeout=timeout)
         if response.status_code >= 400:
-            log(f"telegram.{method} HTTP {response.status_code}: {response.text[:250]}", "WARNING")
+            log(
+                f"telegram.{method} {_format_http_error(response.status_code, response.text, bot_token)}",
+                "WARNING",
+            )
             return None
         data = response.json()
         if not isinstance(data, dict) or not data.get("ok", False):
-            log(f"telegram.{method} API error: {str(data)[:300]}", "WARNING")
+            log(
+                f"telegram.{method} API error: {_format_api_error(data, bot_token)}",
+                "WARNING",
+            )
             return None
         return data
     except Exception as exc:
-        log(f"telegram.{method} hata: {exc}", "WARNING")
+        log(f"telegram.{method} hata: {type(exc).__name__}", "WARNING")
         return None
 
 
@@ -400,7 +511,7 @@ def _download_telegram_file(file_id: str, update_id: int, message_id: int) -> st
                         out.write(chunk)
         return local_path
     except Exception as exc:
-        log(f"telegram.file download hata: {exc}", "WARNING")
+        log(f"telegram.file download hata: {type(exc).__name__}", "WARNING")
         return ""
 
 
@@ -537,15 +648,21 @@ def _telegram_api_post(method: str, payload: Optional[dict] = None, timeout: int
     try:
         response = requests.post(url, json=payload or {}, timeout=timeout)
         if response.status_code >= 400:
-            log(f"telegram.{method} HTTP {response.status_code}: {response.text[:250]}", "WARNING")
+            log(
+                f"telegram.{method} {_format_http_error(response.status_code, response.text, bot_token)}",
+                "WARNING",
+            )
             return None
         data = response.json()
         if not isinstance(data, dict) or not data.get("ok", False):
-            log(f"telegram.{method} API error: {str(data)[:300]}", "WARNING")
+            log(
+                f"telegram.{method} API error: {_format_api_error(data, bot_token)}",
+                "WARNING",
+            )
             return None
         return data
     except Exception as exc:
-        log(f"telegram.{method} hata: {exc}", "WARNING")
+        log(f"telegram.{method} hata: {type(exc).__name__}", "WARNING")
         return None
 
 
@@ -592,7 +709,7 @@ def finalize_consumed_shareable_content(telegram_payload: dict) -> None:
                 os.remove(path)
                 removed += 1
         except Exception as exc:
-            log(f"telegram local file cleanup hata ({path}): {exc}", "WARNING")
+            log(f"telegram local file cleanup hata: {type(exc).__name__}", "WARNING")
 
     if removed:
         log(f"telegram local media cleanup: {removed} dosya silindi")
