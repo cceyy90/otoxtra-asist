@@ -107,7 +107,7 @@ Plan, bir betiğin, aracın veya modülün var olduğunu **varsaymaz**. Her varl
 ## 4. Mevcut mimari ve korunacak davranışlar
 
 ### 4.1 Akış özeti `[VAR@2d967e9]`
-Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. (Eski plan metni; B-06 ile Telegram içerik girişi kapsam dışıdır, kuyruk ve öncelikli paylaşım yoktur.) Sıra: haftalık rapor, günlük limit ve minimum aralık kontrolü, pipeline aşamaları `fetch → score → write → image → publish`. Yayın yerleri: Facebook sayfası, Threads, Instagram/Facebook Story (haber kartı). Reels **yok**. Telegram hem bildirim hem içerik girişi (fotoğraf + açıklama, bekleyen grup kuyruğu).
+Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. (Eski plan metni; B-06 ile Telegram içerik girişi kapsam dışıdır, kuyruk ve öncelikli paylaşım yoktur.) Sıra: haftalık rapor, günlük limit ve minimum aralık kontrolü, pipeline aşamaları `fetch → score → write → image → publish`. Yayın yerleri: Facebook sayfası, Threads, Instagram/Facebook Story (haber kartı). Reels **yok**. Telegram yalnızca operasyonel kanaldır (bildirim, `/guncelle`, `/geri_al`, `/surum`, `/yardim`); fotoğraf ve açıklama içerik olarak alınmaz, kuyruğa girmez.
 
 ### 4.2 Korunacak davranışlar (B-kodları)
 
