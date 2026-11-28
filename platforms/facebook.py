@@ -583,7 +583,7 @@ if __name__ == "__main__":
 
     if page_id and access_token:
         log(f"FB_PAGE_ID mevcut: ***{page_id[-4:]}")
-        log(f"FB_ACCESS_TOKEN mevcut: ***{access_token[-6:]}")
+        log("FB_ACCESS_TOKEN erisim tokeni mevcut")
         log("Kimlik bilgileri mevcut (gercek post atilmadi).")
     else:
         log("Kimlik bilgileri eksik. Sunucudaki .env dosyasini kontrol et.", "WARNING")
