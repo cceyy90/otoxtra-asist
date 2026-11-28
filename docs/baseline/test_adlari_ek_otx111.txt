@@ -323,3 +323,80 @@ Bu, testin gerçekten sızıntıyı yakaladığını doğruladı.
 - «Token OK + yayın kaydı yok» ayrı raporlanır ✓
 - Çıktıda secret yok ✓
 - Dosya yazmaz / servis başlatmaz / mesaj göndermez ✓ (SaltOkunurTestleri)
+
+## OTX-102 — tests/test_olcum.py — 44 test
+
+Dosyalar: `tools/olcum.py`, `tests/test_olcum.py`,
+`tests/fixtures/posted_news_ornek.json` (anonim), `tests/fixtures/log_ornek.log`
+
+FixtureSayilariTestleri
+- test_gunluk_calisma_log_kaynagindan
+- test_saat_disi_atlandi
+- test_kilit_atlandi
+- test_tamamlanan_calisma
+- test_zaman_asimi
+- test_hatali_calisma
+- test_atlama_nedenleri_posted_news_oncelikli
+- test_haber_paylasimi
+- test_story_sayisi
+- test_platform_basari
+- test_image_source_dagilimi_no_image_ve_headline_ayri
+- test_mukerrer_paylasim_alarmi
+- test_telegram_paylasimi_sifir_ama_kaynak_var
+- test_her_metrikte_kaynak_etiketi
+- test_kaynak_etiketi_dogru_kaynak_adi
+- test_ciktida_kaynak_etiketi_gorunur
+
+OlculemiyorTestleri (K-6: kaynak yoksa OLCULEMIYOR, sıfır yazılmaz)
+- test_hic_veri_yoksa_hicbir_metrik_sifir_degil
+- test_ciktida_olculemiyor_yazar_sifir_yazmaz
+- test_veri_kaynagi_uyarisi_eklenir
+- test_sadece_posted_news_varsa_log_metrikleri_olculemiyor
+- test_sadece_log_varsa_kayit_metrikleri_olculemiyor
+
+LogKalipTestleri (log satır kalıplarının sabitlenmesi)
+- test_tum_kaliplar_ornek_satiriyla_eslesir
+- test_kaliplar_tam_metni_ister
+- test_kaliplar_alakasiz_satirla_eslesmez
+- test_log_satir_bicimi_baz_kodla_uyumlu
+- test_gercek_runner_log_satirlari_kaliplarla_uyumlu
+- test_orchestrator_log_satirlari_kaliplarla_uyumlu
+
+DayaniklilikTestleri
+- test_bozuk_json_cokertmez
+- test_posts_liste_degilse_cokertmez
+- test_bozuk_log_satirlari_atlanir
+- test_bos_dosyalar_cokertmez
+- test_story_satiri_yoksa_olculemiyor_doner
+- test_yalniz_story_hata_satiri_varsa_sifir_raporlanir
+- test_weekly_skips_dict_degilse_cokertmez
+
+SaltOkunurTestleri
+- test_olcum_hicbir_dosya_yazmaz
+
+SecenekTestleri
+- test_son_n_log_satiri
+- test_json_cikti_gecerli
+- test_json_olculemiyor_bayragi
+- test_baz_karsilastirma
+- test_baz_dosyasi_bozuksa_cokertmez
+- test_baz_deger_degisimi_gosterilir
+
+TokenGunTestleri
+- test_token_tarihi_yoksa_olculemiyor
+- test_token_tarihi_varsa_gun_doner
+
+### Mutasyon kanıtı (6/6 yakalandı)
+- Kaynak yokken sıfır yazıldı (K-6 ihlali) -> 4 fail
+- `saat_disi` kalıbı gevşetildi (yarım metin yeterli) -> 1 fail
+- Mükerrer paylaşım tespiti kapatıldı -> 1 fail
+- Araç dosya yazdı (salt okunur ihlali) -> 1 fail
+- Story hata satırında sıfır yerine OLCULEMIYOR -> 1 fail
+- `zaman_asimi` kaynak etiketi "yok" yapıldı -> 1 fail
+
+### Kart başarı kriterleri (OTX-102) — karşılanma
+- Gerçek şemalı örnekte doğru sayılar ✓ (FixtureSayilariTestleri)
+- Eksik veride çökmez ✓ (DayaniklilikTestleri)
+- Story/Telegram için kaynak yoksa OLCULEMIYOR ✓
+- Log satır kalıpları baz koddan çıkarıldı ve testle sabitlendi ✓
+- Hiçbir veri/log dosyası yazılmaz ✓
