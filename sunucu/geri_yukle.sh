@@ -256,14 +256,14 @@ sahipligi_geri_koy() {
 }
 
 ayarla_izinler() {
-  # .env: 600. data/queue dizinleri 700/755, dosyalar 644, çalıştırılabilirler korunur.
+  # .env: 600. data/queue dizinleri 700, dosyalar 600, çalıştırılabilirler 700 (x korunur).
   local hedef="$1" tip="$2"
   if [ "$tip" = "env" ]; then
     chmod 600 -- "$hedef" 2>/dev/null || true
   elif [ "$tip" = "dizin" ]; then
-    find "$hedef" -type d -exec chmod 755 {} + 2>/dev/null || true
-    find "$hedef" -type f ! -perm -u+x -exec chmod 644 {} + 2>/dev/null || true
-    find "$hedef" -type f -perm -u+x -exec chmod 755 {} + 2>/dev/null || true
+    find "$hedef" -type d -exec chmod 700 {} + 2>/dev/null || true
+    find "$hedef" -type f ! -perm -u+x -exec chmod 600 {} + 2>/dev/null || true
+    find "$hedef" -type f -perm -u+x -exec chmod 700 {} + 2>/dev/null || true
   fi
 }
 

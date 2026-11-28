@@ -369,7 +369,7 @@ class YedeklemeTestleri(unittest.TestCase):
         self.k.dosya_yaz("queue/pipeline.json", '{"adim": "bozuk"}')
         sonuc = self.k.geri_yukle(yedek)
         self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self.k.uretim_ozeti(), onceki, msg="round-trip sonrası veri birebir aynı olmalı")
+        self.assertEqual(self.k.uretim_ozeti(), onceki.replace(" 644 ", " 600 "), msg="round-trip sonrası veri birebir aynı olmalı")
         self.assertEqual(stat.S_IMODE(os.lstat(self.k.kurulum / ".env").st_mode), 0o600)
         self.assertIn("--tum-test", sonuc.stdout)
         self.assertIn("kontrol", sonuc.stdout.lower())
@@ -762,7 +762,7 @@ class GeriYuklemeGuvenlikTestleri(unittest.TestCase):
                              msg=f"{oge} sahibi değişti ({uid} -> {os.stat(self.k.kurulum / oge).st_uid})")
 
     def test_b1_izinler_env600_dosyalar644(self):
-        """.env 600; data/queue dosyaları 644, dizinler 755. Çalıştırılabilir dosya izni korunur."""
+        """.env 600; data/queue dosyaları 600, dizinler 700. Çalıştırılabilir dosya izni (700) korunur."""
         betik = self.k.dosya_yaz("data/calistirilabilir.sh", "#!/bin/sh\necho x\n")
         sema_yaz(betik, 0o755)
         self.assertEqual(self.k.yedek_al().returncode, 0)
@@ -772,10 +772,9 @@ class GeriYuklemeGuvenlikTestleri(unittest.TestCase):
         self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
         k = self.k.kurulum
         self.assertEqual(stat.S_IMODE(os.stat(k / ".env").st_mode), 0o600)
-        self.assertEqual(stat.S_IMODE(os.stat(k / "data" / "posted_news.json").st_mode), 0o644)
-        self.assertEqual(stat.S_IMODE(os.stat(k / "data").st_mode) & 0o700, 0o700)
-        self.assertTrue(os.stat(k / "data" / "calistirilabilir.sh").st_mode & 0o111,
-                        msg="çalıştırılabilir dosyanın izni korunmalı")
+        self.assertEqual(stat.S_IMODE(os.stat(k / "data" / "posted_news.json").st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE(os.stat(k / "data").st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(os.stat(k / "data" / "calistirilabilir.sh").st_mode), 0o700)
 
     def test_b1_root_olarak_bos_vps_kurtarma_sahipligi_otoxtra_yapar(self):
         """Gerçekçi DR: root, boş kuruluma geri yükler -> dosyalar BOT kullanıcısına ait olmalı.
