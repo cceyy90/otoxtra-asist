@@ -225,3 +225,101 @@ dene" dalı yanlışlıkla tetiklenmez).
 Mutasyon deneylerinde ürün kodu `cp` ile geri yüklenirken dosya mtime'ı korunmuş,
 Python **bayat `__pycache__`** kullanmış ve gerçekte düzeltilmiş kod için
 "fail" görülmüştür. Doğrulama: mutasyon sonrası `rm -rf */__pycache__`.
+
+## OTX-101 — tests/test_kontrol.py — 57 test
+
+Dosyalar: `core/kontrol.py`, `sunucu/kontrol.sh`, `tests/test_kontrol.py`
+
+Seviye1Testleri (S1 yerel sağlık)
+- test_saglikli_kurulumda_s1_temiz
+- test_env_izinleri_640_kabul_edilir
+- test_env_izinleri_644_hata
+- test_env_izinleri_777_hata
+- test_eksik_anahtar_adi_yazilir_degeri_yazilmaz
+- test_env_dosyasi_yoksa_hata_ve_atlandi
+- test_eksik_dizin_hata
+- test_cift_zamanlayici_uyari
+- test_tek_zamanlayici_ok
+- test_zamanlayici_yoksa_uyari
+- test_disk_dusukse_hata
+- test_disk_azsa_uyari
+- test_disk_bolsa_ok
+- test_kirli_git_uyari_temiz_git_ok
+- test_yedek_yasi_esikleri
+- test_yedek_yoksa_bilinmiyor
+- test_telegram_media_buyukse_uyari
+- test_telegram_media_normal_boyutta_ok
+- test_kilit_dosyasi_yoksa_olusturulmaz_ve_bilinmiyor
+- test_kilit_tutuluyorsa_uyari
+- test_kilit_serbestse_ok
+
+Seviye2Testleri (S2 ağ erişilebilirliği — yalnızca erişilebilirlik)
+- test_erisilebilir_hedefler_ok
+- test_erisilemeyen_hedef_hata
+- test_nitter_ornekleri_hedef_listesine_eklenir
+- test_bozuk_settings_ag_denetimini_cokertmez
+- test_gercek_tls_fonksiyonu_dns_hatasini_yakalar
+
+Seviye3Testleri (S3 kimlik — salt okunur)
+- test_getme_basarili
+- test_getme_basarisiz_hata
+- test_token_yoksa_bilinmiyor
+- test_token_suresi_esikleri
+- test_getme_istisna_metni_token_sizdirmaz
+
+Seviye4Testleri (S4 yayın kanıtı — yalnızca kayıtlardan)
+- test_yayin_kaydi_varsa_ok
+- test_kayit_yoksa_bilinmiyor_sifir_yazilmaz
+- test_bos_posts_bilinmiyor
+- test_bozuk_json_cokertmez
+- test_yayin_dogrulama_uyarisi_her_zaman_yazilir
+
+SeviyeKarsimamaTestleri
+- test_ag_ve_kimlik_atlandiginda_isaretlenir
+- test_ag_kapaliyken_s1_ve_s4_ayni
+- test_s4_ag_sonucundan_bagimsiz
+- test_ag_ok_token_gecersiz_ayri_raporlanir
+- test_token_ok_yayin_kaydi_yok_ayri_raporlanir
+
+CikisKoduTestleri
+- test_temiz_cikis_0
+- test_uyari_cikis_1
+- test_bilinmiyor_cikis_1
+- test_hata_cikis_2_baskin
+- test_atlandi_cikisi_etkilemez
+
+SecretSizintiTestleri
+- test_tam_cikti_hicbir_anahtar_degeri_icermez
+- test_anahtar_adi_gorunur_deger_gorunmez
+- test_getme_hata_mesaji_token_icermez
+- test_gizli_sozluk_yazdirilmaz
+
+SaltOkunurTestleri
+- test_denetle_dosya_yazmaz
+- test_kilit_dosyasi_olusturulmaz
+- test_telegram_gonderimi_cagrilmaz
+
+KomutSatiriTestleri
+- test_main_cikis_kodu_ve_cikti
+- test_ag_ve_kimlik_bayraklari_seviye_calistirir
+- test_sarmalayici_betik_calistirilabilir
+- test_bayat_env_gizli_deger_sizdirmaz
+
+### Mutasyon kanıtı (5/5 yakalandı)
+- `.env` sözlüğü çıktıya yazıldı -> 4 secret sızıntı testi + sarmalayıcı testi kırıldı
+- Çift zamanlayıcı uyarısı kapatıldı -> 1 fail
+- Kilit dosyası yokken oluşturuldu (salt okunur ihlali) -> 4 fail
+- Yayın kanıtı "ağ erişimi var" varsayımına bağlandı -> 4 fail
+- `getMe` istisna metni doğrudan yazıldı (token sızıntısı) -> 2 fail
+
+### Not
+İlk M1 denemesi (boş anahtar değerini yazdırma) gerçek bir sızıntı üretmedi
+(değer zaten boş); anlamlı mutasyonla (tüm sözlüğü yazdırma) değiştirildi.
+Bu, testin gerçekten sızıntıyı yakaladığını doğruladı.
+
+### Kart başarı kriterleri (OTX-101) — karşılanma
+- Bozuk kurulumda doğru etiket: eksik anahtar, 777 izin, çift zamanlayıcı ✓
+- «Ağ OK + token geçersiz» ayrı raporlanır ✓
+- «Token OK + yayın kaydı yok» ayrı raporlanır ✓
+- Çıktıda secret yok ✓
+- Dosya yazmaz / servis başlatmaz / mesaj göndermez ✓ (SaltOkunurTestleri)

@@ -118,12 +118,12 @@ Saatlik çalışma: `core/runner.py` → `core/orchestrator.py`. Sıra: haftalı
 | B-03 | 35 dk zaman aşımı: durdurulur, Telegram bildirimi, çıkış 124. `BotTimeout` `BaseException` |
 | B-04 | Hata/zaman aşımında Telegram bildirimi («Paylaşım yapılmadı. Sebep: …»), `--bildir` |
 | B-05 | `posted_news.json` şeması (`posts, daily_counts, last_check_time, stats, shared_variant_cooldowns`), günlük limit, minimum aralık, atomik yazım |
-| B-06 | Telegram öncelikli paylaşım: haftalık rapordan sonra, günlük limitten **önce**; `last_update_id` ve `pending_groups`; yerel medya temizliği |
+| B-06 | **Ürün kararı (2026-11-28, sahip onayı):** Telegram **yalnızca operasyonel bildirim kanalıdır**. Gelen fotoğraf/açıklama otomatik yayınlanmaz; otomatik paylaşım özelliği **eklenmez**. Mevcut kodda `consume_pending_shareable_content` / `finalize_consumed_shareable_content` hiçbir üretim yolundan çağrılmıyor (OTX-113 bulgusu) — bu, **bilinçli ürün tercihidir**, regresyon değildir. Korunan gerçek davranış: haftalık rapor → günlük limit → pipeline sırası; Telegram kuyruğu (`last_update_id`, `pending_groups`) ve yerel medya temizliği yardımcıları yalnız kendi başlarına çalışır. (Eski metin: "Telegram öncelikli paylaşım: haftalık rapordan sonra, günlük limitten önce" — **geçersiz varsayım**, sahip kararıyla düzeltildi.) |
 | B-07 | Pipeline sırası ve soft-skip nedenleri, `_send_no_share_report` |
 | B-08 | AI model yedek zinciri (Gemini → Groq → OpenRouter → HuggingFace), düşünme ayarları, zaman aşımları |
 | B-09 | Görsel zinciri: haber görseli (vision) → akıllı arama (+soft-accept) → AI URL → başlık kartı. `MAX_IMAGES_PER_NEWS=1` |
 | B-10 | Yazı tonu ve kural denetimleri (`tests/test_writer_tone.py`) |
-| B-11 | Yayın: Facebook, Threads, Instagram/Facebook Story, görsel yükleme yedek zinciri. **Mevcut yeniden deneme davranışı (K-3) OTX-210 onaylanana kadar aynen kalır.** |
+| B-11 | Yayın: Facebook, Threads, Instagram/Facebook Story, görsel yükleme yedek zinciri. **Mevcut yeniden deneme davranışı (K-3) OTX-210 onaylanana kadar aynen kalır.** Sahip kararı (2026-11-28): mükerrer yayın riski **yalnızca OTX-210 kapsamında** ele alınır; o kart onaylanana kadar yayın kodu değiştirilmez. |
 | B-12 | Haftalık rapor ve token süresi satırı |
 | B-13 | Yedek: AES-256 şifreli, doğrulanmış, son 7, Telegram'a gönderim. Geri yükleme **v1 yedekleri** açabilir |
 | B-14 | Güncelleme: testten geçmeyen sürüm uygulanmaz, bozuk sürüm tekrar denenmez |
@@ -510,7 +510,7 @@ Bölüm 12 prosedürü. **Kabul:** Eşikler 7 gün kesintisiz sağlandı.
 
 **OTX-112: posted_news ve state.** Dosyalar: `tests/test_posted_news_state.py`, `tests/test_state_manager.py`. Kapsam: kayıt alanları, `daily_counts`, `stats.daily_actions`, haftalık rapor haftada bir, cooldown, `--kayit-yok`, **yazımın yarıda kesilmesinde (`os.replace` öncesi hata) eski dosyanın bozulmaması**, pipeline aşama geçişleri. Korunan: B-05, B-12, B-15, B-16.
 
-**OTX-113: Telegram öncelikli paylaşım.** Dosya: `tests/test_telegram_priority.py`. Kapsam: `last_update_id` ilerlemesi, `pending_groups`, medya indirme ve temizliği, öncelik sırası, mesaj metni biçimleri (snapshot). Korunan: B-06.
+**OTX-113: Telegram kuyruğu (tamamlandı, `d1b4119`).** Dosya: `tests/test_telegram_priority.py`. Kapsam: `last_update_id` ilerlemesi, `pending_groups`, medya indirme ve temizliği, kuyruk metni biçimleri (snapshot). Korunan: B-06. **Not:** Kart adı "öncelikli paylaşım" idi; sahip kararı (B-06) gereği Telegram girişi kapalıdır, bu nedenle öncelik sırası değil **mevcut davranış** (orchestrator Telegram içeriğini tüketmez) kaydedildi.
 
 **OTX-114: Publisher ve platform çağrıları.** Dosyalar: `tests/test_publisher_calls.py`, `tests/test_platform_retry_kaydi.py`. Kapsam: Facebook, Threads, story çağrı sırası ve argümanları, görsel yükleme yedek zinciri, **mevcut yeniden deneme davranışının olduğu gibi kaydı** (K-3: zaman aşımında aynı istek tekrarlanır, test bunu **mevcut davranış olarak belgeler**, düzeltmez). OTX-003 raporuyla tutarlı. Korunan: B-11.
 
