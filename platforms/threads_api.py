@@ -40,7 +40,7 @@ def _get_credentials():
     if not token:
         log("THREADS_ACCESS_TOKEN env bulunamadi", "ERROR")
     else:
-        log(f"THREADS_ACCESS_TOKEN okundu: uzunluk={len(token)}, ilk_4={token[:4]}")
+        log("THREADS_ACCESS_TOKEN erisim tokeni mevcut")
 
     return user_id, token
 

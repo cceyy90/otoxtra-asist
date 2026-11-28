@@ -47,7 +47,7 @@ def _get_credentials():
     if not token:
         log("IG_ACCESS_TOKEN env bulunamadi", "ERROR")
     else:
-        log(f"IG_ACCESS_TOKEN okundu: uzunluk={len(token)}")
+        log("IG_ACCESS_TOKEN erisim tokeni mevcut")
 
     return user_id, token
 
