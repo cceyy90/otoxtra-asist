@@ -756,9 +756,9 @@ IMGBB_API_KEY               ImgBB upload API key (Threads görsel fallback zinci
 IG_USER_ID, IG_ACCESS_TOKEN Instagram Story
 ```
 ---
-## SUNUCU ZAMANLAYICI (cron + core/runner.py)
+## SUNUCU ZAMANLAYICI (systemd otoxtra.timer + core/runner.py)
 ```
-# Sunucu saat dilimi: Europe/Istanbul. Cron her saat başı runner'ı çağırır:
+# Sunucu saat dilimi: Europe/Istanbul. systemd otoxtra.timer her saat başı runner'ı çağırır (eski cron satırının karşılığı):
 0 * * * *  cd /opt/otoxtra && .venv/bin/python -m core.runner
 
 # Runner sadece config/settings.json -> posting.target_hours_tr saatlerinde çalışır:
@@ -861,7 +861,7 @@ Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırla
 | Facebook'a paylaşmıyor         | FB_ACCESS_TOKEN süresi dolmuş → yenile (60 günde bir!)           |
 | Hiç haber paylaşmıyor          | scoring.json → publish_score değerini düşür (35→20)              |
 | Çok fazla paylaşıyor           | settings.json → max_daily_posts değerini düşür                   |
-| Bot hiç çalışmıyor             | logs/otoxtra.log'a bak; cron çalışıyor mu? Saat posting.target_hours_tr içinde mi? |
+| Bot hiç çalışmıyor             | logs/otoxtra.log'a bak; `systemctl list-timers 'otoxtra*'` ile zamanlayıcı çalışıyor mu? Saat posting.target_hours_tr içinde mi? |
 | Görsel gelmiyor                | image_nitter.py instance failover + FxTwitter API deniyor, Nitter boş dönüyorsa x.com scrape |
 | Nitter kaynakları boş/error    | settings.json → posting.nitter_instances güncel mi? (status.d420.de) Log'da "Nitter instance havuzu" ve "sağlık durumu" satırlarına bak |
 | Nitter rate-limit/ban yiyor    | nitter_feed_delay_seconds / nitter_instance_delay_seconds artır, nitter_instance_rotation "random" yap |

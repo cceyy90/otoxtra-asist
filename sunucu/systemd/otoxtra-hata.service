@@ -1,0 +1,14 @@
+# otoxtra-ops.service yeniden başlatma sınırına ulaşıp durduğunda Telegram'a bildirim gönderir.
+# Yalnızca OnFailure= tarafından çalıştırılır; elle başlatmaya gerek yoktur.
+[Unit]
+Description=otoXtra servis hata bildirimi
+
+[Service]
+Type=oneshot
+User=otoxtra
+Group=otoxtra
+WorkingDirectory=/home/otoxtra/otoxtra-bot
+Environment=HOME=/home/otoxtra
+ExecStart=/home/otoxtra/otoxtra-bot/.venv/bin/python -m core.ops_bot --hata-bildir otoxtra-ops.service
+NoNewPrivileges=true
+PrivateTmp=true

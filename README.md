@@ -3,7 +3,9 @@
 Detaylar için → [SCHEMA.md](SCHEMA.md)
 
 ## Çalışma şekli
-- Bot **kendi sunucumuzda** çalışır. Zamanlayıcı (cron) her saat başı `python -m core.runner` komutunu çağırır; runner sadece `config/settings.json` → `posting.target_hours_tr` saatlerinde çalışır.
+- Bot **kendi sunucumuzda** çalışır. systemd zamanlayıcısı (`otoxtra.timer`) her saat başı `sunucu/calistir.sh` ile `python -m core.runner` komutunu çağırır; runner sadece `config/settings.json` → `posting.target_hours_tr` saatlerinde çalışır.
+- Sunucu yönetimi (güncelleme, geri alma, sürüm durumu) Telegram komutlarıyla yapılır: `/guncelle`, `/geri_al`, `/surum`, `/yardim` (bkz. `sunucu/REHBER.md`). Servis: `otoxtra-ops.service`.
+- Yedekler `otoxtra-yedek.timer` ile her gün 03:30'da alınır (şifreli, Telegram'a gönderilir).
 - Gizli anahtarlar sunucudaki `.env` dosyasında durur (şablon: `.env.ornek`). Gizli olmayan ayarlar `config/runtime.env` içindedir.
 - Elle test: `python -m core.runner --simdi --tum-test` (paylaşım yapmadan tam çalışma).
 

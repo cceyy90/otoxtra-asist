@@ -1,0 +1,18 @@
+# Şifreli tam yedek (sunucu/yedek.sh). Zamanlayıcı: otoxtra-yedek.timer.
+# Hatalar yedek.sh içinden Telegram'a bildirilir (bot çalışıyorsa kilit için 3 deneme yapar).
+[Unit]
+Description=otoXtra sifreli yedek
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=otoxtra
+Group=otoxtra
+WorkingDirectory=/home/otoxtra/otoxtra-bot
+Environment=HOME=/home/otoxtra
+ExecStart=/bin/bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh
+# Kilit bekleme (3 deneme x 15 dk) + arşiv + gönderim için pay.
+TimeoutStartSec=2h
+NoNewPrivileges=true
+PrivateTmp=true
