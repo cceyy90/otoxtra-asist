@@ -2,6 +2,7 @@
 core/state_manager.py - Pipeline durum yoneticisi
 """
 
+import copy
 import json
 import os
 from datetime import datetime, timedelta, timezone
@@ -18,6 +19,11 @@ _PIPELINE_PATH = os.path.join(
     "queue",
     "pipeline.json",
 )
+_volatile_pipeline = None
+
+
+def _persist_state_enabled() -> bool:
+    return os.environ.get("PERSIST_STATE", "true").strip().lower() not in {"false", "0", "no", "off"}
 
 
 def _get_now_str() -> str:
@@ -100,6 +106,8 @@ def _normalize_pipeline(data: Any) -> Dict[str, Any]:
 
 
 def _load_pipeline() -> Dict[str, Any]:
+    if not _persist_state_enabled():
+        return copy.deepcopy(_volatile_pipeline) if _volatile_pipeline is not None else _empty_pipeline()
     try:
         with open(_PIPELINE_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -116,10 +124,14 @@ def _load_pipeline() -> Dict[str, Any]:
 
 
 def _save_pipeline(data: Dict[str, Any]) -> bool:
+    global _volatile_pipeline
     try:
+        normalized = _normalize_pipeline(data)
+        if not _persist_state_enabled():
+            _volatile_pipeline = copy.deepcopy(normalized)
+            return True
         from core.config_loader import save_json
 
-        normalized = _normalize_pipeline(data)
         return save_json(_PIPELINE_PATH, normalized)
     except Exception as exc:
         log(f"pipeline.json write error: {exc}", "ERROR")

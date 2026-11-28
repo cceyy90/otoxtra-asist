@@ -328,9 +328,10 @@ def _send_telegram_notification(
     ig_story_emoji = _get_platform_emoji(story_status.get("instagram", {}))
     fb_story_emoji = _get_platform_emoji(story_status.get("facebook", {}))
 
-    # Minimal ve şık Telegram mesaj formatı
+    # Testte operasyon bildirimi korunur; gercek yayin yapilmis gibi gosterilmez.
+    heading = "🧪 Test tamamlandı: gerçek yayın yapılmadı.\n\n" if _is_all_test_mode() else "🚀 Paylaşım Yapıldı!\n\n"
     message = (
-        "🚀 Paylaşım Yapıldı!\n\n"
+        heading +
         f"📘 Facebook: {fb_feed_emoji}    "
         f"🧵 Threads: {threads_emoji}\n"
         f"📸 Inst. Story: {ig_story_emoji}    "
@@ -427,8 +428,7 @@ def run() -> bool:
 
     if _is_image_test_mode():
         log("GORSEL TEST MODU AKTIF: Paylasim yapilmayacak.", "INFO")
-        test_image_path = image_paths[0] if image_paths else ""
-        _send_test_image_to_telegram(test_image_path, article.get("title", "Test"))
+        # Telegram yalnizca operasyonel bildirimler icindir; test gorseli gonderilmez.
         set_stage("publish", "done", output={"skipped": True, "skip_reason": "image_test_mode"})
         return True
 
