@@ -148,7 +148,18 @@ class Kurtarma:
 
     @staticmethod
     def _arsiv_denetle(arsiv: tarfile.TarFile) -> None:
-        """Çıkarma sırasında arşiv üyelerinin başka dizinlere yazmasını engelle."""
+        """Çıkarma sırasında arşiv üyelerinin başka dizinlere yazmasını engelle.
+
+        Gerçek venv arşivleri kök dışına çıkan sembolik bağlar içerir
+        (bin/python -> python3, bin/python3 -> /usr/bin/python3, lib64 -> lib);
+        bunlar tek başına dışarı yazmaz. Tehdit, bir üyenin yazı yolu bir
+        sembolik bağdan geçtiğinde ortaya çıkar. Bu yüzden hiçbir üye bir
+        sembolik bağın altına giremez ve hiçbir üye bir sembolik bağın adını
+        üstlenemez. Yinelenen ad denetimi takma adları da kapatır: 'venv/./x'
+        veya 'venv/x/' gibi adlar 'venv/x' ile aynı yola açılır; aksi hâlde
+        sembolik bağ açıldıktan sonra aynı yola düzenli dosya yazılarak
+        kök dışına çıkılabilirdi.
+        """
         symlinks: set[str] = set()
         members = arsiv.getmembers()
         names: set[str] = set()
@@ -156,19 +167,66 @@ class Kurtarma:
             p = PurePosixPath(item.name)
             if p.is_absolute() or '..' in p.parts or not p.parts or p.parts[0] != 'venv':
                 raise KurtarmaHatasi('Arşivde güvensiz yol')
-            if item.name in names:
+            ad = str(p)
+            if ad in names:
                 raise KurtarmaHatasi('Arşivde yinelenen yol')
-            names.add(item.name)
+            names.add(ad)
             if not (item.isdir() or item.isfile() or item.issym()):
                 raise KurtarmaHatasi('Arşivde desteklenmeyen tür')
             if item.issym():
-                symlinks.add(str(p))
-        if not any(item.name == 'venv' and item.isdir() for item in members):
+                symlinks.add(ad)
+        if not any(str(PurePosixPath(item.name)) == 'venv' and item.isdir() for item in members):
             raise KurtarmaHatasi('Arşiv kökü bir dizin değil')
         for item in members:
             p = PurePosixPath(item.name)
             if any(str(parent) in symlinks for parent in p.parents):
                 raise KurtarmaHatasi('Arşiv üyesi sembolik bağ içinden geçiyor')
+
+    @staticmethod
+    def _kaldir(path: Path) -> None:
+        """Sembolik bağı izlemeden kaldır; dizinse tamamen sil."""
+        if not os.path.lexists(path):
+            return
+        if path.is_symlink():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+
+    def _artiklari_temizle(self, eski_venvler: bool) -> None:
+        """Yeniden üretilebilir kurtarma artıklarını temizle.
+
+        Canlı sanal ortama dokunulmaz. '.otoxtra-eski-venv-*' kayıtları
+        yalnızca işlem tamamlanırken (eski_venvler=True) silinir; yarım
+        işlemde geri dönüş için korunur ve işlem günlüğünde yazılı ad
+        dışındakiler asla işlem sırasında silinmez.
+        """
+        canli = self.venv.absolute()
+        for ad in os.listdir(self.venv.parent):
+            yol = self.venv.parent / ad
+            if yol.absolute() == canli:
+                continue
+            if ad.startswith('.otoxtra-restore-'):
+                self._kaldir(yol)
+            elif eski_venvler and re.fullmatch(r'\.otoxtra-eski-venv-[a-f0-9]{32}', ad):
+                self._kaldir(yol)
+
+    def _eski_ortami_geri_getir(self, eski_venv: Path) -> None:
+        """Sağlıksız yeni ortamı kaldırıp ayrılan eski ortamı yerine getir.
+
+        Kesintiye dayanıklıdır: yeni ortam silindikten sonra eski ortam
+        taşınırsa günlük yerinde kalır; sonraki kurtarma eksik kalan adımdan
+        güvenle devam edebilir.
+        """
+        if not os.path.lexists(eski_venv):
+            raise KurtarmaHatasi('Eski sanal ortam yok; elle inceleme gerekli')
+        if os.path.lexists(self.venv):
+            self._kaldir(self.venv)
+        self.hook('venv_geri_aliniyor')
+        os.rename(eski_venv, self.venv)
+        _fsync_dir(self.venv.parent)
+        self.hook('venv_geri_alindi')
 
     def olustur(self) -> str:
         """Önceki snapshotlara dokunmadan doğrulanmış yeni bir snapshot üret."""
@@ -279,10 +337,14 @@ class Kurtarma:
             raise KurtarmaHatasi('Geçersiz hedef commit veya işlem')
         # Önceki işaretçi de kaydedilir. Başarı işaretçisi yazıldıktan sonra
         # günlük silinmeden kesinti olursa, kurtarma eski işaretçiyi geri kurar.
+        # Eski venv için sabit bir ad da kaydedilir; böylece yarım kalmış her
+        # deneme aynı adı kullanır, ortam sahipsiz kalmaz veya yanlış adlı bir
+        # artığa geri dönülmez.
         onceki = self.onceki_oku()
         _atomic_json(self.gunluk, {'format': 1, 'snapshot': kimlik, 'eski': meta['commit'],
                                   'hedef': hedef, 'asama': 'hazir', 'islem': islem,
-                                  'onceki': onceki, 'reddet': False})
+                                  'onceki': onceki, 'reddet': False,
+                                  'eski_venv': uuid.uuid4().hex})
 
     def reddet(self) -> None:
         data = self._gunluk_oku()
@@ -319,6 +381,8 @@ class Kurtarma:
                 raise ValueError('geçersiz commit')
             if 'islem' in data and data['islem'] not in ('guncelle', 'geri_al'):
                 raise ValueError('geçersiz işlem')
+            if 'eski_venv' in data and not re.fullmatch(r'[a-f0-9]{32}', str(data['eski_venv'])):
+                raise ValueError('geçersiz eski ortam kaydı')
             if 'onceki' in data and data['onceki'] is not None:
                 self.dogrula(data['onceki'])
             if 'reddet' in data and not isinstance(data['reddet'], bool):
@@ -331,6 +395,7 @@ class Kurtarma:
         """Günlük varsa doğrulanmış snapshotı geri yükle; tekrar çağırmak güvenlidir.
 
         Hata durumunda günlük yerinde kalır; çağıran servisleri başlatmamalıdır.
+        Yeni ortam sağlıksız çıkarsa ayrılan eski ortam geri getirilir.
         Başarıda yalnızca geri yükleme tamamlandıktan sonra günlük kaldırılır.
         """
         if not os.path.lexists(self.gunluk):
@@ -348,8 +413,17 @@ class Kurtarma:
         self._git('reset', '--hard', data['eski'])
         self._yarim_eklemeleri_temizle(data['eski'], data['hedef'])
         self.hook('kod_geri_yuklendi')
+        # Eski venv'in adı günlükte sabittir; her deneme aynı adı kullanır.
+        # Eski günlüklerde ad yoksa kullanılmadan önce kaydedilir.
+        if 'eski_venv' not in data:
+            data['eski_venv'] = uuid.uuid4().hex
+            _atomic_json(self.gunluk, data)
+        eski_venv = self.venv.parent / ('.otoxtra-eski-venv-' + data['eski_venv'])
+        if self.venv.absolute() == eski_venv.absolute():
+            raise KurtarmaHatasi('Sanal ortam yolu eski ortam kaydıyla çakışıyor')
+        # Kesilmiş denemelerden kalan yeniden üretilebilir çıkarma artıkları.
+        self._artiklari_temizle(False)
         stage = Path(tempfile.mkdtemp(prefix='.otoxtra-restore-', dir=self.venv.parent))
-        old = self.venv.parent / ('.otoxtra-eski-venv-' + uuid.uuid4().hex)
         try:
             with tarfile.open(snapshot / 'venv.tar.gz', 'r:gz') as tar:
                 self._arsiv_denetle(tar)
@@ -358,7 +432,12 @@ class Kurtarma:
                 raise KurtarmaHatasi('Snapshot Python yorumlayıcısı eksik')
             self.hook('venv_cikarildi')
             if self.venv.exists() or self.venv.is_symlink():
-                os.rename(self.venv, old)
+                if os.path.lexists(eski_venv):
+                    # Önceki denemenin yeni ortamı yerinde kalmış; snapshot'tan
+                    # yeniden üretilebilir. Eski ortam değildir, doğrudan kaldır.
+                    self._kaldir(self.venv)
+                else:
+                    os.rename(self.venv, eski_venv)
                 _fsync_dir(self.venv.parent)
             self.hook('venv_ayrildi')
             os.rename(stage / 'venv', self.venv)
@@ -368,7 +447,12 @@ class Kurtarma:
                                     cwd=self.repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     text=True, pass_fds=self.pass_fds)
             if result.returncode:
-                raise KurtarmaHatasi('Eski sanal ortam sağlık denetimi başarısız: ' + result.stdout[-1000:])
+                self.hook('venv_sagliksiz')
+                # Yeni ortam sağlıksızsa ayrılan eski ortam geri getirilir;
+                # günlük kalır ve sonraki kurtarma yeniden deneyebilir.
+                self._eski_ortami_geri_getir(eski_venv)
+                raise KurtarmaHatasi('Yeni sanal ortam sağlık denetimi başarısız; '
+                                     'eski ortam geri getirildi: ' + result.stdout[-1000:])
             # Yarıda kalan başarı işaretçisini eski haline getir. Geri yükleme
             # tamamlanmadıkça veya bu adım kesilirse günlük kalır ve tekrar denenir.
             if 'onceki' in data:
@@ -383,10 +467,13 @@ class Kurtarma:
             if data.get('reddet'):
                 _atomic_json(self.bozuk, {'format': 1, 'commit': data['hedef']})
             os.sync()
+            # Eski ortam ve artıklar günlük silinmeden önce kaldırılır; kesinti
+            # olursa kayıt durur ve sonraki kurtarma tamamlanana kadar hiçbir
+            # ortam sahipsiz kalmaz.
+            self._kaldir(eski_venv)
+            self._artiklari_temizle(True)
             self.gunluk.unlink()
             _fsync_dir(self.durum)
-            if old.exists():
-                shutil.rmtree(old)
             return True
         finally:
             if stage.exists():
