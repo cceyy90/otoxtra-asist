@@ -41,8 +41,8 @@ bildir() {
     BILDIRIM_METNI="$metin" bash -c "$OTOXTRA_BILDIRIM_KOMUTU" >/dev/null 2>&1 || true
     return 0
   fi
-  if [ -x "$BASE/.venv/bin/python" ]; then
-    ( cd "$BASE" && "$BASE/.venv/bin/python" -m core.runner --bildir "$metin" ) >/dev/null 2>&1 || true
+  if [ -x "${OTOXTRA_VENV:-/var/lib/otoxtra/venv}/bin/python" ]; then
+    ( cd "$BASE" && "${OTOXTRA_VENV:-/var/lib/otoxtra/venv}/bin/python" -m core.runner --bildir "$metin" ) >/dev/null 2>&1 || true
     return 0
   fi
   if [ -n "$TOKEN" ] && [ -n "$CHAT" ]; then
@@ -70,6 +70,14 @@ while ! flock -n 9; do
   sleep "$KILIT_ARALIK"
   deneme=$((deneme + 1))
 done
+
+# ExecStartPre sonrasında bir işlem yarıda kesilmiş olabilir. Yarım sürümün
+# yedeği üretime gönderilmez; kurtarma yapılana kadar işlem kapalı kalır.
+GUNCELLEME_DURUMU="${OTOXTRA_GUNCELLEME_DURUMU:-/var/lib/otoxtra/guncelleme}"
+if [ -e "$GUNCELLEME_DURUMU/islem.json" ] || [ -L "$GUNCELLEME_DURUMU/islem.json" ]; then
+  hata "Yarım güncelleme var; yedek alınmadı. Kurtarma gerekli."
+  exit 2
+fi
 
 mkdir -p backups
 DAMGA="$(date +%Y%m%d-%H%M)"

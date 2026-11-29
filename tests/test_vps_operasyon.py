@@ -54,7 +54,7 @@ class SystemdBirimTestleri(unittest.TestCase):
                 continue
             exec_start = _birim(ad).get("Service", "ExecStart")
             if "sunucu/" in exec_start:
-                betik = exec_start.split("/home/otoxtra/otoxtra-bot/", 1)[1].split()[0]
+                betik = exec_start.split("/opt/otoxtra/", 1)[1].split()[0]
                 self.assertTrue((DEPO / betik).is_file(), msg=f"{ad}: {betik}")
             if " -m " in exec_start:
                 modul = exec_start.split(" -m ", 1)[1].split()[0]
@@ -64,7 +64,9 @@ class SystemdBirimTestleri(unittest.TestCase):
         for ad in BIRIMLER:
             if ad.endswith(".service"):
                 self.assertEqual(_birim(ad).get("Service", "User"), "otoxtra", msg=ad)
-                self.assertTrue(_birim(ad).get("Service", "WorkingDirectory").startswith("/home/otoxtra/"), msg=ad)
+                self.assertEqual(_birim(ad).get("Service", "WorkingDirectory"), "/opt/otoxtra", msg=ad)
+                self.assertEqual(_birim(ad).get("Service", "Group"), "otoxtra", msg=ad)
+                self.assertIn("Environment=HOME=/var/lib/otoxtra", (SYSTEMD / ad).read_text(), msg=ad)
 
     def test_zamanlayici_baglari_ve_zamanlari(self):
         saatlik = _birim("otoxtra.timer")

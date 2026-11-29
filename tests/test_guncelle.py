@@ -12,10 +12,11 @@ Doğrulanan davranış:
   - Son satır her zaman "SONUC: <etiket>" biçimindedir.
 
 Yalnızca geçici dizinler ve yerel bare depo kullanılır. Ağ, gerçek .env, gerçek Telegram
-ve gerçek .venv kullanılmaz (betik .venv yoksa sistem python3 ile test çalıştırır).
+ve gerçek üretim sanal ortamı kullanılmaz (her test geçici bir venv kurar).
 """
 
 import fcntl
+import json
 import os
 import shutil
 import subprocess
@@ -83,6 +84,14 @@ class GuncelleTestleri(unittest.TestCase):
                        capture_output=True, check=True, env={**os.environ, **self.git_ortam})
         (self.kurulum / "sunucu").mkdir(exist_ok=True)
         shutil.copy2(GUNCELLE, self.kurulum / "sunucu" / "guncelle.sh")
+        for name in ("surum_kurtarma.py", "guncelleme_islemi.py"):
+            shutil.copy2(DEPO / "sunucu" / name, self.kurulum / "sunucu" / name)
+        self.helper = self.kok / "installed-recovery.py"
+        shutil.copy2(DEPO / "sunucu" / "surum_kurtarma.py", self.helper)
+        self.venv = self.kok / "venv"
+        subprocess.run(["/usr/bin/python3", "-m", "venv", str(self.venv)], check=True,
+                       capture_output=True)
+        self.state = self.kok / "state"
         os.chmod(self.kurulum / "sunucu" / "guncelle.sh", 0o755)
         (self.kurulum / "data").mkdir(exist_ok=True)
         (self.kurulum / "logs").mkdir(exist_ok=True)
@@ -108,6 +117,9 @@ class GuncelleTestleri(unittest.TestCase):
             "LANG": "C.UTF-8",
             "GUNCELLE_KILIT_DENEME": "1",
             "GUNCELLE_KILIT_ARALIK": "0",
+            "OTOXTRA_VENV": str(self.venv),
+            "OTOXTRA_GUNCELLEME_DURUMU": str(self.state),
+            "OTOXTRA_KURTARICI": str(self.helper),
             **self.git_ortam,
         }
         if fazla:
@@ -137,7 +149,7 @@ class GuncelleTestleri(unittest.TestCase):
         self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
         self.assertEqual(self._etiket(sonuc), "ZATEN_GUNCEL")
         self.assertEqual(self._head(), self.surum1)
-        self.assertFalse((self.kurulum / "logs" / ".onceki_surum").exists())
+        self.assertFalse((self.state / 'onceki.json').exists())
         self.assertNotIn("SURUM: ", sonuc.stdout)
 
     def test_yeni_ve_testli_surum_uygulanir_veri_korunur(self):
@@ -147,7 +159,7 @@ class GuncelleTestleri(unittest.TestCase):
         self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
         self.assertEqual(self._etiket(sonuc), "GUNCELLENDI")
         self.assertEqual(self._head(), self.surum2)
-        self.assertEqual((self.kurulum / "logs" / ".onceki_surum").read_text().strip(), self.surum1)
+        self.assertEqual(json.loads((self.state / 'onceki.json').read_text())['commit'], self.surum1)
         self.assertIn("SURUM: ", sonuc.stdout)
         # Git dışı veriler dokunulmadan kalmalı
         self.assertEqual((self.kurulum / ".env").read_text(), "TELEGRAM_BOT_TOKEN=\nYEDEK_KOD_ADRESI=\n")
@@ -161,7 +173,7 @@ class GuncelleTestleri(unittest.TestCase):
         self.assertEqual(sonuc.returncode, 2, msg=sonuc.stdout + sonuc.stderr)
         self.assertEqual(self._etiket(sonuc), "TESTLER_BASARISIZ")
         self.assertEqual(self._head(), self.surum1, msg="testleri geçmeyen sürüm uygulanmamalı")
-        self.assertEqual((self.kurulum / "logs" / ".bozuk_surum").read_text().strip(), self.surum2)
+        self.assertEqual(json.loads((self.state / 'bozuk.json').read_text())['commit'], self.surum2)
         self.assertEqual((self.kurulum / "data" / "posted_news.json").read_text(), '{"posts": [1, 2, 3]}')
 
         ikinci = self._calistir()
@@ -207,8 +219,8 @@ class GuncelleTestleri(unittest.TestCase):
         self.assertEqual(geri.returncode, 0, msg=geri.stdout + geri.stderr)
         self.assertEqual(self._etiket(geri), "GERI_ALINDI")
         self.assertEqual(self._head(), self.surum1)
-        self.assertEqual((self.kurulum / "logs" / ".bozuk_surum").read_text().strip(), self.surum2)
-        self.assertFalse((self.kurulum / "logs" / ".onceki_surum").exists())
+        self.assertEqual(json.loads((self.state / 'bozuk.json').read_text())['commit'], self.surum2)
+        self.assertTrue((self.state / 'onceki.json').exists())
         self.assertEqual((self.kurulum / ".env").read_text(), "TELEGRAM_BOT_TOKEN=\nYEDEK_KOD_ADRESI=\n")
 
         # Sürüm 2 hâlâ uzakta: otomatik akış ve /guncelle tekrar uygulamaz.
@@ -226,13 +238,18 @@ class GuncelleTestleri(unittest.TestCase):
         self._surum2_yayinla()
         self._git(self.kurulum, "fetch", "-q", "origin", "main")
         self._git(self.kurulum, "merge", "--ff-only", "-q", "FETCH_HEAD")  # kesilen güncellemenin durumu
-        (self.kurulum / "logs" / ".guncelleme_devam").write_text(f"{self.surum1} {self.surum2}\n")
+        from sunucu.surum_kurtarma import Kurtarma
+        self._git(self.kurulum, "reset", "--hard", self.surum1)
+        k = Kurtarma(self.kurulum, self.venv, self.state)
+        sid = k.olustur()
+        k.gunluk_baslat(sid, self.surum2)
+        self._git(self.kurulum, "merge", "--ff-only", "-q", self.surum2)
         sonuc = self._calistir()
         self.assertEqual(sonuc.returncode, 2, msg=sonuc.stdout + sonuc.stderr)
         self.assertEqual(self._etiket(sonuc), "YARIDA_KALDI")
         self.assertEqual(self._head(), self.surum1, msg="test edilmemiş sürüm kalmamalı")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
-        self.assertFalse((self.kurulum / "logs" / ".bozuk_surum").exists(),
+        self.assertFalse((self.state / 'islem.json').exists())
+        self.assertFalse((self.state / 'bozuk.json').exists(),
                          msg="kesinti bozuk sürüm sayılmamalı; yeniden denenebilmeli")
         # Yeniden deneme başarılı olabilmeli
         ikinci = self._calistir()
@@ -243,14 +260,14 @@ class GuncelleTestleri(unittest.TestCase):
         self._surum2_yayinla()
         sonuc = self._calistir()
         self.assertEqual(self._etiket(sonuc), "GUNCELLENDI")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
-        self.assertEqual((self.kurulum / "logs" / ".onceki_surum").read_text().strip(), self.surum1)
+        self.assertFalse((self.state / 'islem.json').exists())
+        self.assertEqual(json.loads((self.state / 'onceki.json').read_text())['commit'], self.surum1)
 
     def test_bozuk_surumde_isaret_kalmaz(self):
         self._surum2_yayinla(TEST_BOZUK)
         sonuc = self._calistir()
         self.assertEqual(self._etiket(sonuc), "TESTLER_BASARISIZ")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
+        self.assertFalse((self.state / 'islem.json').exists())
 
 
     def test_son_satir_her_zaman_sonuc_etiketi(self):

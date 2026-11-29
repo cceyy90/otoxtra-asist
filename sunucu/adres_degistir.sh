@@ -9,4 +9,4 @@ if [ -z "$ADRES" ]; then echo "Kullanım: bash sunucu/adres_degistir.sh YENI_ADR
 git remote set-url origin "$ADRES"
 git fetch -q origin main
 echo "Adres güncellendi. Son sürüm: $(git rev-parse --short FETCH_HEAD)"
-git merge --ff-only -q FETCH_HEAD 2>/dev/null && echo "Kod güncel." || echo "UYARI: Kod otomatik birleştirilemedi (yerel fark var)."
+echo "Kod değiştirilmedi; adres değişikliği güncelleme uygulamaz."

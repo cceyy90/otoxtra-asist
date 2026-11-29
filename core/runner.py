@@ -119,17 +119,32 @@ def is_target_hour(hour: int, target_hours: List[int]) -> bool:
 
 
 def acquire_lock():
-    """Kilidi almaya çalışır. Başka çalışma sürüyorsa None döner."""
+    """Runner kilidi: sarmalayıcının fd'sini devral veya doğrudan edin."""
     _LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
     persist = os.environ.get("PERSIST_STATE", "true").strip().lower() not in {"false", "0", "no", "off"}
-    # Aynı kilit dosyası kullanılmalı; kayıt yok modunda içeriği değiştirilmez.
-    handle = open(_LOCK_PATH, "w" if persist else "a")
+    inherited = os.environ.pop("OTOXTRA_RUNNER_LOCK_FD", "")
+    handle = None
+    if inherited:
+        try:
+            fd = int(inherited)
+            expected = os.stat(_LOCK_PATH)
+            actual = os.fstat(fd)
+            if (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+                raise ValueError("Kilit dosyası uyuşmuyor")
+            handle = os.fdopen(fd, "a+", encoding="utf-8")
+        except (ValueError, OSError):
+            return None
+    if handle is None:
+        # Kilit alınmadan dosya kesilmez: başka işlemin bilgisi korunur.
+        handle = open(_LOCK_PATH, "a+", encoding="utf-8")
     try:
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
         return None
     if persist:
+        handle.seek(0)
+        handle.truncate()
         handle.write(str(os.getpid()))
         handle.flush()
     return handle

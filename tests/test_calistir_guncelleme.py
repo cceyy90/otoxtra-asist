@@ -5,7 +5,7 @@ Doğrulanan davranış:
   - calistir.sh git fetch/merge/reset/pull yapmaz; origin'de yeni sürüm olsa bile kod değişmez.
   - Runner, TELEGRAM_TUKETICI=ops ortamıyla başlar (getUpdates tek tüketici: operasyon servisi).
   - Kilit doluyken (güncelleme/yedek sürüyor) bu tur atlanır; runner başlamaz.
-  - Kilidi exec ÖNCESİ bırakır (runner kendi kilidini alabilir).
+  - Kilidi exec boyunca runner'a devreder; iki işlem arasında boşluk yoktur.
 
 Yalnızca geçici dizinler ve sahte depo/python. Gerçek VPS, .env, Telegram ve ağ yok.
 """
@@ -25,13 +25,17 @@ SAHTE_PYTHON = """#!/usr/bin/env bash
 echo "PY_ARGS: $*" >> "$FAKE_LOG"
 echo "TUKETICI: ${TELEGRAM_TUKETICI:-yok}" >> "$FAKE_LOG"
 if [ "$1" = "-m" ] && [ "$2" = "core.runner" ]; then
-  exec 8>>"$FAKE_KILIT"
-  if flock -n 8; then
-    echo "RUNNER_KILIT: alindi" >> "$FAKE_LOG"
+  if [ "${OTOXTRA_RUNNER_LOCK_FD:-}" = 9 ] && flock -n 9; then
+    exec 8>>"$FAKE_KILIT"
+    if flock -n 8; then
+      echo "RUNNER_KILIT: HATALI_BOSLUK" >> "$FAKE_LOG"
+    else
+      echo "RUNNER_KILIT: devralindi" >> "$FAKE_LOG"
+    fi
+    exec 8>&-
   else
     echo "RUNNER_KILIT: ALINAMADI" >> "$FAKE_LOG"
   fi
-  flock -u 8 2>/dev/null || true
 fi
 exit 0
 """
@@ -86,6 +90,8 @@ class CalistirGuncellemeTestleri(unittest.TestCase):
 
     def _calistir(self):
         ortam = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(self.kok), "LANG": "C.UTF-8",
+                 "OTOXTRA_VENV": str(self.kurulum / ".venv"),
+                 "OTOXTRA_GUNCELLEME_DURUMU": str(self.kok / "durum"),
                  "FAKE_LOG": str(self.log),
                  "FAKE_KILIT": str(self.kurulum / "data" / ".calisiyor.lock"),
                  **self.git_ortam}
@@ -123,10 +129,38 @@ class CalistirGuncellemeTestleri(unittest.TestCase):
         self.assertNotIn("PY_ARGS", self._log_metni())
         self.assertIn("kilit dolu", sonuc.stdout)
 
-    def test_kilit_exec_oncesi_birakilir(self):
-        """Kilit exec öncesi bırakılır; runner kendi kilidini alabilir."""
+    def test_kilit_exec_boyunca_korunur(self):
+        """Runner fd 9'u devralırken bağımsız fd üzerinden kilit alınamaz."""
         self._calistir()
-        self.assertIn("RUNNER_KILIT: alindi", self._log_metni())
+        self.assertIn("RUNNER_KILIT: devralindi", self._log_metni())
+        self.assertNotIn("RUNNER_KILIT: HATALI_BOSLUK", self._log_metni())
+
+    def test_gercek_runner_miras_kilit_devralir(self):
+        import sys
+        lock = self.kurulum / 'data' / '.calisiyor.lock'
+        code = (
+            'import os,pathlib,subprocess,sys; from core import runner; '
+            'runner._LOCK_PATH=pathlib.Path(os.environ["LOCK"]); '
+            'h=runner.acquire_lock(); assert h is not None; '
+            'p=subprocess.run(["flock","-n",os.environ["LOCK"],"true"]); '
+            'assert p.returncode != 0; h.close()'
+        )
+        env = {**os.environ, 'LOCK': str(lock), 'PY': sys.executable, 'CODE': code}
+        command = 'exec 9>>"$LOCK"; flock -n 9; export OTOXTRA_RUNNER_LOCK_FD=9; exec "$PY" -c "$CODE"'
+        result = subprocess.run(['bash', '-c', command], cwd=str(DEPO), env=env,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with open(lock, 'a+') as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_yarim_guncellemede_runner_baslatilmaz(self):
+        durum = self.kok / "durum"
+        durum.mkdir()
+        (durum / "islem.json").write_text("pending")
+        result = self._calistir()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Yarım güncelleme", result.stdout)
+        self.assertFalse(self.log.exists())
 
     def test_ardisik_cagrilar_bozulmaz(self):
         """Art arda iki tur da runner'ı başlatır, kod değişmez."""

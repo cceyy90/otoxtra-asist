@@ -290,7 +290,15 @@ class Kutuphane:
         """Gerçek root mı, yoksa root'a geçilebiliyor mu (OTX105_ROOT_TESTS=1)?"""
         try:
             if os.geteuid() == 0:
-                return True
+                # User namespace içindeki "root" tüm UID'lere chown yapamaz.
+                # Gerçek sahiplik testi yalnızca hedef UID eşlenmişse çalışır.
+                try:
+                    uid = __import__('pwd').getpwnam('nobody').pw_uid
+                    ranges = (Path('/proc/self/uid_map').read_text().splitlines())
+                    return any(int(parts[0]) <= uid < int(parts[0]) + int(parts[2])
+                               for parts in (line.split() for line in ranges))
+                except (OSError, KeyError, ValueError, IndexError):
+                    return False
         except AttributeError:  # pragma: no cover
             return False
         if os.environ.get("OTX105_ROOT_TESTS") == "1":
@@ -529,14 +537,14 @@ class YedeklemeTestleri(unittest.TestCase):
 
     def test_yedek_basarisizliginda_yarim_dosya_kalmaz(self):
         """Arşiv oluşturma başarısızsa hiçbir .enc/.part dosyası kalmaz."""
-        # data/ okunamaz hale getirilemez (root gerekir); bunun yerine tar'ı bozacak bir yol:
-        # backups dizini yazılamaz yaparak geçici dosya oluşturmayı engelle.
-        backups = self.k.kurulum / "backups"
-        sema_yaz(backups, 0o555)
-        self.addCleanup(sema_yaz, backups, 0o755)
+        # mktemp başarısızlığı, hem root hem ayrıcalıksız kullanıcıda aynı
+        # disk hatasını taklit eder; geçici veya nihai yedek kalmamalıdır.
+        sahte = self.k.bin / 'mktemp'
+        sahte.write_text('#!/bin/sh\nexit 1\n')
+        sahte.chmod(0o755)
         sonuc = self.k.yedek_al()
         self.assertNotEqual(sonuc.returncode, 0)
-        sema_yaz(backups, 0o755)
+        backups = self.k.kurulum / "backups"
         self.assertEqual([p.name for p in backups.iterdir() if p.name != ".kilit"], [])
         self.assertEqual(self.k.yedekler(), [])
 

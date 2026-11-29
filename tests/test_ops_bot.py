@@ -14,6 +14,7 @@ Gerçek Telegram davranışı için bkz. tests/test_telegram_tuketim.py (yerel t
 """
 
 import inspect
+import os
 import shutil
 import tempfile
 import unittest
@@ -116,8 +117,16 @@ class IsleTestleri(unittest.TestCase):
         cikti = "SONUC: TESTLER_BASARISIZ\n"
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(2, cikti)):
             yeniden = ops_bot.isle([_mesaj(50, "/guncelle")], CHAT, bildirilen.append)
-        self.assertFalse(yeniden)
-        self.assertTrue(any("ESKİ sürümde" in m for m in bildirilen))
+        self.assertTrue(yeniden)
+        self.assertTrue(any("ESKİ sürüme" in m for m in bildirilen))
+
+    def test_etiketsiz_kesintide_bekleyen_gunluk_servisi_yeniden_baslatir(self):
+        state = self.gecici / 'update-state'
+        state.mkdir()
+        (state / 'islem.json').write_text('{}')
+        with mock.patch.dict(os.environ, {'OTOXTRA_GUNCELLEME_DURUMU': str(state)}), \
+                mock.patch.object(ops_bot, '_betik_calistir', return_value=(-9, '')):
+            self.assertTrue(ops_bot.isle([_mesaj(51, '/guncelle')], CHAT, lambda m: None))
 
     def test_zaman_asimi_guvenli(self):
         with mock.patch.object(ops_bot.subprocess, "run",
@@ -257,7 +266,7 @@ class BetikCiktisiTestleri(unittest.TestCase):
         bildirilen = []
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(2, "SONUC: YARIDA_KALDI\n")):
             yeniden = ops_bot.komutu_calistir("guncelle", bildirilen.append)
-        self.assertFalse(yeniden)
+        self.assertTrue(yeniden)
         self.assertTrue(any("yarıda" in m for m in bildirilen))
 
 if __name__ == "__main__":

@@ -759,7 +759,7 @@ IG_USER_ID, IG_ACCESS_TOKEN Instagram Story
 ## SUNUCU ZAMANLAYICI (systemd otoxtra.timer + core/runner.py)
 ```
 # Sunucu saat dilimi: Europe/Istanbul. systemd otoxtra.timer her saat başı runner'ı çağırır (eski cron satırının karşılığı):
-0 * * * *  cd /opt/otoxtra && .venv/bin/python -m core.runner
+0 * * * *  cd /opt/otoxtra && /var/lib/otoxtra/venv/bin/python -m core.runner
 
 # Runner sadece config/settings.json -> posting.target_hours_tr saatlerinde çalışır:
 # [6, 7, 8, 9, 11, 13, 15, 17, 19, 20]   (günde 10 çalışma, max_daily_posts=10)
