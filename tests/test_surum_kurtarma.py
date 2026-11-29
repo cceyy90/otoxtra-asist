@@ -3,6 +3,7 @@
 Her test yalnızca geçici dosyalar kullanır; dış ağ, Telegram ve yayın yoktur.
 Üretimdeki /guncelle bu çekirdeğe henüz bağlanmadığı için bu testler onu açmaz.
 """
+import contextlib
 import hashlib
 import io
 import json
@@ -630,6 +631,63 @@ class KurtarmaTestleri(unittest.TestCase):
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), target)
         self.assertTrue(self.venv.exists())
         self.veri_korundu()
+    def test_kayit_disi_eski_venvler_korunur_ve_raporlanir(self):
+        """Kayıt dışı eski ortamlar silinmez; korunur ve uyarı raporlanır.
+
+        Kapsanan hata: temizliğin eşleşen bütün .otoxtra-eski-venv-*
+        dizinlerini silip kayıt dışı ortamları yok etmesi.
+        """
+        sid = self.k.olustur()
+        target = self.yeni_surum()
+        self.k.gunluk_baslat(sid, target)
+        self.k.asama_yaz('paket')
+        (self.site / 'ornek_bagimlilik/__init__.py').write_text('VERSION = "new"\n')
+        kayit_ad = '.otoxtra-eski-venv-' + json.loads(
+            self.k.gunluk.read_text(encoding='utf-8'))['eski_venv']
+        yabanci = self.venv.parent / ('.otoxtra-eski-venv-' + 'f' * 32)
+        (yabanci / 'lib').mkdir(parents=True)
+        (yabanci / 'isaret.txt').write_text('koru beni\n')
+        hafiza = io.StringIO()
+        with contextlib.redirect_stderr(hafiza):
+            self.assertTrue(self.k.kurtar())
+        self.assertEqual(self.surum_yaz(), 'old')
+        self.assertFalse(self.k.gunluk.exists())
+        # Günlüğe kayıtlı eski ortam temizlendi...
+        self.assertFalse((self.venv.parent / kayit_ad).exists())
+        # ...kayıt dışı olan korundu ve raporlandı.
+        self.assertTrue(yabanci.exists())
+        self.assertEqual((yabanci / 'isaret.txt').read_text(), 'koru beni\n')
+        self.assertIn(yabanci.name, hafiza.getvalue())
+        self.assertEqual([p.name for p in self.eski_venvler()], [yabanci.name])
+        self.veri_korundu()
+
+    def test_kayit_disi_eski_venv_geri_donusumde_korunur(self):
+        """Geri dönüş yolunda da kayıt dışı eski ortamlar silinmez."""
+        sid = self.k.olustur()
+        target = self.yeni_surum()
+        self.k.gunluk_baslat(sid, target)
+        self.k.asama_yaz('paket')
+        (self.site / 'ornek_bagimlilik/__init__.py').write_text('VERSION = "new"\n')
+        (self.site / 'isaret.txt').write_text('eski ortam\n')
+        yabanci = self.venv.parent / ('.otoxtra-eski-venv-' + 'e' * 32)
+        yabanci.mkdir()
+        (yabanci / 'isaret.txt').write_text('koru beni\n')
+
+        def hook(current):
+            if current == 'venv_yuklendi':
+                bozuk_venv_uret(self.venv)
+
+        hafiza = io.StringIO()
+        k = Kurtarma(self.repo, self.venv, self.state, hook)
+        with contextlib.redirect_stderr(hafiza), self.assertRaises(KurtarmaHatasi):
+            k.kurtar()
+        # Kayıtlı eski ortam geri getirildi; kayıt dışı olan korunup raporlandı.
+        self.assertEqual((self.site / 'isaret.txt').read_text(), 'eski ortam\n')
+        self.assertTrue(yabanci.exists())
+        self.assertEqual((yabanci / 'isaret.txt').read_text(), 'koru beni\n')
+        self.assertIn(yabanci.name, hafiza.getvalue())
+        self.assertTrue(self.k.gunluk.exists())
+        self.veri_korundu()
 
 
 def _uye(ad, tur, bag=None, veri=None):
@@ -721,6 +779,75 @@ class ArsivDenetimTestleri(unittest.TestCase):
         with self.assertRaises(KurtarmaHatasi):
             self.denetle(yol)
         self.assertFalse(self.disari.exists())
+
+    def test_bag_hedefi_kok_disina_cikamaz(self):
+        """Bağıl sembolik bağ hedefleri venv kökü içinde kalmalı.
+
+        Kapsanan hata: '..' ile kök dışına çıkan hedeflerin (ör. kalıcı
+        veriye veya sistem yollarına) kabul edilmesi.
+        """
+        for hedef in ('../../etc', '../..', 'python3/../../..'):
+            with self.subTest(hedef=hedef):
+                yol = self.arsiv_uret(_uye('venv/bin/x', tarfile.SYMTYPE, bag=hedef))
+                with self.assertRaises(KurtarmaHatasi):
+                    self.denetle(yol)
+        # Kontrol: kök içindeki bağıl hedefler geçerli.
+        yol = self.arsiv_uret(
+            _uye('venv/lib', tarfile.DIRTYPE),
+            _uye('venv/bin', tarfile.DIRTYPE),
+            _uye('venv/bin/x', tarfile.SYMTYPE, bag='../lib/y'))
+        self.denetle(yol)
+
+    def test_bag_zinciri_dongusu_reddedilir(self):
+        """Döngüsel sembolik bağ zincirleri güvenli değildir."""
+        yol = self.arsiv_uret(
+            _uye('venv/a', tarfile.SYMTYPE, bag='b'),
+            _uye('venv/b', tarfile.SYMTYPE, bag='a'))
+        with self.assertRaises(KurtarmaHatasi):
+            self.denetle(yol)
+        yol = self.arsiv_uret(_uye('venv/c', tarfile.SYMTYPE, bag='c'))
+        with self.assertRaises(KurtarmaHatasi):
+            self.denetle(yol)
+
+    def test_bag_zinciri_ara_atlamada_kok_disina_cikamaz(self):
+        """Zincirin ortasından dışarı çıkmak tehlikelidir; sonu çıkabilir.
+
+        Kapsanan hata: tek başına geçerli mutlak bağın (venv/a -> /etc)
+        başka bir hedefin ara atlamasından geçilerek kök dışına yazılması
+        (venv/b -> a/passwd = /etc/passwd).
+        """
+        yol = self.arsiv_uret(
+            _uye('venv/a', tarfile.SYMTYPE, bag='/etc'),
+            _uye('venv/b', tarfile.SYMTYPE, bag='a/passwd'))
+        with self.assertRaises(KurtarmaHatasi):
+            self.denetle(yol)
+
+    def test_mutlak_bag_hedefleri_topluca_reddedilmez(self):
+        """Gerçek venv yorumlayıcı zinciri geçerli kalmalı."""
+        yol = self.arsiv_uret(
+            _uye('venv/bin', tarfile.DIRTYPE),
+            _uye('venv/bin/python3', tarfile.SYMTYPE, bag='/usr/bin/python3'),
+            _uye('venv/bin/python', tarfile.SYMTYPE, bag='python3'))
+        self.denetle(yol)
+
+    def test_tehlikeli_bag_hedefleri_reddedilir(self):
+        vakalar = {
+            'boş hedef': '',
+            'gizlenmiş mutlak kaçış': '/usr/bin/../../etc/passwd',
+        }
+        for ad, hedef in vakalar.items():
+            with self.subTest(vaka=ad):
+                yol = self.arsiv_uret(_uye('venv/x', tarfile.SYMTYPE, bag=hedef))
+                with self.assertRaises(KurtarmaHatasi):
+                    self.denetle(yol)
+
+    def test_kok_icinde_bag_zinciri_kabul_edilir(self):
+        """Kök içindeki ara atlamalar (lib64 -> lib gibi) geçerli kalmalı."""
+        yol = self.arsiv_uret(
+            _uye('venv/lib', tarfile.DIRTYPE),
+            _uye('venv/lib64', tarfile.SYMTYPE, bag='lib'),
+            _uye('venv/ust', tarfile.SYMTYPE, bag='lib64/dosya'))
+        self.denetle(yol)
 
     def test_kotu_niyetli_yol_ve_turler_reddedilir(self):
         vakalar = {

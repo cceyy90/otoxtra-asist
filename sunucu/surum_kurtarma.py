@@ -14,6 +14,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import uuid
@@ -147,6 +148,57 @@ class Kurtarma:
                     break
 
     @staticmethod
+    def _yol_duzet(p: PurePosixPath) -> PurePosixPath:
+        """'.' ve '..' parçalarını sözlüksel olarak topla."""
+        parcalar: list[str] = []
+        for x in p.parts:
+            if x in ('.', ''):
+                continue
+            if x == '..':
+                if parcalar and parcalar[-1] != '..':
+                    parcalar.pop()
+                else:
+                    parcalar.append('..')
+            else:
+                parcalar.append(x)
+        return PurePosixPath(*parcalar) if parcalar else PurePosixPath('.')
+
+    @staticmethod
+    def _bag_yolu_coz(symlinks: dict[str, str], bilesenler: tuple[str, ...],
+                      taban: PurePosixPath, ziyaret: frozenset[str],
+                      son_serbest: bool) -> None:
+        """Bağ hedefi yolunu bileşen bileşen yürüterek denetle.
+
+        son_serbest=True yalnızca hedef yolunun SON bileşenine uygulanır;
+        orada zincir mutlak hedefle kök dışına çıkabilir (gerçek venv
+        yapısı: python -> python3 -> /usr/bin/python3). Ara atlamalarda
+        kök dışına çıkmak ve döngüsel zincirler güvenli değildir.
+        """
+        if not bilesenler:
+            return
+        ilk, kalan = bilesenler[0], bilesenler[1:]
+        yol = taban / ilk
+        son = not kalan
+        ad = str(yol)
+        if ad in symlinks:
+            if ad in ziyaret:
+                raise KurtarmaHatasi('Arşivde döngüsel sembolik bağ zinciri')
+            hedef = symlinks[ad]
+            if not hedef:
+                raise KurtarmaHatasi('Arşivde boş sembolik bağ hedefi')
+            if PurePosixPath(hedef).is_absolute():
+                if not (son and son_serbest):
+                    raise KurtarmaHatasi('Arşivde güvenli olmayan sembolik bağ zinciri')
+                return
+            yeni = Kurtarma._yol_duzet(yol.parent / hedef)
+            if not yeni.parts or yeni.parts[0] != 'venv' or '..' in yeni.parts:
+                raise KurtarmaHatasi('Arşivde kök dışına çıkan sembolik bağ hedefi')
+            Kurtarma._bag_yolu_coz(symlinks, yeni.parts[1:] + kalan, PurePosixPath('venv'),
+                                   ziyaret | {ad}, son_serbest)
+        else:
+            Kurtarma._bag_yolu_coz(symlinks, kalan, yol, ziyaret, son_serbest)
+
+    @staticmethod
     def _arsiv_denetle(arsiv: tarfile.TarFile) -> None:
         """Çıkarma sırasında arşiv üyelerinin başka dizinlere yazmasını engelle.
 
@@ -159,8 +211,15 @@ class Kurtarma:
         veya 'venv/x/' gibi adlar 'venv/x' ile aynı yola açılır; aksi hâlde
         sembolik bağ açıldıktan sonra aynı yola düzenli dosya yazılarak
         kök dışına çıkılabilirdi.
+
+        Bağ hedefleri (linkname) ayrıca denetlenir: boş hedefler, '..' ile
+        venv kökü dışına çıkan bağıl hedefler, '..' içeren gizlenmiş mutlak
+        hedefler, döngüsel zincirler ve zincirin ortasından dışarı çıkan
+        bağlantılar reddedilir. Mutlak hedefler topluca reddedilmez; gerçek
+        venv yorumlayıcı zincirinin kök dışı mutlak bitişi (python3 ->
+        /usr/bin/python3) geçerlidir.
         """
-        symlinks: set[str] = set()
+        symlinks: dict[str, str] = {}
         members = arsiv.getmembers()
         names: set[str] = set()
         for item in members:
@@ -174,13 +233,28 @@ class Kurtarma:
             if not (item.isdir() or item.isfile() or item.issym()):
                 raise KurtarmaHatasi('Arşivde desteklenmeyen tür')
             if item.issym():
-                symlinks.add(ad)
+                symlinks[ad] = item.linkname
         if not any(str(PurePosixPath(item.name)) == 'venv' and item.isdir() for item in members):
             raise KurtarmaHatasi('Arşiv kökü bir dizin değil')
         for item in members:
             p = PurePosixPath(item.name)
             if any(str(parent) in symlinks for parent in p.parents):
                 raise KurtarmaHatasi('Arşiv üyesi sembolik bağ içinden geçiyor')
+        for ad, hedef in symlinks.items():
+            if not hedef:
+                raise KurtarmaHatasi('Arşivde boş sembolik bağ hedefi')
+            hedef_yolu = PurePosixPath(hedef)
+            if hedef_yolu.is_absolute():
+                # Mutlak hedefler (ör. /usr/bin/python3) tek başına geçerli;
+                # ancak '..' ile gizlenmiş kaçışlar tehlikeli hedeftir.
+                if '..' in hedef_yolu.parts:
+                    raise KurtarmaHatasi('Arşivde güvenli olmayan sembolik bağ hedefi')
+                continue
+            yol = Kurtarma._yol_duzet(PurePosixPath(ad).parent / hedef)
+            if not yol.parts or yol.parts[0] != 'venv' or '..' in yol.parts:
+                raise KurtarmaHatasi('Arşivde kök dışına çıkan sembolik bağ hedefi')
+            Kurtarma._bag_yolu_coz(symlinks, yol.parts[1:], PurePosixPath('venv'),
+                                   frozenset({ad}), True)
 
     @staticmethod
     def _kaldir(path: Path) -> None:
@@ -194,23 +268,27 @@ class Kurtarma:
         else:
             path.unlink()
 
-    def _artiklari_temizle(self, eski_venvler: bool) -> None:
-        """Yeniden üretilebilir kurtarma artıklarını temizle.
+    def _artiklari_temizle(self, korunan: Path) -> None:
+        """Kurtarma artıklarını temizle, kayıt dışı eski ortamları raporla.
 
-        Canlı sanal ortama dokunulmaz. '.otoxtra-eski-venv-*' kayıtları
-        yalnızca işlem tamamlanırken (eski_venvler=True) silinir; yarım
-        işlemde geri dönüş için korunur ve işlem günlüğünde yazılı ad
-        dışındakiler asla işlem sırasında silinmez.
+        '.otoxtra-restore-*' çıkarma artıkları snapshot'tan yeniden
+        üretilebilir; silinir. '.otoxtra-eski-venv-*' kayıtları asla burada
+        silinmez: yalnızca günlükte kayıtlı ve artık geri dönüş için
+        gerekmeyen eski ortam (korunan) kurtarma sonunda ayrıca kaldırılır.
+        Kayıt dışı eski ortamlar korunur ve uyarı olarak raporlanır.
+        Canlı sanal ortama dokunulmaz.
         """
         canli = self.venv.absolute()
+        korunan_ad = korunan.absolute()
         for ad in os.listdir(self.venv.parent):
             yol = self.venv.parent / ad
-            if yol.absolute() == canli:
+            if yol.absolute() in (canli, korunan_ad):
                 continue
             if ad.startswith('.otoxtra-restore-'):
                 self._kaldir(yol)
-            elif eski_venvler and re.fullmatch(r'\.otoxtra-eski-venv-[a-f0-9]{32}', ad):
-                self._kaldir(yol)
+            elif ad.startswith('.otoxtra-eski-venv-'):
+                print(f'UYARI: Kayıt dışı eski sanal ortam korunuyor: {ad}',
+                      file=sys.stderr)
 
     def _eski_ortami_geri_getir(self, eski_venv: Path) -> None:
         """Sağlıksız yeni ortamı kaldırıp ayrılan eski ortamı yerine getir.
@@ -421,8 +499,9 @@ class Kurtarma:
         eski_venv = self.venv.parent / ('.otoxtra-eski-venv-' + data['eski_venv'])
         if self.venv.absolute() == eski_venv.absolute():
             raise KurtarmaHatasi('Sanal ortam yolu eski ortam kaydıyla çakışıyor')
-        # Kesilmiş denemelerden kalan yeniden üretilebilir çıkarma artıkları.
-        self._artiklari_temizle(False)
+        # Kesilmiş denemelerden kalan yeniden üretilebilir çıkarma artıkları;
+        # kayıt dışı eski ortamlar silinmez, korunur ve raporlanır.
+        self._artiklari_temizle(eski_venv)
         stage = Path(tempfile.mkdtemp(prefix='.otoxtra-restore-', dir=self.venv.parent))
         try:
             with tarfile.open(snapshot / 'venv.tar.gz', 'r:gz') as tar:
@@ -469,9 +548,10 @@ class Kurtarma:
             os.sync()
             # Eski ortam ve artıklar günlük silinmeden önce kaldırılır; kesinti
             # olursa kayıt durur ve sonraki kurtarma tamamlanana kadar hiçbir
-            # ortam sahipsiz kalmaz.
+            # ortam sahipsiz kalmaz. Yalnızca günlüğe kayıtlı eski ortam
+            # temizlenir; kayıt dışı olanlar korunur ve raporlanır.
             self._kaldir(eski_venv)
-            self._artiklari_temizle(True)
+            self._artiklari_temizle(eski_venv)
             self.gunluk.unlink()
             _fsync_dir(self.durum)
             return True
