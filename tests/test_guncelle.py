@@ -2,20 +2,16 @@
 tests/test_guncelle.py — sunucu/guncelle.sh (Telegram /guncelle ve /geri_al) davranışı.
 
 Doğrulanan davranış:
-  - Yeni sürüm yoksa hiçbir şey değişmez ve yeniden başlatma sinyali yoktur (ZATEN_GUNCEL).
-  - Yeni ve testleri geçen sürüm uygulanır; önceki sürüm geri alma noktası olarak kaydedilir.
-  - Testleri geçmeyen sürüm uygulanmaz, eski sürüme dönülür, sürüm işaretlenir ve tekrar denenmez.
-  - Bot çalışıyorsa (kilit dolu) güncelleme yapılmaz.
-  - İzlenen dosyalarda yerel değişiklik varsa güncelleme reddedilir.
-  - Git dışı dosyalar (data/, .env) güncelleme ve geri almada değişmez.
-  - /geri_al önceki sürüme döner; ikinci kez çağrılırsa güvenle reddeder.
-  - Son satır her zaman "SONUC: <etiket>" biçimindedir.
+  - /guncelle ve /geri_al her depo durumunda güvenli biçimde kapalıdır.
+  - Kod, Git durumu, venv, günlük, işaretler ve kalıcı veriler değişmez.
+  - Çıkış kodu ve son sonuç etiketi sabittir; tekrar deneme de yan etkisizdir.
 
 Yalnızca geçici dizinler ve yerel bare depo kullanılır. Ağ, gerçek .env, gerçek Telegram
-ve gerçek .venv kullanılmaz (betik .venv yoksa sistem python3 ile test çalıştırır).
+ve gerçek üretim sanal ortamı kullanılmaz (her test geçici bir venv kurar).
 """
 
 import fcntl
+import hashlib
 import os
 import shutil
 import subprocess
@@ -83,6 +79,14 @@ class GuncelleTestleri(unittest.TestCase):
                        capture_output=True, check=True, env={**os.environ, **self.git_ortam})
         (self.kurulum / "sunucu").mkdir(exist_ok=True)
         shutil.copy2(GUNCELLE, self.kurulum / "sunucu" / "guncelle.sh")
+        for name in ("surum_kurtarma.py", "guncelleme_islemi.py"):
+            shutil.copy2(DEPO / "sunucu" / name, self.kurulum / "sunucu" / name)
+        self.helper = self.kok / "installed-recovery.py"
+        shutil.copy2(DEPO / "sunucu" / "surum_kurtarma.py", self.helper)
+        self.venv = self.kok / "venv"
+        subprocess.run(["/usr/bin/python3", "-m", "venv", str(self.venv)], check=True,
+                       capture_output=True)
+        self.state = self.kok / "state"
         os.chmod(self.kurulum / "sunucu" / "guncelle.sh", 0o755)
         (self.kurulum / "data").mkdir(exist_ok=True)
         (self.kurulum / "logs").mkdir(exist_ok=True)
@@ -108,6 +112,9 @@ class GuncelleTestleri(unittest.TestCase):
             "LANG": "C.UTF-8",
             "GUNCELLE_KILIT_DENEME": "1",
             "GUNCELLE_KILIT_ARALIK": "0",
+            "OTOXTRA_VENV": str(self.venv),
+            "OTOXTRA_GUNCELLEME_DURUMU": str(self.state),
+            "OTOXTRA_KURTARICI": str(self.helper),
             **self.git_ortam,
         }
         if fazla:
@@ -130,128 +137,93 @@ class GuncelleTestleri(unittest.TestCase):
         fcntl.flock(tutamac, fcntl.LOCK_EX | fcntl.LOCK_NB)
         self.addCleanup(tutamac.close)
 
-    # ------------------------------------------------------------------ #
-    def test_yeni_surum_yoksa_hicbir_sey_degismez(self):
-        """Uzakta yeni sürüm yok: kod aynı, durum 'ZATEN_GUNCEL', yeniden başlatma sinyali yok."""
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "ZATEN_GUNCEL")
-        self.assertEqual(self._head(), self.surum1)
-        self.assertFalse((self.kurulum / "logs" / ".onceki_surum").exists())
-        self.assertNotIn("SURUM: ", sonuc.stdout)
+    def _durum_ozeti(self):
+        """Tüm kurulum, Git, venv ve işlem dosyalarının içeriğini ve türünü kaydet."""
+        sonuc = {}
+        for root in (self.kurulum, self.venv, self.state):
+            if not root.exists():
+                sonuc[str(root)] = None
+                continue
+            for path in [root, *sorted(root.rglob('*'))]:
+                key = str(path)
+                if path.is_symlink():
+                    sonuc[key] = ('link', os.readlink(path))
+                elif path.is_file():
+                    sonuc[key] = ('file', path.stat().st_mode, hashlib.sha256(path.read_bytes()).hexdigest())
+                elif path.is_dir():
+                    sonuc[key] = ('dir', path.stat().st_mode)
+                else:
+                    self.fail(f'Beklenmeyen dosya türü: {path}')
+        return sonuc
 
-    def test_yeni_ve_testli_surum_uygulanir_veri_korunur(self):
-        """Testleri geçen sürüm uygulanır; geri alma noktası kaydedilir; .env, data/, queue/ aynı kalır."""
+    def _kapali_ve_degismedi(self):
+        before = self._durum_ozeti()
+        head = self._head()
+        for args in ((), ('--geri-al',), (), ('--geri-al',)):
+            result = self._calistir(*args)
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            self.assertEqual(result.stdout.rstrip().splitlines()[-1],
+                             'SONUC: GUVENLI_GUNCELLEME_HAZIR_DEGIL')
+            self.assertNotIn('SURUM: ', result.stdout)
+            self.assertEqual(self._head(), head)
+            self.assertEqual(self._durum_ozeti(), before)
+
+    def test_yeni_surum_yoksa_komutlar_kapali(self):
+        self._kapali_ve_degismedi()
+
+    def test_yeni_surum_varsa_komutlar_kod_ve_veriyi_degistirmez(self):
         self._surum2_yayinla()
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "GUNCELLENDI")
-        self.assertEqual(self._head(), self.surum2)
-        self.assertEqual((self.kurulum / "logs" / ".onceki_surum").read_text().strip(), self.surum1)
-        self.assertIn("SURUM: ", sonuc.stdout)
-        # Git dışı veriler dokunulmadan kalmalı
-        self.assertEqual((self.kurulum / ".env").read_text(), "TELEGRAM_BOT_TOKEN=\nYEDEK_KOD_ADRESI=\n")
-        self.assertEqual((self.kurulum / "data" / "posted_news.json").read_text(), '{"posts": [1, 2, 3]}')
-        self.assertEqual((self.kurulum / "queue" / "pipeline.json").read_text(), '{"kayitlar": ["a"]}')
+        self._kapali_ve_degismedi()
 
-    def test_testleri_gecmeyen_surum_geri_alinir_ve_tekrar_denenmez(self):
-        """Bozuk sürüm uygulanmaz, eski sürüm kalır, sürüm işaretlenir; ikinci denemede reddedilir."""
+    def test_bozuk_uzak_surumde_tekrar_deneme_yan_etkisizdir(self):
         self._surum2_yayinla(TEST_BOZUK)
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 2, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "TESTLER_BASARISIZ")
-        self.assertEqual(self._head(), self.surum1, msg="testleri geçmeyen sürüm uygulanmamalı")
-        self.assertEqual((self.kurulum / "logs" / ".bozuk_surum").read_text().strip(), self.surum2)
-        self.assertEqual((self.kurulum / "data" / "posted_news.json").read_text(), '{"posts": [1, 2, 3]}')
+        self._kapali_ve_degismedi()
 
-        ikinci = self._calistir()
-        self.assertEqual(ikinci.returncode, 3)
-        self.assertEqual(self._etiket(ikinci), "BOZUK_SURUM")
-        self.assertEqual(self._head(), self.surum1)
-
-    def test_bot_calisirken_guncelleme_yapilmaz(self):
-        """Runner kilidi doluyken kod değişmez; BOT_CALISIYOR (75) döner."""
+    def test_runner_kilitliyken_komutlar_kapali(self):
         self._surum2_yayinla()
         self._kilit_tut()
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 75, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "BOT_CALISIYOR")
-        self.assertEqual(self._head(), self.surum1)
+        self._kapali_ve_degismedi()
 
-    def test_yerel_izlenen_degisiklik_reddedilir(self):
-        """Elle değiştirilmiş izlenen dosya ezilmez; YEREL_DEGISIKLIK (3) döner."""
+    def test_yerel_izlenen_degisiklik_korunur(self):
         self._surum2_yayinla()
-        (self.kurulum / "REHBER.txt").write_text("elle yapilan degisiklik\n")
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 3, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "YEREL_DEGISIKLIK")
-        self.assertEqual(self._head(), self.surum1)
-        self.assertEqual((self.kurulum / "REHBER.txt").read_text(), "elle yapilan degisiklik\n")
+        (self.kurulum / 'REHBER.txt').write_text('elle yapilan degisiklik\n')
+        self._kapali_ve_degismedi()
 
-    def test_ag_yoksa_guvenli_cikis(self):
-        """Uzak depo erişilemezse AG_HATASI (3); kod değişmez."""
+    def test_uzak_depo_erisim_durumundan_bagimsiz_kapali(self):
         self._surum2_yayinla()
-        self._git(self.kurulum, "remote", "set-url", "origin", str(self.kok / "yok.git"))
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 3, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "AG_HATASI")
-        self.assertEqual(self._head(), self.surum1)
+        self._git(self.kurulum, 'remote', 'set-url', 'origin', str(self.kok / 'yok.git'))
+        self._kapali_ve_degismedi()
 
-    def test_geri_al_onceki_surume_doner_ve_otomatik_guncellemeyi_engeller(self):
-        """/geri_al: önceki sürüme döner, sürüm işaretlenir (calistir.sh tekrar uygulamaz), ikinci çağrı reddedilir."""
+    def test_geri_al_mevcut_onceki_kaydini_degistirmez(self):
         self._surum2_yayinla()
-        self.assertEqual(self._calistir().returncode, 0)
-        self.assertEqual(self._head(), self.surum2)
+        self._git(self.kurulum, 'fetch', '-q', 'origin', 'main')
+        self._git(self.kurulum, 'merge', '--ff-only', '-q', 'FETCH_HEAD')
+        self.state.mkdir()
+        (self.state / 'onceki.json').write_text('{"commit": "' + self.surum1 + '"}')
+        self._kapali_ve_degismedi()
 
-        geri = self._calistir("--geri-al")
-        self.assertEqual(geri.returncode, 0, msg=geri.stdout + geri.stderr)
-        self.assertEqual(self._etiket(geri), "GERI_ALINDI")
-        self.assertEqual(self._head(), self.surum1)
-        self.assertEqual((self.kurulum / "logs" / ".bozuk_surum").read_text().strip(), self.surum2)
-        self.assertFalse((self.kurulum / "logs" / ".onceki_surum").exists())
-        self.assertEqual((self.kurulum / ".env").read_text(), "TELEGRAM_BOT_TOKEN=\nYEDEK_KOD_ADRESI=\n")
-
-        # Sürüm 2 hâlâ uzakta: otomatik akış ve /guncelle tekrar uygulamaz.
-        tekrar = self._calistir()
-        self.assertEqual(tekrar.returncode, 3)
-        self.assertEqual(self._etiket(tekrar), "BOZUK_SURUM")
-        self.assertEqual(self._head(), self.surum1)
-
-        yok = self._calistir("--geri-al")
-        self.assertEqual(yok.returncode, 3)
-        self.assertEqual(self._etiket(yok), "GERI_ALINACAK_YOK")
-
-    def test_yarida_kalan_guncelleme_eski_surume_doner(self):
-        """Merge'den sonra test öncesi kesilen güncelleme: sonraki çalıştırma kodu eski sürüme alır (test edilmemiş kod kalmaz)."""
+    def test_yarim_gunluk_varsa_komutlar_kurtarma_yapmaz(self):
         self._surum2_yayinla()
-        self._git(self.kurulum, "fetch", "-q", "origin", "main")
-        self._git(self.kurulum, "merge", "--ff-only", "-q", "FETCH_HEAD")  # kesilen güncellemenin durumu
-        (self.kurulum / "logs" / ".guncelleme_devam").write_text(f"{self.surum1} {self.surum2}\n")
-        sonuc = self._calistir()
-        self.assertEqual(sonuc.returncode, 2, msg=sonuc.stdout + sonuc.stderr)
-        self.assertEqual(self._etiket(sonuc), "YARIDA_KALDI")
-        self.assertEqual(self._head(), self.surum1, msg="test edilmemiş sürüm kalmamalı")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
-        self.assertFalse((self.kurulum / "logs" / ".bozuk_surum").exists(),
-                         msg="kesinti bozuk sürüm sayılmamalı; yeniden denenebilmeli")
-        # Yeniden deneme başarılı olabilmeli
-        ikinci = self._calistir()
-        self.assertEqual(self._etiket(ikinci), "GUNCELLENDI")
-        self.assertEqual(self._head(), self.surum2)
+        self._git(self.kurulum, 'fetch', '-q', 'origin', 'main')
+        from sunucu.surum_kurtarma import Kurtarma
+        k = Kurtarma(self.kurulum, self.venv, self.state)
+        sid = k.olustur()
+        k.gunluk_baslat(sid, self.surum2)
+        self._git(self.kurulum, 'merge', '--ff-only', '-q', self.surum2)
+        self._kapali_ve_degismedi()
+        self.assertTrue((self.state / 'islem.json').exists())
 
-    def test_basarili_guncelleme_isaretini_kaldirir(self):
+    def test_mevcut_basari_isaretleri_korunur(self):
         self._surum2_yayinla()
-        sonuc = self._calistir()
-        self.assertEqual(self._etiket(sonuc), "GUNCELLENDI")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
-        self.assertEqual((self.kurulum / "logs" / ".onceki_surum").read_text().strip(), self.surum1)
+        self.state.mkdir()
+        (self.state / 'onceki.json').write_text('{"commit": "' + self.surum1 + '"}')
+        self._kapali_ve_degismedi()
 
-    def test_bozuk_surumde_isaret_kalmaz(self):
+    def test_mevcut_bozuk_surum_isareti_korunur(self):
         self._surum2_yayinla(TEST_BOZUK)
-        sonuc = self._calistir()
-        self.assertEqual(self._etiket(sonuc), "TESTLER_BASARISIZ")
-        self.assertFalse((self.kurulum / "logs" / ".guncelleme_devam").exists())
-
+        self.state.mkdir()
+        (self.state / 'bozuk.json').write_text('{"commit": "' + self.surum2 + '"}')
+        self._kapali_ve_degismedi()
 
     def test_son_satir_her_zaman_sonuc_etiketi(self):
         """Ops servisi son satırı okur: çıktının son satırı 'SONUC: ...' olmalı."""

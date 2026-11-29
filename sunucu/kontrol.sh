@@ -7,7 +7,7 @@
 set -u
 BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$BASE" || exit 1
-PY="$BASE/.venv/bin/python"
+PY="${OTOXTRA_VENV:-/var/lib/otoxtra/venv}/bin/python"
 [ -x "$PY" ] || PY="$(command -v python3 || true)"
 if [ -z "$PY" ]; then
   echo "python bulunamadi" >&2

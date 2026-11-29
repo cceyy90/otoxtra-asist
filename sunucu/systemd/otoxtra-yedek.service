@@ -9,9 +9,10 @@ After=network-online.target
 Type=oneshot
 User=otoxtra
 Group=otoxtra
-WorkingDirectory=/home/otoxtra/otoxtra-bot
-Environment=HOME=/home/otoxtra
-ExecStart=/bin/bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh
+WorkingDirectory=/opt/otoxtra
+ExecStartPre=/usr/bin/python3 /usr/local/libexec/otoxtra/surum_kurtarma.py
+Environment=HOME=/var/lib/otoxtra
+ExecStart=/bin/bash /opt/otoxtra/sunucu/yedek.sh
 # Kilit bekleme (3 deneme x 15 dk) + arşiv + gönderim için pay.
 TimeoutStartSec=2h
 NoNewPrivileges=true

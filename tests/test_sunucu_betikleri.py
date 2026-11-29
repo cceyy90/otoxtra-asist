@@ -157,7 +157,8 @@ class SunucuBetikleriTestleri(unittest.TestCase):
         self._git(hazir, "commit", "-qm", "v2 bozuk")
         self._git(hazir, "push", "-q", "origin", "HEAD:main")
 
-        ortam = self._ortam({"GIT_CONFIG_GLOBAL": str(self.kok / "gitconfig")})
+        ortam = self._ortam({"GIT_CONFIG_GLOBAL": str(self.kok / "gitconfig"),
+                             "OTOXTRA_VENV": str(calisma / ".venv")})
         for _ in range(2):
             sonuc = subprocess.run(["bash", str(calisma / "sunucu" / "calistir.sh"), "--simdi"],
                                    cwd=str(calisma), capture_output=True, text=True,

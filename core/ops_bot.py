@@ -51,28 +51,35 @@ KOMUTLAR = {
 
 YARDIM_METNI = (
     "otoXtra sunucu komutları:\n"
-    "/guncelle - GitHub'daki yeni sürümü uygula (yoksa bir şey yapmaz)\n"
-    "/geri_al - son güncellemeden önceki sürüme dön\n"
+    "/guncelle - güvenlik nedeniyle geçici olarak kapalı\n"
+    "/geri_al - güvenlik nedeniyle geçici olarak kapalı\n"
     "/surum - çalışan sürüm ve durum\n"
     "/yardim - bu liste"
 )
 
 # guncelle.sh "SONUC:" etiketi -> (Telegram metni, süreç yeniden başlatılsın mı)
 GUNCELLE_SONUCLARI = {
+    "GUVENLI_GUNCELLEME_HAZIR_DEGIL": ("Güvenli güncelleme henüz hazır değil; hiçbir değişiklik yapılmadı.", False),
+    "KURTARICI_UYUMSUZ": ("Açılış kurtarıcısı uyumsuz; güncelleme yapılmadı.", False),
+    "SNAPSHOT_HATASI": ("Geri dönüş noktası doğrulanamadı; güncelleme yapılmadı.", False),
+    "GUNCELLEME_HATASI": ("Güncelleme başarısız; kurtarma denetlendi, servis yeniden başlatılıyor.", True),
+    "GIT_HATASI": ("Git işlemi başarısız; kurtarma denetlendi, servis yeniden başlatılıyor.", True),
     "GUNCELLENDI": ("Güncelleme tamam. Servis kontrollü olarak yeniden başlatılıyor.", True),
     "ZATEN_GUNCEL": ("Zaten güncel, yeni sürüm yok. Hiçbir şey değişmedi, servis yeniden başlatılmadı.", False),
-    "TESTLER_BASARISIZ": ("Yeni sürümün testleri geçmedi. ESKİ sürümde kalındı, bot çalışmaya devam ediyor.", False),
-    "PAKET_HATASI": ("Yeni sürümün paketleri kurulamadı. ESKİ sürümde kalındı.", False),
+    "TESTLER_BASARISIZ": ("Yeni sürümün testleri geçmedi. ESKİ sürüme dönüldü; servis yeniden başlatılıyor.", True),
+    "PAKET_HATASI": ("Yeni sürümün paketleri kurulamadı. ESKİ sürüme dönüldü; servis yeniden başlatılıyor.", True),
     "BOZUK_SURUM": ("Bu sürüm daha önce testleri geçemedi, uygulanmadı. Düzeltilmiş yeni bir sürüm gerekli.", False),
     "BOT_CALISIYOR": ("Bot şu an çalışıyor, güncelleme yapılmadı. Birkaç dakika sonra /guncelle yaz.", False),
     "YEREL_DEGISIKLIK": ("Sunucudaki izlenen dosyalarda yerel değişiklik var; güvenlik için güncelleme yapılmadı.", False),
     "AG_HATASI": ("GitHub'a ulaşılamadı; güncelleme yapılmadı.", False),
-    "YARIDA_KALDI": ("Önceki güncelleme yarıda kalmıştı; eski sürüme dönüldü. Tekrar /guncelle ile yeniden denenebilir.", False),
+    "YARIDA_KALDI": ("İşlem yarıda kaldı; servis yeniden başlatılıyor ve gerekirse açılışta kurtarılacak.", True),
     "YEREL_FARK": ("Sürümler birleştirilemedi (yerel commit farkı); güncelleme yapılmadı.", False),
     "DEPO_YOK": ("Kurulum bir git deposu değil; güncelleme yapılamaz.", False),
 }
 
 GERI_AL_SONUCLARI = {
+    "GUVENLI_GUNCELLEME_HAZIR_DEGIL": ("Güvenli geri alma henüz hazır değil; hiçbir değişiklik yapılmadı.", False),
+    "KURTARICI_UYUMSUZ": ("Açılış kurtarıcısı uyumsuz; geri alma yapılmadı.", False),
     "GERI_ALINDI": ("Önceki sürüme dönüldü. Servis kontrollü olarak yeniden başlatılıyor.", True),
     "GERI_ALINACAK_YOK": ("Geri alınacak önceki sürüm kayıtlı değil. Hiçbir şey değişmedi.", False),
     "GERI_ALMA_HATASI": ("Geri alma başarısız oldu. Sunucuya bağlanıp elle kontrol et.", False),
@@ -181,8 +188,15 @@ def _dosya_oku(yol: Path) -> str:
 def surum_metni() -> str:
     sha = _git("rev-parse", "--short", "HEAD") or "bilinmiyor"
     konu = _git("log", "-1", "--format=%s")
-    onceki = _dosya_oku(_ROOT / "logs" / ".onceki_surum")[:7] or "yok"
-    bozuk = _dosya_oku(_ROOT / "logs" / ".bozuk_surum")[:7] or "yok"
+    durum = Path(os.environ.get("OTOXTRA_GUNCELLEME_DURUMU", "/var/lib/otoxtra/guncelleme"))
+    def kayit(ad: str) -> str:
+        try:
+            data = json.loads((durum / ad).read_text(encoding="utf-8"))
+            return str(data.get("commit", ""))[:7]
+        except (OSError, ValueError, TypeError, AttributeError):
+            return ""
+    onceki = kayit("onceki.json") or _dosya_oku(_ROOT / "logs" / ".onceki_surum")[:7] or "yok"
+    bozuk = kayit("bozuk.json") or _dosya_oku(_ROOT / "logs" / ".bozuk_surum")[:7] or "yok"
     satirlar = [
         f"Çalışan sürüm: {sha}",
         f"Son commit: {konu[:120]}" if konu else "Son commit: bilinmiyor",
@@ -276,7 +290,11 @@ def komutu_calistir(komut: str, bildir: Callable[[str], object]) -> bool:
         if ozet:
             metin = f"{metin}\n\n{ozet}"
     bildir(metin)
-    return bool(yeniden_baslat and kod == 0)
+    # SIGKILL/zaman aşımında veya geri alma hatasında günlük kalabilir.
+    # Süreç kapanınca systemd ExecStartPre, ortak kilit altında kurtarır.
+    durum = Path(os.environ.get("OTOXTRA_GUNCELLEME_DURUMU", "/var/lib/otoxtra/guncelleme"))
+    pending = (durum / "islem.json").exists()
+    return bool(pending or (yeniden_baslat and kod in (0, 2)))
 
 
 def isle(updates: list, chat_id: str, bildir: Callable[[str], object]) -> bool:

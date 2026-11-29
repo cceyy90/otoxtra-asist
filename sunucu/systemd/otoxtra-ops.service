@@ -14,10 +14,12 @@ OnFailure=otoxtra-hata.service
 Type=simple
 User=otoxtra
 Group=otoxtra
-WorkingDirectory=/home/otoxtra/otoxtra-bot
-Environment=HOME=/home/otoxtra
+WorkingDirectory=/opt/otoxtra
+ExecStartPre=/usr/bin/python3 /usr/local/libexec/otoxtra/surum_kurtarma.py
+TimeoutStartSec=30min
+Environment=HOME=/var/lib/otoxtra
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/otoxtra/otoxtra-bot/.venv/bin/python -m core.ops_bot
+ExecStart=/var/lib/otoxtra/venv/bin/python -m core.ops_bot
 Restart=always
 RestartSec=30
 TimeoutStopSec=30

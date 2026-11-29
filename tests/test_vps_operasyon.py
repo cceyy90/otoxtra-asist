@@ -54,7 +54,7 @@ class SystemdBirimTestleri(unittest.TestCase):
                 continue
             exec_start = _birim(ad).get("Service", "ExecStart")
             if "sunucu/" in exec_start:
-                betik = exec_start.split("/home/otoxtra/otoxtra-bot/", 1)[1].split()[0]
+                betik = exec_start.split("/opt/otoxtra/", 1)[1].split()[0]
                 self.assertTrue((DEPO / betik).is_file(), msg=f"{ad}: {betik}")
             if " -m " in exec_start:
                 modul = exec_start.split(" -m ", 1)[1].split()[0]
@@ -64,13 +64,15 @@ class SystemdBirimTestleri(unittest.TestCase):
         for ad in BIRIMLER:
             if ad.endswith(".service"):
                 self.assertEqual(_birim(ad).get("Service", "User"), "otoxtra", msg=ad)
-                self.assertTrue(_birim(ad).get("Service", "WorkingDirectory").startswith("/home/otoxtra/"), msg=ad)
+                self.assertEqual(_birim(ad).get("Service", "WorkingDirectory"), "/opt/otoxtra", msg=ad)
+                self.assertEqual(_birim(ad).get("Service", "Group"), "otoxtra", msg=ad)
+                self.assertIn("Environment=HOME=/var/lib/otoxtra", (SYSTEMD / ad).read_text(), msg=ad)
 
     def test_zamanlayici_baglari_ve_zamanlari(self):
         saatlik = _birim("otoxtra.timer")
         self.assertEqual(saatlik.get("Timer", "Unit"), "otoxtra.service")
         self.assertEqual(saatlik.get("Timer", "OnCalendar"), "*-*-* *:00:00")
-        self.assertEqual(saatlik.get("Timer", "Persistent"), "true")
+        self.assertEqual(saatlik.get("Timer", "Persistent"), "false")
 
         yedek = _birim("otoxtra-yedek.timer")
         self.assertEqual(yedek.get("Timer", "Unit"), "otoxtra-yedek.service")
@@ -90,7 +92,7 @@ class SystemdBirimTestleri(unittest.TestCase):
         kur = KUR.read_text(encoding="utf-8")
         for ad in BIRIMLER:
             self.assertIn(ad, kur, msg=f"kur.sh bu birimi kurmuyor: {ad}")
-        self.assertIn("systemctl enable --now otoxtra.timer otoxtra-yedek.timer", kur)
+        self.assertNotRegex(kur, r"(?m)^\s*systemctl\s+(?:enable|start|restart|reenable)\b[^\n]*otoxtra(?:-yedek)?\.timer\b")
         self.assertIn("systemctl enable --now otoxtra-ops.service", kur)
 
     def test_kur_cron_dosyasi_yazmaz_eskisini_kaldirir(self):

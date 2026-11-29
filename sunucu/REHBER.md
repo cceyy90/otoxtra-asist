@@ -8,7 +8,7 @@ Bu rehber kod bilmeden sunucuyu kurmak, yedek almak ve başka sunucuya geçmek i
 
 ## 0) Başlamadan hazır olsun
 1. Sunucu: **Ubuntu 24.04**, en az 1 GB RAM. Sağlayıcı sana **IP adresi** ve **root şifresi** verir.
-2. Kodun GitHub adresi, örn. `https://github.com/KULLANICI/otoXtra-bot.git`
+2. Kodun GitHub adresi, örn. `https://github.com/cceyy90/otoxtra-asist.git`
 3. API anahtarların (kendi notunda): Gemini, Groq, OpenRouter, HuggingFace, Facebook (sayfa ID + token), Threads (kullanıcı ID + token), Telegram (bot token + chat ID). İsteğe bağlı: ImgBB, Instagram.
 4. Kendi uydurduğun bir **yedek şifresi** (en az 12 karakter). Bunu notuna da yaz, kaybedersen yedek açılmaz.
 5. Bağlanma aracı: PC'de **Windows Terminal** (Başlat'a "terminal" yaz), telefonda **Termius** uygulaması.
@@ -23,46 +23,63 @@ ssh root@IP_ADRESI
 ## 2) Kurulum (5 komut)
 ```
 apt-get update && apt-get install -y git
-git clone https://github.com/KULLANICI/otoXtra-bot.git /root/otoxtra-kurulum
-bash /root/otoxtra-kurulum/sunucu/kur.sh
+git clone https://github.com/cceyy90/otoxtra-asist.git /opt/otoxtra
+bash /opt/otoxtra/sunucu/kur.sh
 ```
 Betik her şeyi kurar. Sonunda ".env boş" diyebilir. Normaldir, devam et.
 
+### Özel depo / Deploy Key
+Özel depoyu ilk kez klonlamadan önce `otoxtra` kullanıcısı ve anahtarı hazırlanmalıdır; HTTPS klon örneği yalnızca erişilebilir bir depo içindir:
+
+1. `git`, `openssh-client` ve `sudo` kurun. Kullanıcı yoksa `useradd -m -d /var/lib/otoxtra -s /bin/bash otoxtra` ile oluşturun; varsa HOME değerinin `/var/lib/otoxtra` olduğunu doğrulayın.
+2. `install -d -m 700 -o otoxtra -g otoxtra /var/lib/otoxtra/.ssh` çalıştırın. Anahtar yoksa `sudo -u otoxtra -H ssh-keygen -t ed25519 -f /var/lib/otoxtra/.ssh/id_ed25519` ile oluşturun; mevcut anahtarı ezmeyin. Public anahtarı GitHub depo ayarlarına salt okunur Deploy Key olarak ekleyin.
+3. GitHub SSH host anahtarını GitHub'ın yayımladığı parmak iziyle doğrulayın ve `otoxtra` kullanıcısının `known_hosts` dosyasına kaydedin. Özel anahtar izinleri 600, `.ssh` dizini 700 olmalıdır.
+4. `/opt/otoxtra` mevcut değilse `install -d -o otoxtra -g otoxtra /opt/otoxtra`, ardından `sudo -u otoxtra -H git clone git@github.com:cceyy90/otoxtra-asist.git /opt/otoxtra` çalıştırın. **Mevcut depoyu tekrar klonlamayın.** Sonra `bash /opt/otoxtra/sunucu/kur.sh` çalıştırın.
+
+Güncelleme ve geri alma komutları güvenlik düzeltmesi tamamlanana kadar devre dışıdır.
+
 ## 3) Anahtarları gir (.env)
 ```
-nano /home/otoxtra/otoxtra-bot/.env
+nano /var/lib/otoxtra/.env
 ```
 Her satırda `ISIM=` yanına değeri yaz, boşluk ve tırnak koyma. `YEDEK_SIFRESI` satırını da doldur.
 Kaydet: **Ctrl+O**, Enter. Çık: **Ctrl+X**. (Termius'ta Ctrl tuşu klavyenin üstündeki ek tuş sırasındadır.)
 
-Sonra kurulumu **tekrar** çalıştır, zamanlayıcıyı bu kurar:
+Sonra kurulumu **tekrar** çalıştır; zamanlayıcı birimleri kurulur ama ilk kurulumda etkinleştirilmez veya başlatılmaz:
 ```
-bash /root/otoxtra-kurulum/sunucu/kur.sh
+bash /opt/otoxtra/sunucu/kur.sh
 ```
-"KURULUM TAMAM" yazısını görmelisin.
+"KURULUM TAMAM" yazısını görmelisin. Daha önce etkinleştirilmiş zamanlayıcılar tekrar kurulumda otomatik kapatılmaz; gerektiğinde önce kendin durdur.
 
-## 4) Deneme (paylaşım yapmaz)
+## 4) Sağlık kontrolü ve deneme
+Önce `sudo -u otoxtra /opt/otoxtra/sunucu/kontrol.sh` ile yerel salt okunur raporu incele. Yeni kurulumda yedek veya yayın kaydı olmaması uyarı/bilinmiyor verebilir; bunlar gerçek yayın kanıtı değildir. Ağ ve kimlik denetimleri için sırasıyla `--ag` ve `--kimlik` kullanılabilir. Servis durumunu `systemctl status otoxtra-ops` ve `systemctl list-timers 'otoxtra*'` ile kontrol et.
+
+Aşağıdaki deneme sosyal medyada paylaşım yapmaz ancak Telegram bildirimi gönderebilir:
 ```
-sudo -u otoxtra /home/otoxtra/otoxtra-bot/sunucu/calistir.sh --simdi --tum-test
+sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi --tum-test
 ```
-Telegram'a mesaj geliyorsa ve hata görmüyorsan tamam. Bundan sonra bot hedef saatlerde (06, 07, 08, 09, 11, 13, 15, 17, 19, 20) kendi çalışır. Kurulum klasörünü silebilirsin: `rm -rf /root/otoxtra-kurulum`
+Telegram'a deneme bildirimi gelebilir; hata olup olmadığını incele. Yapılandırma ve sağlık kontrolünü onayladıktan sonra zamanlayıcıları ayrıca etkinleştir:
+```
+sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer
+```
+İlk kurulumdan sonra ancak bu komut verilirse bot hedef saatlerde (06, 07, 08, 09, 11, 13, 15, 17, 19, 20) kendi çalışır. Yeniden başlatmada kaçırılmış yayın telafi edilmez; etkin yayın zamanlayıcısı sonraki planlı saatte çalışır. Etkin yedek zamanlayıcısı ise kaçırılmış yedeği açılışta telafi edebilir. `/opt/otoxtra` çalışma deposudur; silmeyin.
 
 ---
 
 ## Günlük kullanım
 | Ne yapmak istiyorsun | Komut |
 |---|---|
-| Son logları gör | `tail -n 60 /home/otoxtra/otoxtra-bot/logs/otoxtra.log` |
-| Bot hemen çalışsın (gerçek paylaşım) | `sudo -u otoxtra /home/otoxtra/otoxtra-bot/sunucu/calistir.sh --simdi` |
-| Paylaşmadan tam deneme | `sudo -u otoxtra /home/otoxtra/otoxtra-bot/sunucu/calistir.sh --simdi --tum-test` |
-| Anahtar değiştir | `nano /home/otoxtra/otoxtra-bot/.env` |
+| Son logları gör | `tail -n 60 /opt/otoxtra/logs/otoxtra.log` |
+| Bot hemen çalışsın (gerçek paylaşım) | `sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi` |
+| Paylaşmadan tam deneme | `sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi --tum-test` |
+| Anahtar değiştir | `nano /var/lib/otoxtra/.env` |
 | Zamanlayıcıları geçici durdur | `sudo systemctl stop otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service` |
 | Zamanlayıcıları tekrar aç | `sudo systemctl start otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service` |
 | Zamanlayıcı durumu ve sonraki çalışma | `systemctl list-timers 'otoxtra*'` |
 | Servis günlüğü (Telegram komutları, saatlik çalışma) | `journalctl -u otoxtra-ops -n 100` / `journalctl -u otoxtra -n 100` |
 | Yedek günlüğü | `journalctl -u otoxtra-yedek -n 100` |
 
-**Kod güncellemesi OTOMATİK DEĞİLDİR.** Sunucu GitHub'dan kendiliğinden kod çekmez; saatlik çalıştırıcı kodu değiştirmez. Yeni sürümü yalnızca sen Telegram'dan `/guncelle` yazarak uygularsın (bkz. aşağıdaki "Telegram komutları" bölümü). Güncelleme sonrası haber zamanlayıcısı bir sonraki saatte yeni kodla çalışır.
+**Kod güncellemesi OTOMATİK DEĞİLDİR.** Sunucu GitHub'dan kendiliğinden kod çekmez; saatlik çalıştırıcı kodu değiştirmez. Güncelleme ve geri alma komutları şu an güvenlik nedeniyle devre dışıdır.
 
 ---
 
@@ -71,21 +88,12 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 | Komut | Ne yapar |
 |---|---|
-| `/guncelle` | GitHub'daki yeni sürümü uygular. Yeni sürüm yoksa **hiçbir şey yapmaz** ve yeniden başlatmaz. |
-| `/geri_al` | Son güncellemeden önceki sürüme döner. Geri alınan (reddedilen) sürüm `/guncelle` ile de bir daha uygulanmaz; düzeltilmiş yeni bir sürüm gerekir. |
+| `/guncelle` | Güvenlik düzeltmesi tamamlanana kadar devre dışı. |
+| `/geri_al` | Güvenlik düzeltmesi tamamlanana kadar devre dışı. |
 | `/surum` | Çalışan sürümü, son commit'i ve geri alınabilir sürümü gösterir (salt okunur). |
 | `/yardim` | Komut listesi. |
 
-**Güncelleme nasıl çalışır:**
-1. Bot o an çalışıyorsa (paylaşım yapıyorsa) güncelleme **yapılmaz**; birkaç dakika sonra tekrar dene.
-2. Sunucuda elle değiştirilmiş izlenen dosya varsa güncelleme **reddedilir** (değişikliğin ezilmez).
-3. Yeni sürüm uygulanır, gerekiyorsa paketler kurulur, birim testleri çalıştırılır.
-4. Testler geçerse: sonuç Telegram'a yazılır ve servis kontrollü olarak yeniden başlar.
-5. Testler geçmezse: **otomatik olarak eski sürüme dönülür**, sürüm reddedilir, bot eski sürümle çalışmaya devam eder.
-
-**Korunan dosyalar:** `.env`, `data/` (paylaşılan haber geçmişi), `queue/` (teslim kuyruğu), `logs/`, `backups/`. Bunlar git dışıdır; güncelleme ve geri alma bunlara dokunmaz.
-
-Komut çalışırken servis kapanırsa (ör. yeniden başlatma) komut **tekrar çalıştırılmaz**; servis açılınca "yarıda kalmış" diye bildirir, `/surum` ile kontrol edip gerekirse yeniden gönderirsin. Yeniden başlatma güncelleme betiğini yarıda kesmez (`KillMode=process`).
+**Önemli:** Güncelleme ve geri alma kapalıdır. Önceki yarım bir işlem kaydı varsa veya Git `index.lock` kalmışsa kurtarma durabilir; dosyayı çalışan Git işlemi ihtimali varken silmeyin ve elle inceleyin. İlk kurulumda böyle bir kayıt beklenmez. `.env`, `data/`, `queue/`, `logs/`, `backups/` kalıcı veridir.
 
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
@@ -95,9 +103,9 @@ Komut çalışırken servis kapanırsa (ör. yeniden başlatma) komut **tekrar �
 
 ## Yedekleme (anahtarlar + kodlar + haber geçmişi tek dosyada)
 - **Otomatik:** Her gün 03:30'da (`otoxtra-yedek.timer`) şifreli yedek alınır ve **Telegram sohbetine dosya olarak** gelir. Alınamazsa Telegram'a uyarı gelir. Telefondan indirip bir yere (Drive, bilgisayar) kaydet. İçinde `.env` (anahtarlar), kodlar ve haber geçmişi var. Şifrelidir, `YEDEK_SIFRESI` olmadan açılmaz.
-- **Elle iste:** `sudo -u otoxtra bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh` (Telegram'a da gönderir)
-- **Sunucuda durur:** son 7 yedek `/home/otoxtra/otoxtra-bot/backups/` içindedir.
-- **Bot çalışırken yedek alınmaz:** Yedek, botla **aynı kilidi** kullanır. Bot çalışıyorsa **toplam 3 deneme** yapılır: ilk deneme + 15 dakika arayla 2 tekrar (en kötü durumda ilk denemeden sonra 30 dakika beklenir). Yine alınamazsa yedek **alınmaz**, çıkış kodu 75 ile biter ve Telegram'a uyarı gelir (yarım/tutarsız yedek üretilmez). **Otomatik yedek günde yalnızca 03:30'da bir kez çalışır**; bu durumda o günün otomatik yedeği atlanır. Uyarıyı görürsen yedeği elle al: `sudo -u otoxtra bash /home/otoxtra/otoxtra-bot/sunucu/yedek.sh`.
+- **Elle iste:** `sudo -u otoxtra bash /opt/otoxtra/sunucu/yedek.sh` (Telegram'a da gönderir)
+- **Sunucuda durur:** son 7 yedek `/opt/otoxtra/backups/` içindedir.
+- **Bot çalışırken yedek alınmaz:** Yedek, botla **aynı kilidi** kullanır. Bot çalışıyorsa **toplam 3 deneme** yapılır: ilk deneme + 15 dakika arayla 2 tekrar (en kötü durumda ilk denemeden sonra 30 dakika beklenir). Yine alınamazsa yedek **alınmaz**, çıkış kodu 75 ile biter ve Telegram'a uyarı gelir (yarım/tutarsız yedek üretilmez). **Otomatik yedek günde yalnızca 03:30'da bir kez çalışır**; bu durumda o günün otomatik yedeği atlanır. Uyarıyı görürsen yedeği elle al: `sudo -u otoxtra bash /opt/otoxtra/sunucu/yedek.sh`.
 - **Sembolik bağlar:** `.env`, `data/` veya `queue/` başka bir diske **link** ise yedek linki değil **arkasındaki gerçek içeriği** saklar. Başka yerlerdeki linkler arşive link olarak girer ve **geri yükleme bunları reddeder**; yedek alınırken bu linkler ekranda uyarı olarak listelenir.
 - **Dosyayı bilgisayara indirmek için:** WinSCP (PC) veya Termius SFTP (telefon) ile `backups/` klasöründen sürükle.
 - **Yedek şifresini güvenli sakla (çok önemli):** `YEDEK_SIFRESI` yedeğin şifresidir ve `.env` içinde durur. Yedeğin içinde de `.env` bulunduğu için **şifreyi yalnızca yedek dosyasının yanında tutma**. Şifreyi bir parola yöneticisine (ör. Bitwarden) ayrıca kaydet. Yeni sunucuya geçerken yedeği açmak için bu şifre gerekir; kaybedilirse yedek açılamaz.
@@ -113,9 +121,9 @@ Komut çalışırken servis kapanırsa (ör. yeniden başlatma) komut **tekrar �
 2. En son yedek dosyasını (`.enc`) yeni sunucuya yükle (WinSCP/Termius SFTP ile `/root/` içine).
 3. Kurulumu yap, sonra yedeği geri yükle:
 ```
-bash /root/otoxtra-kurulum/sunucu/kur.sh
-bash /home/otoxtra/otoxtra-bot/sunucu/geri_yukle.sh /root/DOSYA_ADI.tar.gz.enc
-bash /root/otoxtra-kurulum/sunucu/kur.sh
+bash /opt/otoxtra/sunucu/kur.sh
+bash /opt/otoxtra/sunucu/geri_yukle.sh /root/DOSYA_ADI.tar.gz.enc
+bash /opt/otoxtra/sunucu/kur.sh
 ```
 (Şifreyi sorar. İlk kur ".env boş" diyerek durabilir, geri yükleme `.env`'yi getirir, ikinci kur zamanlayıcıyı kurar.)
 
@@ -137,24 +145,15 @@ bash /root/otoxtra-kurulum/sunucu/kur.sh
   güncelleme bu geri yüklemeyi sessizce bozabilir. Yalnızca GitHub erişimi yokken kullan.
 - **Sonrası zorunlu:** önce `--tum-test` ile paylaşım yapmadan dene; temiz geçmeden zamanlayıcıyı açma.
 
-### Yol B: GitHub hiç yoksa, sadece yedek dosyası varsa
-Yedek kodları da içerir. Yeni sunucuda root olarak:
-```
-apt-get update && apt-get install -y openssl
-mkdir /root/otoxtra-kurulum
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /root/DOSYA_ADI.tar.gz.enc -out /root/yedek.tar.gz
-tar xzf /root/yedek.tar.gz -C /root/otoxtra-kurulum
-rm -f /root/yedek.tar.gz
-bash /root/otoxtra-kurulum/sunucu/kur.sh
-```
-Şifreyi sorar. İçinde `.env` ve haber geçmişi geldiği için kurulum tamamlanır. Bu yolda sunucu GitHub'dan güncelleme almaz. Sonradan almak istersen aşağıdaki "Kod adresini değiştirme" bölümüne bak.
+### GitHub erişimi yoksa
+Kurulum GitHub çalışma deposu gerektirir. Şifreli yedeği doğrudan `/opt/otoxtra` üzerine açmayın; önce GitHub erişimini ve depoyu geri sağlayın, ardından yukarıdaki geri yükleme adımlarını kullanın.
 
 ---
 
 ## Kod adresini değiştirme (yeni GitHub hesabına geçince)
-Sunucuda tek komut:
+Bu betik yalnızca uzak adresi ayarlar ve kontrol eder; kod güncellemez. Sunucuda tek komut:
 ```
-sudo -u otoxtra bash /home/otoxtra/otoxtra-bot/sunucu/adres_degistir.sh https://github.com/YENI_KULLANICI/otoXtra-bot.git
+sudo -u otoxtra bash /opt/otoxtra/sunucu/adres_degistir.sh https://github.com/YENI_KULLANICI/otoXtra-bot.git
 ```
 Yedek adres: `.env` içindeki `YEDEK_KOD_ADRESI` satırına ikinci bir adres (örn. GitLab) yazarsan, ana adres açılmazsa sunucu kodu oradan çeker.
 
