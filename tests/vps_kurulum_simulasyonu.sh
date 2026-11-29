@@ -54,7 +54,12 @@ if [ "$1" = -m ] && [ "$2" = venv ]; then
 fi
 exec /usr/bin/python3 "$@"
 EOF
-for command in apt-get timedatectl chown systemctl; do printf '#!/bin/sh\nexit 0\n' > "$STUB/$command"; done
+cat > "$STUB/systemctl" <<'EOF'
+#!/bin/sh
+printf "%s\n" "$*" >> /tmp/otx-systemctl.log
+exit 0
+EOF
+for command in apt-get timedatectl chown; do printf '#!/bin/sh\nexit 0\n' > "$STUB/$command"; done
 chmod +x "$STUB"/*
 export PATH="$STUB:/usr/bin:/bin"
 bash /opt/otoxtra/sunucu/kur.sh >/tmp/otx-install-first.log
@@ -68,6 +73,12 @@ before=$(sha256sum /var/lib/otoxtra/.env /opt/otoxtra/data/posted_news.json /opt
 bash /opt/otoxtra/sunucu/kur.sh >/tmp/otx-install-second.log
 [ "$before" = "$(sha256sum /var/lib/otoxtra/.env /opt/otoxtra/data/posted_news.json /opt/otoxtra/queue/pipeline.json)" ]
 [ -f /etc/systemd/system/otoxtra-ops.service ]
+# Neither install invocation may start or enable the publish/backup timers.
+grep -Fxq 'enable --now otoxtra-ops.service' /tmp/otx-systemctl.log
+if grep -E '(^| )(enable|start|restart|try-restart|reenable)( |$).*otoxtra(-yedek)?\.timer' /tmp/otx-systemctl.log; then
+  echo 'Kurulum zamanlayıcıları başlatmamalı veya etkinleştirmemeli' >&2; exit 1
+fi
+grep -Fxq 'Persistent=false' /etc/systemd/system/otoxtra.timer
 [ -f /usr/local/libexec/otoxtra/surum_kurtarma.py ]
 grep -q '^ExecStartPre=/usr/bin/python3 /usr/local/libexec/otoxtra/surum_kurtarma.py$' /etc/systemd/system/otoxtra-ops.service
 # Beklenmeyen .env hiçbir biçimde değiştirilmemeli; sistem komutları başlamadan ret.

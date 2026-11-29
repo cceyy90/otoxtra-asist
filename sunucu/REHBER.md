@@ -45,11 +45,11 @@ nano /var/lib/otoxtra/.env
 Her satırda `ISIM=` yanına değeri yaz, boşluk ve tırnak koyma. `YEDEK_SIFRESI` satırını da doldur.
 Kaydet: **Ctrl+O**, Enter. Çık: **Ctrl+X**. (Termius'ta Ctrl tuşu klavyenin üstündeki ek tuş sırasındadır.)
 
-Sonra kurulumu **tekrar** çalıştır, zamanlayıcıyı bu kurar ve başlatır. `Persistent=true` nedeniyle kaçırılmış bir çalışma hemen başlayabilir ve gerçek paylaşım yapılabilir; yalnızca yayına hazır olduğunda devam et:
+Sonra kurulumu **tekrar** çalıştır; zamanlayıcı birimleri kurulur ama ilk kurulumda etkinleştirilmez veya başlatılmaz:
 ```
 bash /opt/otoxtra/sunucu/kur.sh
 ```
-"KURULUM TAMAM" yazısını görmelisin.
+"KURULUM TAMAM" yazısını görmelisin. Daha önce etkinleştirilmiş zamanlayıcılar tekrar kurulumda otomatik kapatılmaz; gerektiğinde önce kendin durdur.
 
 ## 4) Sağlık kontrolü ve deneme
 Önce `sudo -u otoxtra /opt/otoxtra/sunucu/kontrol.sh` ile yerel salt okunur raporu incele. Yeni kurulumda yedek veya yayın kaydı olmaması uyarı/bilinmiyor verebilir; bunlar gerçek yayın kanıtı değildir. Ağ ve kimlik denetimleri için sırasıyla `--ag` ve `--kimlik` kullanılabilir. Servis durumunu `systemctl status otoxtra-ops` ve `systemctl list-timers 'otoxtra*'` ile kontrol et.
@@ -58,7 +58,11 @@ Aşağıdaki deneme sosyal medyada paylaşım yapmaz ancak Telegram bildirimi g�
 ```
 sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi --tum-test
 ```
-Telegram'a deneme bildirimi gelebilir; hata olup olmadığını incele. Bundan sonra bot hedef saatlerde (06, 07, 08, 09, 11, 13, 15, 17, 19, 20) kendi çalışır. `/opt/otoxtra` çalışma deposudur; silmeyin.
+Telegram'a deneme bildirimi gelebilir; hata olup olmadığını incele. Yapılandırma ve sağlık kontrolünü onayladıktan sonra zamanlayıcıları ayrıca etkinleştir:
+```
+sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer
+```
+İlk kurulumdan sonra ancak bu komut verilirse bot hedef saatlerde (06, 07, 08, 09, 11, 13, 15, 17, 19, 20) kendi çalışır. Yeniden başlatmada kaçırılmış yayın telafi edilmez; etkin yayın zamanlayıcısı sonraki planlı saatte çalışır. Etkin yedek zamanlayıcısı ise kaçırılmış yedeği açılışta telafi edebilir. `/opt/otoxtra` çalışma deposudur; silmeyin.
 
 ---
 

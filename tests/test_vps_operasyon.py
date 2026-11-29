@@ -72,7 +72,7 @@ class SystemdBirimTestleri(unittest.TestCase):
         saatlik = _birim("otoxtra.timer")
         self.assertEqual(saatlik.get("Timer", "Unit"), "otoxtra.service")
         self.assertEqual(saatlik.get("Timer", "OnCalendar"), "*-*-* *:00:00")
-        self.assertEqual(saatlik.get("Timer", "Persistent"), "true")
+        self.assertEqual(saatlik.get("Timer", "Persistent"), "false")
 
         yedek = _birim("otoxtra-yedek.timer")
         self.assertEqual(yedek.get("Timer", "Unit"), "otoxtra-yedek.service")
@@ -92,7 +92,7 @@ class SystemdBirimTestleri(unittest.TestCase):
         kur = KUR.read_text(encoding="utf-8")
         for ad in BIRIMLER:
             self.assertIn(ad, kur, msg=f"kur.sh bu birimi kurmuyor: {ad}")
-        self.assertIn("systemctl enable --now otoxtra.timer otoxtra-yedek.timer", kur)
+        self.assertNotRegex(kur, r"(?m)^\s*systemctl\s+(?:enable|start|restart|reenable)\b[^\n]*otoxtra(?:-yedek)?\.timer\b")
         self.assertIn("systemctl enable --now otoxtra-ops.service", kur)
 
     def test_kur_cron_dosyasi_yazmaz_eskisini_kaldirir(self):

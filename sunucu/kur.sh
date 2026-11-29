@@ -121,13 +121,15 @@ for birim in otoxtra.service otoxtra.timer otoxtra-yedek.service otoxtra-yedek.t
   install -m 644 "$HEDEF/sunucu/systemd/$birim" "/etc/systemd/system/$birim"
 done
 systemctl daemon-reload
-# otoxtra.timer: saatlik çalıştırma. otoxtra-yedek.timer: 03:30 yedek. otoxtra-ops: Telegram komutları.
-systemctl enable --now otoxtra.timer otoxtra-yedek.timer >/dev/null
+# Yayın ve yedek zamanlayıcıları kurulumda etkinleştirilmez veya başlatılmaz.
 systemctl enable --now otoxtra-ops.service >/dev/null
 
 echo
 echo "KURULUM TAMAM."
 echo "Sağlık denetimi (salt okunur): sudo -u ${KULLANICI} ${HEDEF}/sunucu/kontrol.sh"
 echo "Zamanlayıcılar: systemctl list-timers 'otoxtra*'   Operasyon servisi: systemctl status otoxtra-ops"
+echo "Kurulum zamanlayıcıları başlatmaz; önceden etkin olanların durumu değiştirilmez."
+echo "İlk etkinleştirme, sağlık kontrolü ve onaydan sonra:"
+echo "   sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer"
 echo "Sıradaki adım (paylaşım yapmadan deneme):"
 echo "   sudo -u ${KULLANICI} ${HEDEF}/sunucu/calistir.sh --simdi --tum-test"
