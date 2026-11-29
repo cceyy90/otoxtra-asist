@@ -25,9 +25,11 @@ class IslemHatasi(RuntimeError):
 # Sağlık testi izolasyonu. Hiyerarşi: (1) tam izolasyon — kullanıcı ve mount
 # ad alanları (kapsamlar uid eşlemesiyle kazanılır); (2) kısıtlı mod — ad alanı
 # olmayan ortamlar (ör. NoNewPrivileges=true altındaki servis): geçici çalışma
-# ağacı + canlı venv yerine kopya venv + denetim kancaları + Landlock.
-# Kısıtlı modun zayıf noktaları her çalıştırışta AÇIKÇA raporlanır; sessizce
-# güvenlik düşürülmez. Üçüncü bir seçenek (izolasyonsuz çalıştırma) YOKTUR.
+# ağacı + canlı venv yerine kopya venv + ZORUNLU Landlock (dosya sistemi) +
+# ZORUNLU seccomp-BPF kapısı (ağ). Gerekli çekirdek mekanizmaları yoksa
+# testler BAŞLATILMAZ ve işlem başarısızlık koduyla durur; üretim dosyalarının
+# okunabildiği bir çalışma modu YOKTUR. Üçüncü bir seçenek (izolasyonsuz
+# çalıştırma) da YOKTUR.
 # ---------------------------------------------------------------------------
 
 IZOLASYON_AD_ALANI = (
@@ -73,90 +75,157 @@ def _landlock_surumu() -> int:
         return 0
 
 
-def _kisitli_uyarisi(landlock: bool) -> str:
-    satirlar = [
+def _kisitli_uyarisi() -> str:
+    return '\n'.join([
         'UYARI: Sağlık testleri KISITLI izolasyonda çalıştırıldı '
         '(kullanıcı/mount ad alanı kurulamadı).',
         '  ETKİN: temiz süreç ortamı, geçici çalışma ağacı (git arşivi), '
         'canlı venv yerine kopya venv.',
-    ]
-    if landlock:
-        satirlar.append('  ETKİN: dosya sistemi — Landlock izin listesi '
-                        '(/opt/otoxtra ve /var/lib/otoxtra gizli).')
-    else:
-        satirlar.append('  ZAYIF: dosya sistemi — Landlock yok; /opt/otoxtra ve '
-                        '/var/lib/otoxtra yollarındaki canlı veri testlerden okunabilir.')
-    satirlar.append('  ZAYIF: ağ — çekirdek ağ ad alanı yerine yalnız denetim '
-                    'kancaları; Python dışı alt süreçler dış ağa çıkabilir.')
-    return '\n'.join(satirlar)
+        '  ETKİN: dosya sistemi — Landlock izin listesi '
+        '(/opt/otoxtra ve /var/lib/otoxtra gizli).',
+        '  ETKİN: ağ — seccomp-BPF çekirdek kapısı; yalnız loopback açık, '
+        'dış ağ her alt süreçte kapalı.',
+    ])
 
 
-# Denetim kancası gövdesi: hem ana yürüteçte hem Python alt süreçlerinde
-# (sitecustomize) kullanılır. Dış ağ ad çözümü socket.gaierror, dış bağlantı ve
-# gönderim ise ENETUNREACH ile reddedilir; ağ ad alanı altında görülen davranışla
-# aynıdır, böylece test sonuçları iki modda da aynı anlama gelir.
-_KANCA_GOVDE = r'''
-import errno
-import socket
-import sys
+# Kısıtlı mod için ZORUNLU iki çekirdek mekanizması yoklaması. Filtre kalıcı
+# olduğu için seccomp yoklaması ayrı bir süreçte yapılır.
+_SECCOMP_KAPI_YOKLAMA = '''
+import ctypes
+import os
+
+libc = ctypes.CDLL('libc.so.6', use_errno=True)
+if libc.prctl(38, 1, 0, 0, 0) != 0:
+    raise SystemExit(1)
 
 
-def _yerel_mi(adres) -> bool:
-    if not isinstance(adres, tuple) or not adres:
-        return True  # AF_UNIX ve benzeri: dış ağa çıkmaz
-    ilk = adres[0]
-    if ilk is None or ilk in ('', 'localhost', '::1', '0.0.0.0'):
-        return True
-    metin = str(ilk)
-    return metin.startswith('127.') or metin == '::1'
+class F(ctypes.Structure):
+    _fields_ = [('kod', ctypes.c_uint16), ('jt', ctypes.c_uint8),
+                ('jf', ctypes.c_uint8), ('k', ctypes.c_uint32)]
 
 
-def _kanca(olay: str, argumanlar) -> None:
-    if olay == 'socket.connect':
-        if not _yerel_mi(argumanlar[1]):
-            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
-    elif olay == 'socket.sendto':
-        adres = argumanlar[-1]
-        if not _yerel_mi(adres):
-            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
-    elif olay in ('socket.getaddrinfo', 'socket.gethostbyname', 'socket.gethostbyaddr'):
-        host = argumanlar[0]
-        if host is not None and not _yerel_mi((host, None)):
-            raise socket.gaierror(socket.EAI_NONAME,
-                                  'Name or service not known (izolasyon)')
-    elif olay == 'http.client.connect':
-        if not _yerel_mi((argumanlar[1], None)):
-            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
+class P(ctypes.Structure):
+    _fields_ = [('u', ctypes.c_uint16), ('f', ctypes.POINTER(F))]
+
+
+class I(ctypes.Structure):
+    _fields_ = [('t', ctypes.c_void_p), ('u', ctypes.c_size_t)]
+
+
+dizi = (F * 1)(F(0x06, 0, 0, 0x7fff0000))
+fd = libc.syscall(ctypes.c_long(317), ctypes.c_uint(1), ctypes.c_uint(8),
+                  ctypes.byref(P(1, dizi)))
+if fd < 0:
+    raise SystemExit(1)
+pfd = libc.syscall(ctypes.c_long(434), ctypes.c_int(os.getpid()), ctypes.c_uint(0))
+if pfd < 0:
+    raise SystemExit(1)
+kopuk = libc.syscall(ctypes.c_long(438), ctypes.c_int(pfd), ctypes.c_int(1),
+                     ctypes.c_uint(0))
+if kopuk < 0:
+    raise SystemExit(1)
+tam = ctypes.create_string_buffer(b'X')
+okunan = libc.syscall(ctypes.c_long(310), ctypes.c_int(os.getpid()),
+                      ctypes.byref(I(ctypes.addressof(tam), 1)), ctypes.c_ulong(1),
+                      ctypes.byref(I(ctypes.addressof(tam), 1)), ctypes.c_ulong(1),
+                      ctypes.c_ulong(0))
+if okunan != 1:
+    raise SystemExit(1)
+print('TAMAM')
 '''
 
-SITECUSTOMIZE_KOD = (
-    '"""Alt süreçler için ağ koruması (PYTHONPATH ile yüklenir)."""\n'
-    + _KANCA_GOVDE
-    + '\nsys.addaudithook(_kanca)\n'
-)
 
-IZOLASYON_BASLATICI = (
-    '''"""Sağlık testi izolasyon başlatıcısı (guncelleme_islemi tarafından yazılır).
+def _seccomp_kapisi_var() -> bool:
+    """seccomp kullanıcı bildirimi + pidfd + process_vm_readv kullanılabilir mi?"""
+    try:
+        deneme = subprocess.run([sys.executable, '-c', _SECCOMP_KAPI_YOKLAMA],
+                                capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return deneme.returncode == 0 and 'TAMAM' in deneme.stdout
 
-Kısıtlı modda çalışır: ad alanı yoktur. Ağ koruması denetim kancalarından,
-dosya sistemi koruması Landlock izin listesinden oluşur; canlı venv yerine
-geçici bir kopya kullanılır. Kancanın gerçekten etkin olduğu doğrulanmadan
-hiçbir test çalıştırılmaz.
+
+def _kisitli_eksikleri() -> list[str]:
+    """Kısıtlı mod için zorunlu çekirdek mekanizmalarından eksik olanlar."""
+    eksik = []
+    if _landlock_surumu() < 1:
+        eksik.append('landlock')
+    if not _seccomp_kapisi_var():
+        eksik.append('seccomp-kapisi')
+    return eksik
+
+
+IZOLASYON_BASLATICI = r'''"""Sağlık testi izolasyon başlatıcısı (guncelleme_islemi tarafından yazılır).
+
+Kısıtlı modda çalışır. Dosya sistemi koruması Landlock izin listesinden, ağ
+koruması seccomp-BPF çekirdek kapısından oluşur; ikisi de ZORUNLUDUR ve
+kurulamazsa testler BAŞLATILMAZ. Filtre yalnızca test süreç ağacına kurulur;
+süpervizör (ebeveyn) filtresizdir ve connect/bind çağrılarını kopyalanmış
+adresle yerine koyar (TOCTOU yok). Dış ağ her süreçte kapalıdır.
 """
 import ctypes
 import os
+import select
+import struct
 import sys
+import time
+import unittest
 
 sys.path.insert(0, os.getcwd())
-'''
-    + _KANCA_GOVDE
-    + r'''
 
-sys.addaudithook(_kanca)
+libc = ctypes.CDLL('libc.so.6', use_errno=True)
+
+SYS_connect, SYS_bind, SYS_sendto = 42, 49, 44
+SYS_sendmsg, SYS_sendmmsg = 46, 303
+SYS_io_uring_setup, SYS_io_uring_enter, SYS_io_uring_register = 425, 426, 427
+SYS_bpf = 321
+SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = 317, 434, 438, 310
+PR_SET_NO_NEW_PRIVS = 38
+EPERM, ENETUNREACH, EADDRNOTAVAIL, ESRCH = 1, 101, 99, 3
+AUDIT_ARCH_X86_64 = 0xc000003e
+BPF_LD_W_ABS, BPF_JMP_JEQ_K, BPF_RET_K = 0x20, 0x15, 0x06
+RET_KILL_PROCESS = 0x80000000
+RET_USER_NOTIF = 0x7fc00000
+RET_ERRNO = 0x00050000
+RET_ALLOW = 0x7fff0000
+NEW_LISTENER = 1 << 3
+
+
+class _Filtre(ctypes.Structure):
+    _fields_ = [('kod', ctypes.c_uint16), ('jt', ctypes.c_uint8),
+                ('jf', ctypes.c_uint8), ('k', ctypes.c_uint32)]
+
+
+class _Prog(ctypes.Structure):
+    _fields_ = [('uzunluk', ctypes.c_uint16), ('filtre', ctypes.POINTER(_Filtre))]
+
+
+class _Notif(ctypes.Structure):
+    _fields_ = [('id', ctypes.c_uint64), ('pid', ctypes.c_uint32),
+                ('flags', ctypes.c_uint32), ('nr', ctypes.c_int32),
+                ('arch', ctypes.c_uint32), ('ip', ctypes.c_uint64),
+                ('args', ctypes.c_uint64 * 6)]
+
+
+class _Resp(ctypes.Structure):
+    _fields_ = [('id', ctypes.c_uint64), ('val', ctypes.c_int64),
+                ('error', ctypes.c_int32), ('flags', ctypes.c_uint32)]
+
+
+class _Iov(ctypes.Structure):
+    _fields_ = [('taban', ctypes.c_void_p), ('uzunluk', ctypes.c_size_t)]
+
+
+def _io(yon, tip, nr, boyut):
+    return (yon << 30) | (boyut << 16) | (tip << 8) | nr
+
+
+NOTIF_RECV = _io(3, 0x21, 0, 80)
+NOTIF_SEND = _io(3, 0x21, 1, 24)
+ID_VALID = _io(1, 0x21, 2, 8)
 
 # Landlock: x86_64 ve asm-generic mimarilerde 444/445/446.
 SYS_CREATE, SYS_ADD, SYS_RESTRICT = 444, 445, 446
-PR_SET_NO_NEW_PRIVS = 38
 ERISIM_OKUMA = (1 << 0) | (1 << 2) | (1 << 3)  # EXECUTE | READ_FILE | READ_DIR
 
 
@@ -170,7 +239,6 @@ class _Alt(ctypes.Structure):
 
 def _landlock_kur(kok: str) -> bool:
     try:
-        libc = ctypes.CDLL('libc.so.6', use_errno=True)
         surum = libc.syscall(ctypes.c_long(SYS_CREATE), None,
                              ctypes.c_size_t(0), ctypes.c_uint(1))
         if surum < 1:
@@ -215,43 +283,182 @@ def _landlock_kur(kok: str) -> bool:
         return False
 
 
-def main() -> int:
-    mod = os.environ.get('OTOXTRA_IZOLASYON', 'kisitli-landlock')
-    # Kanca gerçekten etkin mi? Engelin bizim kancamızdan geldiğini mesaj
-    # işaretleyicisiyle doğrula; değilse testleri ASLA çalıştırma.
+def _seccomp_kur() -> int:
+    """Ağ filtresini kur, bildirim dinleyicisi fd'sini döndür (başarısızsa -1)."""
+    p = []
+
+    def ekle(kod, jt, jf, k):
+        p.append(_Filtre(kod, jt, jf, k))
+
+    ekle(BPF_LD_W_ABS, 0, 0, 4)                                # 0: arch
+    ekle(BPF_JMP_JEQ_K, 1, 0, AUDIT_ARCH_X86_64)               # 1: x86_64 -> 3
+    ekle(BPF_RET_K, 0, 0, RET_KILL_PROCESS)                    # 2: yabancı mimari
+    ekle(BPF_LD_W_ABS, 0, 0, 0)                                # 3: nr
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_connect)                     # 4: -> 5 / 6
+    ekle(BPF_RET_K, 0, 0, RET_USER_NOTIF)                      # 5: connect
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_bind)                        # 6: -> 7 / 8
+    ekle(BPF_RET_K, 0, 0, RET_USER_NOTIF)                      # 7: bind
+    ekle(BPF_JMP_JEQ_K, 0, 4, SYS_sendto)                      # 8: -> 9 / 13
+    ekle(BPF_LD_W_ABS, 0, 0, 48)                               # 9: args[4] = hedef
+    ekle(BPF_JMP_JEQ_K, 1, 0, 0)                               # 10: NULL -> 12
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | ENETUNREACH)             # 11: sendto(adres)
+    ekle(BPF_RET_K, 0, 0, RET_ALLOW)                           # 12: send()
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_sendmsg)                     # 13: -> 14 / 15
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | ENETUNREACH)             # 14
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_sendmmsg)                    # 15: -> 16 / 17
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | ENETUNREACH)             # 16
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_io_uring_setup)              # 17: -> 18 / 19
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | EPERM)                   # 18
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_io_uring_enter)              # 19: -> 20 / 21
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | EPERM)                   # 20
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_io_uring_register)           # 21: -> 22 / 23
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | EPERM)                   # 22
+    ekle(BPF_JMP_JEQ_K, 0, 1, SYS_bpf)                         # 23: -> 24 / 25
+    ekle(BPF_RET_K, 0, 0, RET_ERRNO | EPERM)                   # 24
+    ekle(BPF_RET_K, 0, 0, RET_ALLOW)                           # 25
+    dizi = (_Filtre * len(p))(*p)
+    prog = _Prog(len(p), dizi)
+    return libc.syscall(ctypes.c_long(SYS_seccomp), ctypes.c_uint(1),
+                        ctypes.c_uint(NEW_LISTENER), ctypes.byref(prog))
+
+
+def _yerel_mi(aile: int, ham: bytes) -> bool:
+    if aile in (0, 1):            # AF_UNSPEC (bağlantı kesme) veya AF_UNIX
+        return True
+    if aile == 2 and len(ham) >= 8:    # AF_INET: 127.0.0.0/8
+        return ham[4] == 127
+    if aile == 10 and len(ham) >= 24:  # AF_INET6: ::1 veya ::ffff:127.0.0.0/8
+        adres = ham[8:24]
+        return adres == b'\x00' * 15 + b'\x01' or (
+            adres[:12] == b'\x00' * 10 + b'\xff\xff' and adres[12] == 127)
+    return False
+
+
+def _karar_ve_yerine_koy(notf) -> int:
+    """Bildirimi karara bağla; connect/bind'i KOPYALANMIŞ adresle yerine koy.
+
+    Çocuğun işaret ettiği bellek asla kullanılmaz (TOCTOU yok); karar ve
+    çalıştırma aynı kopya üzerinde yapılır. Dönen değer errno'dur (0 = tamam).
+    """
+    if notf.nr not in (SYS_connect, SYS_bind):
+        return ENETUNREACH
+    uz = min(int(notf.args[2]), 128)
+    if uz < 2:
+        return EADDRNOTAVAIL
+    tampon = ctypes.create_string_buffer(128)
+    okunan = libc.syscall(ctypes.c_long(SYS_process_vm_readv),
+                          ctypes.c_int(notf.pid),
+                          ctypes.byref(_Iov(ctypes.addressof(tampon), uz)),
+                          ctypes.c_ulong(1),
+                          ctypes.byref(_Iov(notf.args[1], uz)),
+                          ctypes.c_ulong(1), ctypes.c_ulong(0))
+    if okunan != uz:
+        return ESRCH
+    ham = tampon.raw[:uz]
+    aile = struct.unpack_from('=H', ham, 0)[0]
+    if not _yerel_mi(aile, ham):
+        return ENETUNREACH if notf.nr == SYS_connect else EADDRNOTAVAIL
+    pidfd = libc.syscall(ctypes.c_long(SYS_pidfd_open),
+                         ctypes.c_int(notf.pid), ctypes.c_uint(0))
+    if pidfd < 0:
+        return ESRCH
     try:
-        kova = socket.socket()
-        kova.settimeout(1)
+        kopuk = libc.syscall(ctypes.c_long(SYS_pidfd_getfd), ctypes.c_int(pidfd),
+                             ctypes.c_int(notf.args[0]), ctypes.c_uint(0))
+        if kopuk < 0:
+            return EPERM
         try:
-            kova.connect(('198.51.100.1', 80))
+            ctypes.set_errno(0)
+            if notf.nr == SYS_connect:
+                sonuc = libc.connect(kopuk, ham, uz)
+            else:
+                sonuc = libc.bind(kopuk, ham, uz)
+            return ctypes.get_errno() if sonuc < 0 else 0
         finally:
-            kova.close()
-    except OSError as hata:
-        gecti_baglanti = 'izolasyon' in str(hata)
-    else:
-        gecti_baglanti = False
+            os.close(kopuk)
+    finally:
+        os.close(pidfd)
+
+
+def _supervizor(dinleme_fd: int, cocuk: int) -> int:
+    resp = _Resp()
+    while True:
+        bitti, durum = os.waitpid(cocuk, os.WNOHANG)
+        if bitti:
+            return os.waitstatus_to_exitcode(durum)
+        hazir, _, _ = select.select([dinleme_fd], [], [], 0.5)
+        if not hazir:
+            continue
+        # NOTIF_RECV tamponunun tümüyle SIFIR olması şart (çekirdek
+        # check_zeroed_user ile doğrular); her denemede taze yapı kullan.
+        notf = _Notif()
+        if libc.ioctl(dinleme_fd, NOTIF_RECV, ctypes.byref(notf)) != 0:
+            time.sleep(0.01)
+            continue
+        kim = ctypes.c_uint64(notf.id)
+        if libc.ioctl(dinleme_fd, ID_VALID, ctypes.byref(kim)) != 0:
+            continue
+        hata = _karar_ve_yerine_koy(notf)
+        kim = ctypes.c_uint64(notf.id)
+        resp.id = notf.id
+        resp.val = 0
+        # Çekirdek yanıt error alanını aynen dönüş değerine yazar: hata
+        # NEGATİF errno olmalı (0 = başarı, val geçerli).
+        resp.error = -hata if hata else 0
+        resp.flags = 0
+        if libc.ioctl(dinleme_fd, ID_VALID, ctypes.byref(kim)) == 0:
+            libc.ioctl(dinleme_fd, NOTIF_SEND, ctypes.byref(resp))
+
+
+def main() -> int:
+    r_kanal, w_kanal = os.pipe()
+    cocuk = os.fork()
+    if cocuk == 0:
+        # Çocuk: izolasyonu kur ve testleri çalıştır. Filtre bu süreçte ve
+        # tüm alt süreçlerinde kalıcıdır.
+        os.close(r_kanal)
+        if not _landlock_kur(os.getcwd()):
+            os.write(w_kanal, b'HATA:Landlock kurulamadi')
+            os._exit(2)
+        dinleme_fd = _seccomp_kur()
+        if dinleme_fd < 0:
+            os.write(w_kanal, b'HATA:seccomp kapisi kurulamadi')
+            os._exit(2)
+        os.write(w_kanal, str(dinleme_fd).encode())
+        dizi = unittest.TestLoader().discover('tests', pattern='test_*.py')
+        sonuc = unittest.TextTestRunner(verbosity=1).run(dizi)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0 if sonuc.wasSuccessful() else 1)
+    # Süpervizör: filtresiz; çocuğun bildirim dinleyicisini ödünç alır.
+    os.close(w_kanal)
+    ilk = os.read(r_kanal, 64).decode()
+    if not ilk.isdigit():
+        sys.stderr.write('IZOLASYON_HATA: ' + ilk + '\n')
+        os.waitpid(cocuk, 0)
+        return 2
+    pidfd = libc.syscall(ctypes.c_long(SYS_pidfd_open),
+                         ctypes.c_int(cocuk), ctypes.c_uint(0))
+    dinleme_fd = -1
+    if pidfd >= 0:
+        dinleme_fd = libc.syscall(ctypes.c_long(SYS_pidfd_getfd),
+                                  ctypes.c_int(pidfd),
+                                  ctypes.c_int(int(ilk)), ctypes.c_uint(0))
+    if dinleme_fd < 0:
+        sys.stderr.write('IZOLASYON_HATA: bildirim dinleyicisi alinamadi\n')
+        os.waitpid(cocuk, 0)
+        return 2
     try:
-        socket.getaddrinfo('example.com', 80)
-    except socket.gaierror as hata:
-        gecti_ad = 'izolasyon' in str(hata)
-    else:
-        gecti_ad = False
-    if not (gecti_baglanti and gecti_ad):
-        print('IZOLASYON_HATA: ag korumasi etkin degil', file=sys.stderr)
-        return 2
-    if mod == 'kisitli-landlock' and not _landlock_kur(os.getcwd()):
-        print('IZOLASYON_HATA: Landlock kurulamadi', file=sys.stderr)
-        return 2
-    import unittest
-    dizi = unittest.TestLoader().discover('tests', pattern='test_*.py')
-    sonuc = unittest.TextTestRunner(verbosity=1).run(dizi)
-    return 0 if sonuc.wasSuccessful() else 1
+        return _supervizor(dinleme_fd, cocuk)
+    finally:
+        os.close(dinleme_fd)
+        if pidfd >= 0:
+            os.close(pidfd)
 
 
 if __name__ == '__main__':
     sys.exit(main())
 '''
-)
 
 
 class GuncellemeIslemi:
@@ -352,19 +559,22 @@ exec "$1/venv-ro/bin/python" -m unittest discover -s tests -p 'test_*.py'
                                     str(stage), str(self.venv)], cwd=stage, env=env)
             else:
                 # Kısıtlı mod: kullanıcı/mount ad alanı kurulamıyor (ör.
-                # NoNewPrivileges=true altındaki servis). İzolasyon: canlı venv
-                # yerine kopya, denetim kancaları ve varsa Landlock izin listesi.
-                # Zayıf noktalar AÇIKÇA raporlanır; sessizce güvenlik düşürülmez.
+                # NoNewPrivileges=true altındaki servis). Landlock (dosya
+                # sistemi) ve seccomp-BPF kapısı (ağ) ZORUNLUDUR; kurulamazsa
+                # testler BAŞLATILMAZ. Üretim verilerinin okunabildiği bir
+                # kısım-izolasyon modu BIRAKILMAZ.
+                eksik = _kisitli_eksikleri()
+                if eksik:
+                    raise IslemHatasi(
+                        'IZOLASYON_YOK',
+                        'Güvenli izolasyon kurulamadı (' + ', '.join(eksik) +
+                        '); sağlık testleri BAŞLATILMADI.')
                 shutil.copytree(self.venv, stage / 'venv-ro', symlinks=True)
                 arac = kok / 'arac'
                 arac.mkdir()
-                (arac / 'sitecustomize.py').write_text(SITECUSTOMIZE_KOD, encoding='utf-8')
                 (arac / 'izolasyon.py').write_text(IZOLASYON_BASLATICI, encoding='utf-8')
-                landlock = _landlock_surumu() > 0
-                mod = 'kisitli-landlock' if landlock else 'kisitli'
-                env['PYTHONPATH'] = str(arac)
-                env['OTOXTRA_IZOLASYON'] = mod
-                print(_kisitli_uyarisi(landlock), file=sys.stderr)
+                env['OTOXTRA_IZOLASYON'] = 'kisitli'
+                print(_kisitli_uyarisi(), file=sys.stderr)
                 result = self._run([str(stage / 'venv-ro' / 'bin' / 'python'),
                                     str(arac / 'izolasyon.py')], cwd=stage, env=env)
             if result.returncode:

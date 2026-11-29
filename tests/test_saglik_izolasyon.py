@@ -1,8 +1,9 @@
 """Sağlık testi izolasyonu denemeleri: tam (ad alanı) ve kısıtlı mod.
 
 Kısıtlı modun sözleşmesi: temiz ortam, git arşivi çalışma ağacı, canlı venv
-yerine kopya venv, ağ koruması ve (varsa) Landlock izin listesi. Zayıf noktalar
-her çalıştırışta açıkça raporlanır; canlı venv'e hiçbir modda dokunulmaz.
+yerine kopya venv ve ZORUNLU iki çekirdek mekanizması — Landlock (dosya
+sistemi) ve seccomp-BPF kapısı (ağ). Bunlardan biri yoksa testler
+BAŞLATILMAZ; üretim verilerinin okunabildiği bir çalışma modu yoktur.
 """
 from __future__ import annotations
 
@@ -18,11 +19,12 @@ from pathlib import Path
 from unittest import mock
 
 from sunucu import guncelleme_islemi
-from sunucu.guncelleme_islemi import GuncellemeIslemi, izolasyon_bul
+from sunucu.guncelleme_islemi import GuncellemeIslemi, IslemHatasi, izolasyon_bul
 
-# İzolasyon içinde koşacak kanarya paketi. Bilinen zayıflıklar (ör. kısıtlı
-# modda yolların gizlenememesi) mod bilgisine göre AÇIKÇA sınanır.
+# İzolasyon içinde koşacak kanarya paketi. Dış ağ yasağı hem Python hem de
+# Python dışı alt süreçlerden sınanır; loopback HTTP kalıbı korunur.
 KANARYA = '''"""İzolasyon kanıtı: sağlık izolasyonu içinde koşar."""
+import errno
 import os
 import pathlib
 import socket
@@ -32,6 +34,8 @@ import threading
 import unittest
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+MOD = os.environ.get("OTOXTRA_IZOLASYON")
 
 
 class KanaryaTestleri(unittest.TestCase):
@@ -64,7 +68,7 @@ class KanaryaTestleri(unittest.TestCase):
         is_parca.start()
         try:
             yanit = urllib.request.urlopen(
-                "http://127.0.0.1:%d/" % sunucu.server_port, timeout=10)
+                "http://127.0.0.1:%d/" % sunucu.server_port, timeout=15)
             self.assertEqual(yanit.read(), b"ok")
         finally:
             sunucu.shutdown()
@@ -74,16 +78,18 @@ class KanaryaTestleri(unittest.TestCase):
         kova = socket.socket()
         kova.settimeout(5)
         try:
-            with self.assertRaises(OSError):
+            with self.assertRaises(OSError) as yakalanan:
                 kova.connect(("198.51.100.1", 80))
         finally:
             kova.close()
+        # Kapı bu adres için ENETUNREACH yanıtı üretir.
+        self.assertEqual(errno.ENETUNREACH, yakalanan.exception.errno)
 
     def test_dis_ad_cozumu_engelli(self):
-        with self.assertRaises(socket.gaierror):
+        with self.assertRaises(OSError):
             socket.getaddrinfo("example.com", 80)
 
-    def test_alt_surec_dis_baglanti_engelli(self):
+    def test_python_alt_surec_dis_baglanti_engelli(self):
         p = subprocess.run(
             [sys.executable, "-c",
              "import socket; s = socket.socket(); s.settimeout(5); "
@@ -91,13 +97,30 @@ class KanaryaTestleri(unittest.TestCase):
             capture_output=True, text=True, timeout=60)
         self.assertNotEqual(p.returncode, 0)
 
+    def test_dil_disi_alt_surec_dis_baglanti_engelli(self):
+        # OS düzeyi kapı Python dışı süreçleri de kapsar.
+        ortam = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        if os.path.exists("/bin/bash"):
+            p = subprocess.run(
+                ["/bin/bash", "-c", ": > /dev/tcp/198.51.100.1/80"],
+                capture_output=True, text=True, timeout=60, env=ortam)
+            self.assertNotEqual(p.returncode, 0)
+        p = subprocess.run(
+            ["git", "ls-remote", "https://198.51.100.1/x.git"],
+            capture_output=True, text=True, timeout=60, env=ortam)
+        self.assertNotEqual(p.returncode, 0)
+
+    def test_cekirdek_kapisi_kaniti(self):
+        if MOD == "kisitli":
+            durum = pathlib.Path("/proc/self/status").read_text()
+            satirlar = {s.split(":", 1)[0]: s.split(":", 1)[1].strip()
+                        for s in durum.splitlines() if ":" in s}
+            self.assertEqual(satirlar.get("Seccomp"), "2", durum)
+            self.assertEqual(satirlar.get("NoNewPrivs"), "1", durum)
+
     def test_gizli_yol_davranisi(self):
         yol = pathlib.Path(__file__).with_name("izolasyon_yolu.txt").read_text().strip()
-        mod = os.environ.get("OTOXTRA_IZOLASYON")
-        if mod == "kisitli":
-            # Bilinen zayıflık: yollar gizlenemez (uyarı ile raporlanır).
-            self.assertTrue(pathlib.Path(yol).read_text().startswith("gizli"))
-        elif mod == "kisitli-landlock":
+        if MOD == "kisitli":
             izinli = ("/tmp", "/usr", "/lib", "/lib64", "/bin", "/sbin",
                       "/etc", "/sys", "/run", "/proc", "/dev", os.getcwd())
             gercek = os.path.realpath(yol)
@@ -112,19 +135,13 @@ class KanaryaTestleri(unittest.TestCase):
                     pathlib.Path(yol).read_text()
         else:
             # Ad alanında kanıt sabit yollar üzerinden yürür.
-            self.assertIsNone(mod)
+            self.assertIsNone(MOD)
 
     def test_landlock_var_tmp_yazma_engelli(self):
-        mod = os.environ.get("OTOXTRA_IZOLASYON")
-        if mod == "kisitli-landlock":
+        if MOD == "kisitli":
             # /var/tmp hiçbir izolasyon katmanının izin listesinde değildir.
             with self.assertRaises(OSError):
                 pathlib.Path("/var/tmp/otox-kanarya-%d" % os.getpid()).write_text("x")
-
-    def test_opt_otoxtra_gizli(self):
-        mod = os.environ.get("OTOXTRA_IZOLASYON")
-        if mod != "kisitli":
-            self.assertFalse(pathlib.Path("/opt/otoxtra/.env").exists())
 '''
 
 
@@ -153,14 +170,20 @@ class SecimTestleri(unittest.TestCase):
     def test_landlock_surumu_tamsayi_doner(self):
         self.assertGreaterEqual(guncelleme_islemi._landlock_surumu(), 0)
 
-    def test_uyari_metni_zayif_noktalari_acik_listeler(self):
-        uyari = guncelleme_islemi._kisitli_uyarisi(False)
+    def test_kisitli_eksikleri_liste_doner(self):
+        self.assertIsInstance(guncelleme_islemi._kisitli_eksikleri(), list)
+
+    def test_uyari_metni_mekanizmalari_acik_listeler(self):
+        uyari = guncelleme_islemi._kisitli_uyarisi()
         self.assertIn('KISITLI', uyari)
-        self.assertIn('Landlock yok', uyari)
-        self.assertIn('ZAYIF: ağ', uyari)
-        uyari = guncelleme_islemi._kisitli_uyarisi(True)
-        self.assertIn('Landlock izin listesi', uyari)
-        self.assertIn('ZAYIF: ağ', uyari)  # ağ zayıflığı her durumda raporlanır
+        self.assertIn('Landlock', uyari)
+        self.assertIn('seccomp', uyari)
+        self.assertIn('dış ağ her alt süreçte kapalı', uyari)
+        # Yürüteç iki çekirdek kapısını da içerir.
+        govde = guncelleme_islemi.IZOLASYON_BASLATICI
+        self.assertIn('_landlock_kur', govde)
+        self.assertIn('_seccomp_kur', govde)
+        self.assertIn('RET_USER_NOTIF', govde)
 
 
 class IzolasyonUcUcaTestleri(unittest.TestCase):
@@ -207,50 +230,90 @@ class IzolasyonUcUcaTestleri(unittest.TestCase):
         subprocess.run(['git', *args], cwd=self.repo, check=True, env=ortam,
                        capture_output=True, timeout=60)
 
-    def _saglik_calistir(self, mod: str | None = None) -> str:
-        """Sağlık kontrolünü çalıştır; stderr çıktısını döndür."""
+    def _saglik_calistir(self, yamalar=None):
+        """Sağlık kontrolünü çalıştır; (stderr, hata, _run kaydı) döndürür."""
         islem = GuncellemeIslemi(repo=self.repo, venv=self.venv, durum=self.durum)
+        kayit = []
+        gercek_run = islem._run
+
+        def saran_run(args, **sozler):
+            kayit.append([str(a) for a in args])
+            return gercek_run(args, **sozler)
+
         hata = io.StringIO()
-        yamalar = []
-        if mod in ('kisitli', 'kisitli-saf'):
-            yamalar.append(mock.patch.object(guncelleme_islemi, 'izolasyon_bul',
-                                             return_value=('kisitli', None)))
-        if mod == 'kisitli-saf':
-            yamalar.append(mock.patch.object(guncelleme_islemi, '_landlock_surumu',
-                                             return_value=0))
-        with contextlib.ExitStack() as yigin:
-            for yama in yamalar:
-                yigin.enter_context(yama)
-            with contextlib.redirect_stderr(hata):
-                islem._saglik()
-        # Sözleşme: canlı venv hiçbir modda değişmez.
-        self.assertEqual((self.venv / 'SAGLIK_SENTINEL.txt').read_text(encoding='utf-8'),
-                         'canli-venv')
-        return hata.getvalue()
+        hata_nesne = None
+        try:
+            with contextlib.ExitStack() as yigin:
+                for yama in yamalar or []:
+                    yigin.enter_context(yama)
+                yigin.enter_context(mock.patch.object(islem, '_run',
+                                                      side_effect=saran_run))
+                with contextlib.redirect_stderr(hata):
+                    islem._saglik()
+        except IslemHatasi as exc:
+            hata_nesne = exc
+        if hata_nesne is None:
+            # Sözleşme: canlı venv hiçbir modda değişmez.
+            self.assertEqual(
+                (self.venv / 'SAGLIK_SENTINEL.txt').read_text(encoding='utf-8'),
+                'canli-venv')
+        return hata.getvalue(), hata_nesne, kayit
 
-    def test_kisitli_mod_sozlesmeyi_korur_zayifligi_raporlar(self):
-        cikti = self._saglik_calistir('kisitli')
-        self.assertIn('KISITLI', cikti)
-        self.assertIn('ZAYIF: ağ', cikti)
-        if guncelleme_islemi._landlock_surumu() > 0:
-            # Landlock kanıtı kanaryada gizli yolun okunamamasıyla sınanır.
-            self.assertIn('Landlock izin listesi', cikti)
+    @staticmethod
+    def _testler_basladi_mi(kayit) -> bool:
+        return any('izolasyon.py' in a or 'unittest' in a for a in
+                   (x for satir in kayit for x in satir))
+
+    def test_kisitli_mod_zorunlu_mekanizmalarla_calisir(self):
+        cikti, hata_nesne, _kayit = self._saglik_calistir(
+            [mock.patch.object(guncelleme_islemi, 'izolasyon_bul',
+                               return_value=('kisitli', None))])
+        if guncelleme_islemi._kisitli_eksikleri():
+            # Çekirdek mekanizması yok: mod YOK, kesinlikle çalışmamalı.
+            self.assertIsNotNone(hata_nesne)
+            self.assertEqual(hata_nesne.etiket, 'IZOLASYON_YOK')
         else:
-            self.assertIn('Landlock yok', cikti)
-            self.assertIn('okunabilir', cikti)
+            self.assertIsNone(hata_nesne)
+            self.assertIn('KISITLI', cikti)
+            self.assertIn('Landlock', cikti)
+            self.assertIn('seccomp', cikti)
 
-    def test_landlock_yoksun_mod_zayifligi_acik_raporlar(self):
-        cikti = self._saglik_calistir('kisitli-saf')
-        self.assertIn('KISITLI', cikti)
-        self.assertIn('Landlock yok', cikti)
-        self.assertIn('okunabilir', cikti)
-        self.assertIn('ZAYIF: ağ', cikti)
+    def test_landlock_yokken_testler_kesinlikle_calismaz(self):
+        cikti, hata_nesne, kayit = self._saglik_calistir(
+            [mock.patch.object(guncelleme_islemi, 'izolasyon_bul',
+                               return_value=('kisitli', None)),
+             mock.patch.object(guncelleme_islemi, '_landlock_surumu',
+                               return_value=0)])
+        self.assertIsNotNone(hata_nesne)
+        self.assertEqual(hata_nesne.etiket, 'IZOLASYON_YOK')
+        self.assertIn('landlock', str(hata_nesne).lower())
+        self.assertFalse(self._testler_basladi_mi(kayit), kayit)
+        self.assertEqual(cikti, '')  # uyarı bile basılmadan durur
+        # Üretim verisi okunabilir bırakılmadı: süreç hiç başlamadı.
+        self.assertEqual(self.gizli.read_text(encoding='utf-8'), 'gizli-veri')
+
+    def test_seccomp_kapisi_yokken_testler_kesinlikle_calismaz(self):
+        _cikti, hata_nesne, kayit = self._saglik_calistir(
+            [mock.patch.object(guncelleme_islemi, 'izolasyon_bul',
+                               return_value=('kisitli', None)),
+             mock.patch.object(guncelleme_islemi, '_seccomp_kapisi_var',
+                               return_value=False)])
+        self.assertIsNotNone(hata_nesne)
+        self.assertEqual(hata_nesne.etiket, 'IZOLASYON_YOK')
+        self.assertIn('seccomp', str(hata_nesne).lower())
+        self.assertFalse(self._testler_basladi_mi(kayit), kayit)
 
     def test_kendi_ortamindaki_mod_secimi(self):
         # Yamalama yok: gerçek yoklama hangi kademe uygunsa onu kullanır.
         mod, _komut = izolasyon_bul()
-        cikti = self._saglik_calistir()
+        cikti, hata_nesne, kayit = self._saglik_calistir()
         if mod == 'ad-alani':
+            self.assertIsNone(hata_nesne)
             self.assertNotIn('KISITLI', cikti)
-        else:
+        elif not guncelleme_islemi._kisitli_eksikleri():
+            self.assertIsNone(hata_nesne)
             self.assertIn('KISITLI', cikti)
+        else:
+            self.assertIsNotNone(hata_nesne)
+            self.assertEqual(hata_nesne.etiket, 'IZOLASYON_YOK')
+            self.assertFalse(self._testler_basladi_mi(kayit), kayit)
