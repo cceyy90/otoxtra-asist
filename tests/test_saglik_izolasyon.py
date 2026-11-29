@@ -98,11 +98,28 @@ class KanaryaTestleri(unittest.TestCase):
             # Bilinen zayıflık: yollar gizlenemez (uyarı ile raporlanır).
             self.assertTrue(pathlib.Path(yol).read_text().startswith("gizli"))
         elif mod == "kisitli-landlock":
-            with self.assertRaises(OSError):
-                pathlib.Path(yol).read_text()
+            izinli = ("/tmp", "/usr", "/lib", "/lib64", "/bin", "/sbin",
+                      "/etc", "/sys", "/run", "/proc", "/dev", os.getcwd())
+            gercek = os.path.realpath(yol)
+            altinda = any(gercek == os.path.realpath(k) or
+                          gercek.startswith(os.path.realpath(k) + os.sep)
+                          for k in izinli)
+            if altinda:
+                # Yol izin listesindeyse okunabilir olmalı.
+                self.assertTrue(pathlib.Path(yol).read_text().startswith("gizli"))
+            else:
+                with self.assertRaises(OSError):
+                    pathlib.Path(yol).read_text()
         else:
             # Ad alanında kanıt sabit yollar üzerinden yürür.
             self.assertIsNone(mod)
+
+    def test_landlock_var_tmp_yazma_engelli(self):
+        mod = os.environ.get("OTOXTRA_IZOLASYON")
+        if mod == "kisitli-landlock":
+            # /var/tmp hiçbir izolasyon katmanının izin listesinde değildir.
+            with self.assertRaises(OSError):
+                pathlib.Path("/var/tmp/otox-kanarya-%d" % os.getpid()).write_text("x")
 
     def test_opt_otoxtra_gizli(self):
         mod = os.environ.get("OTOXTRA_IZOLASYON")
@@ -173,12 +190,14 @@ class IzolasyonUcUcaTestleri(unittest.TestCase):
         shutil.rmtree(self.gizli_dizin, ignore_errors=True)
 
     def _gizli_dizin_olustur(self) -> Path:
-        # /var/tmp izolasyon izin listesinde yoktur (gizli kalır); yoksa ev.
-        try:
-            return Path(tempfile.mkdtemp(prefix='otox-saglik-gizli-', dir='/var/tmp'))
-        except OSError:
-            return Path(tempfile.mkdtemp(prefix='otox-saglik-gizli-',
-                                         dir=str(Path.home())))
+        # /var/tmp izolasyon izin listesinde yoktur (gizli kalır); yazma
+        # engelliyse sırasıyla ev ve genel geçici dizin denenir.
+        for yol in ('/var/tmp', str(Path.home()), None):
+            try:
+                return Path(tempfile.mkdtemp(prefix='otox-saglik-gizli-', dir=yol))
+            except OSError:
+                continue
+        raise AssertionError('gizli dizin oluşturulamadı')
 
     def _git(self, *args):
         ortam = {**os.environ,
