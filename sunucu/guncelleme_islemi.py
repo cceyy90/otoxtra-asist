@@ -4,8 +4,10 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -17,6 +19,239 @@ class IslemHatasi(RuntimeError):
     def __init__(self, etiket: str, mesaj: str):
         super().__init__(mesaj)
         self.etiket = etiket
+
+
+# ---------------------------------------------------------------------------
+# Sağlık testi izolasyonu. Hiyerarşi: (1) tam izolasyon — kullanıcı ve mount
+# ad alanları (kapsamlar uid eşlemesiyle kazanılır); (2) kısıtlı mod — ad alanı
+# olmayan ortamlar (ör. NoNewPrivileges=true altındaki servis): geçici çalışma
+# ağacı + canlı venv yerine kopya venv + denetim kancaları + Landlock.
+# Kısıtlı modun zayıf noktaları her çalıştırışta AÇIKÇA raporlanır; sessizce
+# güvenlik düşürülmez. Üçüncü bir seçenek (izolasyonsuz çalıştırma) YOKTUR.
+# ---------------------------------------------------------------------------
+
+IZOLASYON_AD_ALANI = (
+    ('unshare', '-Urnm'),   # uid eşlemesi + kullanıcı/mount/net ad alanları
+    ('unshare', '-mn'),     # gerçek kök için ad alanları (uid eşlemesi olmadan)
+)
+
+
+def _ad_alani_dene(komut: tuple) -> bool:
+    """Verilen ad alanı komutunun tam izolasyon için yeterli olup olmadığını yoklar."""
+    try:
+        with tempfile.TemporaryDirectory(prefix='otx-iz-') as deneme_yolu:
+            deneme = subprocess.run(
+                [*komut, '/bin/sh', '-c',
+                 'mount --make-rprivate / && mkdir -p "$1/nt" && '
+                 'mount -t tmpfs tmpfs "$1/nt" && ip link set lo up',
+                 'sh', deneme_yolu],
+                capture_output=True, text=True, timeout=20)
+        return deneme.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def izolasyon_bul(dene=None) -> tuple[str, tuple[str, ...] | None]:
+    """Çalışabilir izolasyon biçimini seç: 'ad-alani' ya da 'kisitli'."""
+    dene = _ad_alani_dene if dene is None else dene
+    for komut in IZOLASYON_AD_ALANI:
+        if dene(komut):
+            return 'ad-alani', komut
+    return 'kisitli', None
+
+
+def _landlock_surumu() -> int:
+    """Çekirdek Landlock ABI sürümü; kullanılamıyorsa 0."""
+    import ctypes
+    try:
+        libc = ctypes.CDLL('libc.so.6', use_errno=True)
+        # landlock_create_ruleset; x86_64 ve asm-generic mimarilerde 444.
+        sonuc = libc.syscall(ctypes.c_long(444), None, ctypes.c_size_t(0),
+                             ctypes.c_uint(1))
+        return sonuc if sonuc > 0 else 0
+    except Exception:
+        return 0
+
+
+def _kisitli_uyarisi(landlock: bool) -> str:
+    satirlar = [
+        'UYARI: Sağlık testleri KISITLI izolasyonda çalıştırıldı '
+        '(kullanıcı/mount ad alanı kurulamadı).',
+        '  ETKİN: temiz süreç ortamı, geçici çalışma ağacı (git arşivi), '
+        'canlı venv yerine kopya venv.',
+    ]
+    if landlock:
+        satirlar.append('  ETKİN: dosya sistemi — Landlock izin listesi '
+                        '(/opt/otoxtra ve /var/lib/otoxtra gizli).')
+    else:
+        satirlar.append('  ZAYIF: dosya sistemi — Landlock yok; /opt/otoxtra ve '
+                        '/var/lib/otoxtra yollarındaki canlı veri testlerden okunabilir.')
+    satirlar.append('  ZAYIF: ağ — çekirdek ağ ad alanı yerine yalnız denetim '
+                    'kancaları; Python dışı alt süreçler dış ağa çıkabilir.')
+    return '\n'.join(satirlar)
+
+
+# Denetim kancası gövdesi: hem ana yürüteçte hem Python alt süreçlerinde
+# (sitecustomize) kullanılır. Dış ağ ad çözümü socket.gaierror, dış bağlantı ve
+# gönderim ise ENETUNREACH ile reddedilir; ağ ad alanı altında görülen davranışla
+# aynıdır, böylece test sonuçları iki modda da aynı anlama gelir.
+_KANCA_GOVDE = r'''
+import errno
+import socket
+import sys
+
+
+def _yerel_mi(adres) -> bool:
+    if not isinstance(adres, tuple) or not adres:
+        return True  # AF_UNIX ve benzeri: dış ağa çıkmaz
+    ilk = adres[0]
+    if ilk is None or ilk in ('', 'localhost', '::1', '0.0.0.0'):
+        return True
+    metin = str(ilk)
+    return metin.startswith('127.') or metin == '::1'
+
+
+def _kanca(olay: str, argumanlar) -> None:
+    if olay == 'socket.connect':
+        if not _yerel_mi(argumanlar[1]):
+            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
+    elif olay == 'socket.sendto':
+        adres = argumanlar[-1]
+        if not _yerel_mi(adres):
+            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
+    elif olay in ('socket.getaddrinfo', 'socket.gethostbyname', 'socket.gethostbyaddr'):
+        host = argumanlar[0]
+        if host is not None and not _yerel_mi((host, None)):
+            raise socket.gaierror(socket.EAI_NONAME,
+                                  'Name or service not known (izolasyon)')
+    elif olay == 'http.client.connect':
+        if not _yerel_mi((argumanlar[1], None)):
+            raise OSError(errno.ENETUNREACH, 'Network is unreachable (izolasyon)')
+'''
+
+SITECUSTOMIZE_KOD = (
+    '"""Alt süreçler için ağ koruması (PYTHONPATH ile yüklenir)."""\n'
+    + _KANCA_GOVDE
+    + '\nsys.addaudithook(_kanca)\n'
+)
+
+IZOLASYON_BASLATICI = (
+    '''"""Sağlık testi izolasyon başlatıcısı (guncelleme_islemi tarafından yazılır).
+
+Kısıtlı modda çalışır: ad alanı yoktur. Ağ koruması denetim kancalarından,
+dosya sistemi koruması Landlock izin listesinden oluşur; canlı venv yerine
+geçici bir kopya kullanılır. Kancanın gerçekten etkin olduğu doğrulanmadan
+hiçbir test çalıştırılmaz.
+"""
+import ctypes
+import os
+import sys
+
+sys.path.insert(0, os.getcwd())
+'''
+    + _KANCA_GOVDE
+    + r'''
+
+sys.addaudithook(_kanca)
+
+# Landlock: x86_64 ve asm-generic mimarilerde 444/445/446.
+SYS_CREATE, SYS_ADD, SYS_RESTRICT = 444, 445, 446
+PR_SET_NO_NEW_PRIVS = 38
+ERISIM_OKUMA = (1 << 0) | (1 << 2) | (1 << 3)  # EXECUTE | READ_FILE | READ_DIR
+
+
+class _Attr(ctypes.Structure):
+    _fields_ = [('handled_access_fs', ctypes.c_uint64)]
+
+
+class _Alt(ctypes.Structure):
+    _fields_ = [('allowed_access', ctypes.c_uint64), ('parent_fd', ctypes.c_int32)]
+
+
+def _landlock_kur(kok: str) -> bool:
+    try:
+        libc = ctypes.CDLL('libc.so.6', use_errno=True)
+        surum = libc.syscall(ctypes.c_long(SYS_CREATE), None,
+                             ctypes.c_size_t(0), ctypes.c_uint(1))
+        if surum < 1:
+            return False
+        fd = -1
+        maske = 0
+        for bit_sayisi in (15, 14, 13):
+            maske = (1 << bit_sayisi) - 1
+            fd = libc.syscall(ctypes.c_long(SYS_CREATE),
+                              ctypes.byref(_Attr(maske)), ctypes.c_size_t(8),
+                              ctypes.c_uint(0))
+            if fd >= 0:
+                break
+        if fd < 0:
+            return False
+
+        def kural(yol: str, erisim: int) -> bool:
+            if not os.path.exists(yol):
+                return True
+            yol_fd = os.open(yol, os.O_PATH | getattr(os, 'O_CLOEXEC', 0))
+            try:
+                sonuc = libc.syscall(ctypes.c_long(SYS_ADD), ctypes.c_int(fd),
+                                     ctypes.c_uint(1),
+                                     ctypes.byref(_Alt(erisim, yol_fd)),
+                                     ctypes.c_uint(0))
+                return sonuc == 0
+            finally:
+                os.close(yol_fd)
+
+        if not kural(kok, maske):
+            return False
+        for yol in ('/usr', '/lib', '/lib64', '/bin', '/sbin', '/etc', '/sys', '/run'):
+            if not kural(yol, ERISIM_OKUMA):
+                return False
+        for yol in ('/proc', '/dev', '/tmp'):
+            if not kural(yol, maske):
+                return False
+        libc.prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
+        return libc.syscall(ctypes.c_long(SYS_RESTRICT), ctypes.c_int(fd),
+                            ctypes.c_uint(0)) == 0
+    except Exception:
+        return False
+
+
+def main() -> int:
+    mod = os.environ.get('OTOXTRA_IZOLASYON', 'kisitli-landlock')
+    # Kanca gerçekten etkin mi? Engelin bizim kancamızdan geldiğini mesaj
+    # işaretleyicisiyle doğrula; değilse testleri ASLA çalıştırma.
+    try:
+        kova = socket.socket()
+        kova.settimeout(1)
+        try:
+            kova.connect(('198.51.100.1', 80))
+        finally:
+            kova.close()
+    except OSError as hata:
+        gecti_baglanti = 'izolasyon' in str(hata)
+    else:
+        gecti_baglanti = False
+    try:
+        socket.getaddrinfo('example.com', 80)
+    except socket.gaierror as hata:
+        gecti_ad = 'izolasyon' in str(hata)
+    else:
+        gecti_ad = False
+    if not (gecti_baglanti and gecti_ad):
+        print('IZOLASYON_HATA: ag korumasi etkin degil', file=sys.stderr)
+        return 2
+    if mod == 'kisitli-landlock' and not _landlock_kur(os.getcwd()):
+        print('IZOLASYON_HATA: Landlock kurulamadi', file=sys.stderr)
+        return 2
+    import unittest
+    dizi = unittest.TestLoader().discover('tests', pattern='test_*.py')
+    sonuc = unittest.TextTestRunner(verbosity=1).run(dizi)
+    return 0 if sonuc.wasSuccessful() else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+'''
+)
 
 
 class GuncellemeIslemi:
@@ -87,8 +322,10 @@ class GuncellemeIslemi:
         # Testler Git arşivinden ayrı bir çalışma ağacında, gerçek .env ve
         # veri erişimi olmadan; ağ ad alanı altında ve temiz ortamla çalışır.
         with tempfile.TemporaryDirectory(prefix='otx-saglik-') as temp:
-            stage = Path(temp)
-            archive = stage / 'code.tar'
+            kok = Path(temp)
+            stage = kok / 'calisma'
+            stage.mkdir()
+            archive = kok / 'code.tar'
             git = self._run(['git', 'archive', '--format=tar', '-o', str(archive), 'HEAD'])
             if git.returncode:
                 raise IslemHatasi('TESTLER_BASARISIZ', 'Test ağacı oluşturulamadı')
@@ -97,9 +334,11 @@ class GuncellemeIslemi:
                 raise IslemHatasi('TESTLER_BASARISIZ', 'Test ağacı açılamadı')
             env = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'HOME': str(stage),
                    'LANG': 'C.UTF-8', 'PYTHONDONTWRITEBYTECODE': '1'}
-            # Üretim deposu ve veri alanı süreç için gizlenir; sanal ortam
-            # salt-okunur bind mount ile erişilir. Sadece loopback açık kalır.
-            isolate = r'''set -eu
+            mod, ad_komut = izolasyon_bul()
+            if mod == 'ad-alani':
+                # Üretim deposu ve veri alanı süreç için gizlenir; sanal ortam
+                # salt-okunur bind mount ile erişilir. Sadece loopback açık kalır.
+                isolate = r'''set -eu
 mount --make-rprivate /
 ip link set lo up
 mkdir -p "$1/venv-ro"
@@ -109,8 +348,25 @@ mount -t tmpfs tmpfs /opt
 if [ -d /var/lib/otoxtra ]; then mount -t tmpfs tmpfs /var/lib/otoxtra; fi
 exec "$1/venv-ro/bin/python" -m unittest discover -s tests -p 'test_*.py'
 '''
-            result = self._run(['unshare', '-Urnm', '/bin/sh', '-c', isolate, 'sh',
-                                str(stage), str(self.venv)], cwd=stage, env=env)
+                result = self._run([*ad_komut, '/bin/sh', '-c', isolate, 'sh',
+                                    str(stage), str(self.venv)], cwd=stage, env=env)
+            else:
+                # Kısıtlı mod: kullanıcı/mount ad alanı kurulamıyor (ör.
+                # NoNewPrivileges=true altındaki servis). İzolasyon: canlı venv
+                # yerine kopya, denetim kancaları ve varsa Landlock izin listesi.
+                # Zayıf noktalar AÇIKÇA raporlanır; sessizce güvenlik düşürülmez.
+                shutil.copytree(self.venv, stage / 'venv-ro', symlinks=True)
+                arac = kok / 'arac'
+                arac.mkdir()
+                (arac / 'sitecustomize.py').write_text(SITECUSTOMIZE_KOD, encoding='utf-8')
+                (arac / 'izolasyon.py').write_text(IZOLASYON_BASLATICI, encoding='utf-8')
+                landlock = _landlock_surumu() > 0
+                mod = 'kisitli-landlock' if landlock else 'kisitli'
+                env['PYTHONPATH'] = str(arac)
+                env['OTOXTRA_IZOLASYON'] = mod
+                print(_kisitli_uyarisi(landlock), file=sys.stderr)
+                result = self._run([str(stage / 'venv-ro' / 'bin' / 'python'),
+                                    str(arac / 'izolasyon.py')], cwd=stage, env=env)
             if result.returncode:
                 raise IslemHatasi('TESTLER_BASARISIZ', result.stdout[-1500:])
 
