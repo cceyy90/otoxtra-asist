@@ -86,11 +86,15 @@ class VpsYolGuvenlik(unittest.TestCase):
             self.assertFalse((root / 'backups').exists())
 
     def test_kritik_kurtarma_eksiginde_komutlar_kilitli(self):
-        for args in ([], ['--geri-al']):
-            p = subprocess.run(['bash', str(ROOT / 'sunucu/guncelle.sh'), *args],
-                               capture_output=True, text=True)
-            self.assertEqual(p.returncode, 3)
-            self.assertEqual(p.stdout.splitlines()[-1], 'SONUC: GUVENLI_GUNCELLEME_HAZIR_DEGIL')
+        # Kritik kurtarma yardımcısı yoksa her iki komut da kilitli kalmalı.
+        with tempfile.TemporaryDirectory() as temp:
+            env = {**os.environ, 'OTOXTRA_KURTARICI': str(Path(temp) / 'missing.py'),
+                   'OTOXTRA_GUNCELLEME_DURUMU': str(Path(temp) / 'state')}
+            for args in ([], ['--geri-al']):
+                p = subprocess.run(['bash', str(ROOT / 'sunucu/guncelle.sh'), *args],
+                                   capture_output=True, text=True, env=env)
+                self.assertEqual(p.returncode, 3)
+                self.assertEqual(p.stdout.splitlines()[-1], 'SONUC: KURTARICI_UYUMSUZ')
 
     def test_kurtarici_eksiginde_iki_komut_da_guvenli_durur(self):
         with tempfile.TemporaryDirectory() as temp:

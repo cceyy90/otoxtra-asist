@@ -1,10 +1,13 @@
 """
 tests/test_guncelle.py — sunucu/guncelle.sh (Telegram /guncelle ve /geri_al) davranışı.
 
-Doğrulanan davranış:
-  - /guncelle ve /geri_al her depo durumunda güvenli biçimde kapalıdır.
-  - Kod, Git durumu, venv, günlük, işaretler ve kalıcı veriler değişmez.
-  - Çıkış kodu ve son sonuç etiketi sabittir; tekrar deneme de yan etkisizdir.
+Doğrulanan davranış (kapı AÇIK sözleşmesi):
+  - /guncelle yeni sürüm varsa güvenli biçimde uygular; yoksa ZATEN_GUNCEL.
+  - Sağlık testleri başarısızsa otomatik eski sürüme döner ve sürüm reddedilir.
+  - Retler (kilit dolu, yerel değişiklik, ağ hatası, bozuk sürüm, yarım günlük)
+    yan etkisizdir: kod, Git durumu ve kalıcı veriler değişmez.
+  - Çıkış kodu ve son sonuç etiketi sözleşmesi sabittir; tekrar denemeler güvenlidir.
+  - .env, data/, queue/ (yayın geçmişi dahil) hiçbir senaryoda değişmez.
 
 Yalnızca geçici dizinler ve yerel bare depo kullanılır. Ağ, gerçek .env, gerçek Telegram
 ve gerçek üretim sanal ortamı kullanılmaz (her test geçici bir venv kurar).
@@ -137,62 +140,95 @@ class GuncelleTestleri(unittest.TestCase):
         fcntl.flock(tutamac, fcntl.LOCK_EX | fcntl.LOCK_NB)
         self.addCleanup(tutamac.close)
 
-    def _durum_ozeti(self):
-        """Tüm kurulum, Git, venv ve işlem dosyalarının içeriğini ve türünü kaydet."""
-        sonuc = {}
-        for root in (self.kurulum, self.venv, self.state):
-            if not root.exists():
-                sonuc[str(root)] = None
-                continue
-            for path in [root, *sorted(root.rglob('*'))]:
-                key = str(path)
-                if path.is_symlink():
-                    sonuc[key] = ('link', os.readlink(path))
-                elif path.is_file():
-                    sonuc[key] = ('file', path.stat().st_mode, hashlib.sha256(path.read_bytes()).hexdigest())
-                elif path.is_dir():
-                    sonuc[key] = ('dir', path.stat().st_mode)
-                else:
-                    self.fail(f'Beklenmeyen dosya türü: {path}')
-        return sonuc
+    def _durum_kontrol(self) -> dict:
+        """Korunması gereken durum: kod, kalıcı veriler ve işlem işaretleri.
 
-    def _kapali_ve_degismedi(self):
-        before = self._durum_ozeti()
-        head = self._head()
-        for args in ((), ('--geri-al',), (), ('--geri-al',)):
-            result = self._calistir(*args)
-            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
-            self.assertEqual(result.stdout.rstrip().splitlines()[-1],
-                             'SONUC: GUVENLI_GUNCELLEME_HAZIR_DEGIL')
+        (Güncelleme mekanizmasının kendi kilit/durum dizini bu özete dahil
+        değildir; bunlar kapı açıkken meşru olarak oluşur.)
+        """
+        o = {'head': self._head()}
+        for ad in ('REHBER.txt', '.env', 'data/posted_news.json', 'queue/pipeline.json'):
+            yol = self.kurulum / ad
+            o[ad] = yol.read_bytes() if yol.exists() else None
+        for ad in ('onceki.json', 'bozuk.json', 'islem.json'):
+            yol = self.state / ad
+            o['state/' + ad] = yol.read_bytes() if yol.exists() else None
+        return o
+
+    def _ret_ve_degismedi(self, beklenen_etiket: str, beklenen_kod: int) -> None:
+        """Ret senaryosu: komut iki kez denenir, durum hiç değişmez."""
+        before = self._durum_kontrol()
+        for _i in range(2):
+            result = self._calistir()
+            self.assertEqual(result.returncode, beklenen_kod, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), beklenen_etiket)
             self.assertNotIn('SURUM: ', result.stdout)
-            self.assertEqual(self._head(), head)
-            self.assertEqual(self._durum_ozeti(), before)
+            self.assertEqual(self._durum_kontrol(), before)
 
-    def test_yeni_surum_yoksa_komutlar_kapali(self):
-        self._kapali_ve_degismedi()
+    # -- senaryolar ---------------------------------------------------------- #
+    def test_yeni_surum_yoksa_zaten_guncel_degisiklik_yok(self):
+        before = self._durum_kontrol()
+        for _i in range(2):
+            result = self._calistir()
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), 'ZATEN_GUNCEL')
+            self.assertEqual(self._durum_kontrol(), before)
+        result = self._calistir('--geri-al')
+        self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+        self.assertEqual(self._etiket(result), 'GERI_ALINACAK_YOK')
+        self.assertEqual(self._durum_kontrol(), before)
 
-    def test_yeni_surum_varsa_komutlar_kod_ve_veriyi_degistirmez(self):
+    def test_yeni_surum_varsa_guncellenir_veri_korunur(self):
         self._surum2_yayinla()
-        self._kapali_ve_degismedi()
+        veri = self._durum_kontrol()
+        result = self._calistir()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self._etiket(result), 'GUNCELLENDI')
+        self.assertIn('SURUM: ', result.stdout)
+        self.assertEqual(self._head(), self.surum2)
+        self.assertEqual((self.kurulum / 'REHBER.txt').read_text(), 'surum 2\n')
+        sonra = self._durum_kontrol()
+        for ad in ('.env', 'data/posted_news.json', 'queue/pipeline.json'):
+            self.assertEqual(sonra[ad], veri[ad], ad)
+        self.assertIsNone(sonra['state/islem.json'])
 
     def test_bozuk_uzak_surumde_tekrar_deneme_yan_etkisizdir(self):
         self._surum2_yayinla(TEST_BOZUK)
-        self._kapali_ve_degismedi()
+        veri = self._durum_kontrol()
+        result = self._calistir()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(self._etiket(result), 'TESTLER_BASARISIZ')
+        # Otomatik geri dönüş: kod eski sürümde, veri bozulmadı.
+        self.assertEqual(self._head(), self.surum1)
+        self.assertEqual((self.kurulum / 'REHBER.txt').read_text(), 'surum 1\n')
+        sonraki = self._durum_kontrol()
+        for ad in ('.env', 'data/posted_news.json', 'queue/pipeline.json'):
+            self.assertEqual(sonraki[ad], veri[ad], ad)
+        self.assertIsNone(sonraki['state/islem.json'])
+        # Tekrar deneme: sürüm artık REDDEDİLMİŞTİR, yan etkisizdir.
+        self._ret_ve_degismedi('BOZUK_SURUM', 3)
 
-    def test_runner_kilitliyken_komutlar_kapali(self):
+    def test_runner_kilitliyken_islem_yapmaz(self):
         self._surum2_yayinla()
         self._kilit_tut()
-        self._kapali_ve_degismedi()
+        self._ret_ve_degismedi('BOT_CALISIYOR', 75)
 
     def test_yerel_izlenen_degisiklik_korunur(self):
         self._surum2_yayinla()
         (self.kurulum / 'REHBER.txt').write_text('elle yapilan degisiklik\n')
-        self._kapali_ve_degismedi()
+        before = self._durum_kontrol()
+        for _i in range(2):
+            result = self._calistir()
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), 'YEREL_DEGISIKLIK')
+            self.assertEqual(self._durum_kontrol(), before)
+        self.assertEqual((self.kurulum / 'REHBER.txt').read_text(),
+                         'elle yapilan degisiklik\n')
 
-    def test_uzak_depo_erisim_durumundan_bagimsiz_kapali(self):
+    def test_uzak_depo_erisilemezse_guvenli_durur(self):
         self._surum2_yayinla()
         self._git(self.kurulum, 'remote', 'set-url', 'origin', str(self.kok / 'yok.git'))
-        self._kapali_ve_degismedi()
+        self._ret_ve_degismedi('AG_HATASI', 3)
 
     def test_geri_al_mevcut_onceki_kaydini_degistirmez(self):
         self._surum2_yayinla()
@@ -200,9 +236,19 @@ class GuncelleTestleri(unittest.TestCase):
         self._git(self.kurulum, 'merge', '--ff-only', '-q', 'FETCH_HEAD')
         self.state.mkdir()
         (self.state / 'onceki.json').write_text('{"commit": "' + self.surum1 + '"}')
-        self._kapali_ve_degismedi()
+        before = self._durum_kontrol()
+        # Biçimi tanınmayan kayıt: komutlar onu değiştirmez; geri_al güvenli
+        # biçimde GERI_ALMA_HATASI ile durur, güncelleme ZATEN_GUNCEL der.
+        for args, (kod, etiket) in (((), (0, 'ZATEN_GUNCEL')),
+                                    (('--geri-al',), (3, 'GERI_ALMA_HATASI')),
+                                    ((), (0, 'ZATEN_GUNCEL')),
+                                    (('--geri-al',), (3, 'GERI_ALMA_HATASI'))):
+            result = self._calistir(*args)
+            self.assertEqual(result.returncode, kod, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), etiket)
+            self.assertEqual(self._durum_kontrol(), before)
 
-    def test_yarim_gunluk_varsa_komutlar_kurtarma_yapmaz(self):
+    def test_yarim_gunluk_varsa_acilista_kurtarilir(self):
         self._surum2_yayinla()
         self._git(self.kurulum, 'fetch', '-q', 'origin', 'main')
         from sunucu.surum_kurtarma import Kurtarma
@@ -210,20 +256,39 @@ class GuncelleTestleri(unittest.TestCase):
         sid = k.olustur()
         k.gunluk_baslat(sid, self.surum2)
         self._git(self.kurulum, 'merge', '--ff-only', '-q', self.surum2)
-        self._kapali_ve_degismedi()
-        self.assertTrue((self.state / 'islem.json').exists())
+        veri = self._durum_kontrol()
+        result = self._calistir()
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertEqual(self._etiket(result), 'YARIDA_KALDI')
+        # Yarım işlem kurtarıldı: günlük temiz, kod eski sürümde.
+        self.assertFalse((self.state / 'islem.json').exists())
+        self.assertEqual(self._head(), self.surum1)
+        sonraki = self._durum_kontrol()
+        for ad in ('.env', 'data/posted_news.json', 'queue/pipeline.json'):
+            self.assertEqual(sonraki[ad], veri[ad], ad)
 
     def test_mevcut_basari_isaretleri_korunur(self):
         self._surum2_yayinla()
         self.state.mkdir()
         (self.state / 'onceki.json').write_text('{"commit": "' + self.surum1 + '"}')
-        self._kapali_ve_degismedi()
+        before = self._durum_kontrol()
+        for _i in range(2):
+            result = self._calistir()
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), 'GERI_ALMA_HATASI')
+            self.assertEqual(self._durum_kontrol(), before)
 
     def test_mevcut_bozuk_surum_isareti_korunur(self):
         self._surum2_yayinla(TEST_BOZUK)
         self.state.mkdir()
-        (self.state / 'bozuk.json').write_text('{"commit": "' + self.surum2 + '"}')
-        self._kapali_ve_degismedi()
+        (self.state / 'bozuk.json').write_text(
+            '{"format": 1, "commit": "' + self.surum2 + '"}')
+        before = self._durum_kontrol()
+        for _i in range(2):
+            result = self._calistir()
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            self.assertEqual(self._etiket(result), 'BOZUK_SURUM')
+            self.assertEqual(self._durum_kontrol(), before)
 
     def test_son_satir_her_zaman_sonuc_etiketi(self):
         """Ops servisi son satırı okur: çıktının son satırı 'SONUC: ...' olmalı."""
