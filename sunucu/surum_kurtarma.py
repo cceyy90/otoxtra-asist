@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Güncelleme kurtarma çekirdeği (henüz /guncelle akışına bağlanmamıştır).
+"""Güncelleme kurtarma çekirdeği (/guncelle ve /geri_al akışının parçası).
 
 Git çalışma ağacı temizken commit'i bir bundle'a, sanal ortamı bir arşive alır.
 Her iki dosya doğrulanmadan snapshot tamamlanmış sayılmaz. Kalıcı çalışma
@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import uuid
 from pathlib import Path, PurePosixPath
 from typing import Callable
@@ -24,6 +25,11 @@ from typing import Callable
 
 class KurtarmaHatasi(RuntimeError):
     pass
+
+
+# .git/index.lock güvenlik penceresi: bundan genç kilide dokunulmaz (şüpheli
+# sayılır). Tarama yarışı ihtimalini elemek içindir; sahiplik kanıtının parçasıdır.
+KILIT_GUVEN_PENCERESI = 15
 
 
 def _fsync_dir(path: Path) -> None:
@@ -405,12 +411,94 @@ class Kurtarma:
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise KurtarmaHatasi(f'Önceki snapshot okunamadı: {exc}') from exc
 
+    def _index_kilidi_durumu(self) -> str:
+        """'.git/index.lock' için sahiplik denetimi.
+
+        Dönen değer: 'yok' | 'canli' | 'supheli' | 'sahipsiz'. Yalnızca
+        sahipsizliği güvenilir biçimde KANITLANAN kilit 'sahipsiz' sayılır:
+        kilit yaşı güvenlik penceresini doldurmalı, kilidi açık tutan süreç
+        bulunmamalı ve depo üzerinde çalışan bir Git işlemi görülmemelidir.
+        Her şüphe 'supheli' döndürür.
+        """
+        yol = self.repo / '.git/index.lock'
+        if not os.path.lexists(yol):
+            return 'yok'
+        try:
+            kilic = yol.stat()
+            yas = time.time() - kilic.st_mtime
+        except OSError:
+            return 'supheli'
+        repo_yolu = str(self.repo)
+        try:
+            surecler = os.listdir('/proc')
+        except OSError:
+            return 'supheli'
+        for girdi in surecler:
+            if not girdi.isdigit():
+                continue
+            # (a) Kilidi açık tutan süreç (aynı kullanıcının fd'leri görünür).
+            try:
+                for fd in os.listdir(f'/proc/{girdi}/fd'):
+                    try:
+                        st = os.stat(f'/proc/{girdi}/fd/{fd}')
+                    except OSError:
+                        continue
+                    if st.st_ino == kilic.st_ino and st.st_dev == kilic.st_dev:
+                        return 'canli'
+            except OSError:
+                pass  # fd listesi okunamıyor (başka kullanıcı); ad denetimi yeterli
+            # (b) Git süreçleri.
+            try:
+                comm = Path(f'/proc/{girdi}/comm').read_text().strip()
+                cmdline = Path(f'/proc/{girdi}/cmdline').read_bytes() \
+                    .replace(b'\x00', b' ').decode('utf-8', 'replace')
+            except OSError:
+                continue
+            git_gibi = (comm == 'git' or comm.startswith('git-')
+                        or cmdline.startswith('git ') or '/git ' in cmdline)
+            if not git_gibi:
+                continue
+            try:
+                cwd = os.readlink(f'/proc/{girdi}/cwd')
+            except OSError:
+                return 'supheli'  # başka kullanıcının Git'i; emin değiliz
+            if cwd == repo_yolu or repo_yolu in cmdline:
+                return 'canli'
+        if yas < KILIT_GUVEN_PENCERESI:
+            return 'supheli'  # çok taze: tarama yarışı ihtimali
+        return 'sahipsiz'
+
+    def _index_kilidi_denetle(self) -> None:
+        """index.lock politikası: aktif kilide ASLA dokunulmaz.
+
+        Yalnızca sahipsizliği kanıtlanan kilit SİLİNMEZ; karantinaya alınır
+        (yeniden adlandırılır) ve raporlanır. Canlı veya şüpheli durumda
+        işlem durdurulur; kilit olduğu gibi bırakılır.
+        """
+        yol = self.repo / '.git/index.lock'
+        durum = self._index_kilidi_durumu()
+        if durum == 'yok':
+            return
+        if durum == 'canli':
+            raise KurtarmaHatasi('Git index.lock aktif bir işleme ait; '
+                                 'dokunulmadı, işlem durduruldu')
+        if durum == 'supheli':
+            raise KurtarmaHatasi('Git index.lock sahibi doğrulanamadı (şüpheli); '
+                                 'elle inceleme gerekli, dokunulmadı')
+        damga = time.strftime('%Y%m%d-%H%M%S')
+        hedef = yol.parent / f'index.lock.kurtarma-{damga}'
+        try:
+            os.rename(yol, hedef)
+        except OSError as exc:
+            raise KurtarmaHatasi(f'Git index.lock karantinaya alınamadı: {exc}') from exc
+        print(f'UYARI: Sahipsiz Git index.lock karantinaya alındı (silinmedi): '
+              f'{hedef}', file=sys.stderr)
+
     def gunluk_baslat(self, kimlik: str, hedef: str, islem: str = 'guncelle') -> None:
         if self.gunluk.exists():
             raise KurtarmaHatasi('Kurtarılması gereken işlem zaten var')
         meta = self.dogrula(kimlik)
-        if os.path.lexists(self.repo / '.git/index.lock'):
-            raise KurtarmaHatasi('İşlem öncesi Git index.lock zaten var; güncelleme başlatılmadı')
+        self._index_kilidi_denetle()
         if not re.fullmatch(r'[0-9a-f]{40,64}', hedef) or islem not in ('guncelle', 'geri_al'):
             raise KurtarmaHatasi('Geçersiz hedef commit veya işlem')
         # Önceki işaretçi de kaydedilir. Başarı işaretçisi yazıldıktan sonra
@@ -479,8 +567,7 @@ class Kurtarma:
         if not os.path.lexists(self.gunluk):
             return False
         data = self._gunluk_oku()
-        if os.path.lexists(self.repo / '.git/index.lock'):
-            raise KurtarmaHatasi('Git index.lock var; kurtarma durduruldu, elle inceleme gerekli')
+        self._index_kilidi_denetle()
         mevcut = self._git('rev-parse', 'HEAD')
         if mevcut not in (data['eski'], data['hedef']):
             raise KurtarmaHatasi('Git HEAD işlemle uyuşmuyor; elle inceleme gerekli')

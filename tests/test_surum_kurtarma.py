@@ -15,6 +15,7 @@ import signal
 import subprocess
 import tarfile
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -864,6 +865,103 @@ class ArsivDenetimTestleri(unittest.TestCase):
                 with self.assertRaises(KurtarmaHatasi):
                     self.denetle(yol)
         self.assertFalse((self.root / 'kacis').exists())
+
+
+class IndexLockGuvenlikTestleri(unittest.TestCase):
+    """index.lock yeni davranışı: aktif kilide ASLA dokunulmaz; yalnızca
+    sahipsizliği kanıtlanan kilit silinmeden karantinaya alınır ve raporlanır.
+
+    Mevcut testler (taze kilit = dur) aynen geçerlidir; bu sınıf yeni
+    davranışı AYRICA test eder.
+    """
+
+    def setUp(self):
+        # KurtarmaTestleri ile aynı geçici kurulum (ayrı kod yok).
+        KurtarmaTestleri.setUp(self)
+        self.yeni_surum = lambda: KurtarmaTestleri.yeni_surum(self)
+        self.veri_korundu = lambda: KurtarmaTestleri.veri_korundu(self)
+
+    def _yardimci_calistir(self):
+        helper = Path(__file__).resolve().parent.parent / 'sunucu' / 'surum_kurtarma.py'
+        return subprocess.run(
+            ['/usr/bin/python3', str(helper), '--repo', str(self.repo),
+             '--venv', str(self.venv), '--durum', str(self.state)],
+            capture_output=True, text=True, timeout=120)
+
+    @staticmethod
+    def _yaslandir(lock: Path, saniye: int = 3600) -> None:
+        eski = time.time() - saniye
+        os.utime(lock, (eski, eski))
+
+    def test_sahipsiz_eski_index_lock_karantinaya_alinir_ve_kurtarma_tamamlanir(self):
+        sid = self.k.olustur()
+        target = self.yeni_surum()
+        self.k.gunluk_baslat(sid, target)
+        lock = self.repo / '.git/index.lock'
+        lock.write_text('stale-lock')
+        self._yaslandir(lock)
+        sonuc = self._yardimci_calistir()
+        self.assertEqual(sonuc.returncode, 0, sonuc.stdout + sonuc.stderr)
+        self.assertIn('karantina', (sonuc.stdout + sonuc.stderr).lower())
+        self.assertFalse(lock.exists())
+        karantina = sorted((self.repo / '.git').glob('index.lock.kurtarma-*'))
+        self.assertEqual(len(karantina), 1, 'kilit silinmedi, karantinaya alınmalı')
+        self.assertEqual(karantina[0].read_text(), 'stale-lock')
+        self.assertFalse(self.k.gunluk.exists())
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), self.v1)
+        KurtarmaTestleri.veri_korundu(self)
+
+    def test_sahipsiz_eski_index_lock_yeni_islemi_engellemez(self):
+        lock = self.repo / '.git/index.lock'
+        lock.write_text('eski-kilit')
+        self._yaslandir(lock)
+        sid = self.k.olustur()
+        self.k.gunluk_baslat(sid, self.v1)  # fırlatmamalı
+        self.assertFalse(lock.exists())
+        karantina = sorted((self.repo / '.git').glob('index.lock.kurtarma-*'))
+        self.assertEqual(len(karantina), 1)
+        self.assertEqual(karantina[0].read_text(), 'eski-kilit')
+        self.assertTrue(self.k.gunluk.exists())
+        KurtarmaTestleri.veri_korundu(self)
+
+    def test_canli_git_islemi_varken_index_locka_dokunulmaz(self):
+        sid = self.k.olustur()
+        target = self.yeni_surum()
+        self.k.gunluk_baslat(sid, target)
+        lock = self.repo / '.git/index.lock'
+        lock.write_text('canli-kilit')
+        self._yaslandir(lock)
+        surec = subprocess.Popen(['/usr/bin/git', 'hash-object', '--stdin'],
+                                 cwd=self.repo, stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: (surec.kill(), surec.wait()))
+        time.sleep(0.5)
+        with self.assertRaises(KurtarmaHatasi):
+            self.k.kurtar()
+        self.assertEqual(lock.read_text(), 'canli-kilit')  # dokunulmadı
+        self.assertEqual(list((self.repo / '.git').glob('index.lock.kurtarma-*')), [])
+        self.assertTrue(self.k.gunluk.exists())
+        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), target)  # geri alınmadı
+        KurtarmaTestleri.veri_korundu(self)
+
+    def test_kilidi_acik_tutan_surec_varken_index_locka_dokunulmaz(self):
+        sid = self.k.olustur()
+        target = self.yeni_surum()
+        self.k.gunluk_baslat(sid, target)
+        lock = self.repo / '.git/index.lock'
+        lock.write_text('acik-kilit')
+        self._yaslandir(lock)
+        tutucu = subprocess.Popen(
+            ['/usr/bin/python3', '-c',
+             'import os, sys, time; os.open(sys.argv[1], os.O_RDONLY); time.sleep(60)',
+             str(lock)])
+        self.addCleanup(lambda: (tutucu.kill(), tutucu.wait()))
+        time.sleep(0.5)
+        with self.assertRaises(KurtarmaHatasi):
+            self.k.kurtar()
+        self.assertEqual(lock.read_text(), 'acik-kilit')  # dokunulmadı
+        self.assertEqual(list((self.repo / '.git').glob('index.lock.kurtarma-*')), [])
+        KurtarmaTestleri.veri_korundu(self)
 
 
 if __name__ == '__main__':
