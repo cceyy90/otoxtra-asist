@@ -51,8 +51,8 @@ KOMUTLAR = {
 
 YARDIM_METNI = (
     "otoXtra sunucu komutları:\n"
-    "/guncelle - güvenlik nedeniyle geçici olarak kapalı\n"
-    "/geri_al - güvenlik nedeniyle geçici olarak kapalı\n"
+    "/guncelle - GitHub main'deki yeni sürümü güvenli biçimde uygular\n"
+    "/geri_al - son güncellemeden önceki sürüme döner\n"
     "/surum - çalışan sürüm ve durum\n"
     "/yardim - bu liste"
 )

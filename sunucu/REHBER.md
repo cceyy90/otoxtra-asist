@@ -88,12 +88,12 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 | Komut | Ne yapar |
 |---|---|
-| `/guncelle` | Güvenlik düzeltmesi tamamlanana kadar devre dışı. |
-| `/geri_al` | Güvenlik düzeltmesi tamamlanana kadar devre dışı. |
+| `/guncelle` | GitHub `main`'deki yeni sürümü güvenli biçimde uygular. Önce geri dönüş noktası (kod + sanal ortam) oluşturulur; sağlık testleri geçmezse otomatik eski sürüme dönülür. |
+| `/geri_al` | Son güncellemeden önceki sürüme döner. |
 | `/surum` | Çalışan sürümü, son commit'i ve geri alınabilir sürümü gösterir (salt okunur). |
 | `/yardim` | Komut listesi. |
 
-**Önemli:** Güncelleme ve geri alma kapalıdır. Önceki yarım bir işlem kaydı varsa veya Git `index.lock` kalmışsa kurtarma durabilir; dosyayı çalışan Git işlemi ihtimali varken silmeyin ve elle inceleyin. İlk kurulumda böyle bir kayıt beklenmez. `.env`, `data/`, `queue/`, `logs/`, `backups/` kalıcı veridir.
+**Önemli:** Yarım kalmış bir işlem kaydı varsa servisler açılışta otomatik kurtarılır. Git `index.lock` kalıntısında: kilidi açık tutan veya depo üzerinde çalışan bir Git işlemi varsa kilide **asla dokunulmaz** ve işlem durdurulur; sahipsizliği güvenilir biçimde kanıtlanan kilit **silinmez**, `.git/index.lock.kurtarma-<tarih>` adıyla karantinaya alınır ve raporlanır. Emin olunamayan durumda işlem güvenli biçimde durur; bu durumda dosyayı çalışan Git işlemi ihtimali varken silmeyin ve elle inceleyin. `.env`, `data/`, `queue/`, `logs/`, `backups/` kalıcı veridir.
 
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
