@@ -2,10 +2,18 @@ import fcntl
 import glob
 import json
 import os
+import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import patch
+
+try:
+    from netguard import no_network as _no_network, forbid_imports as _forbid_imports
+except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kokten) cagrisi
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from netguard import no_network as _no_network, forbid_imports as _forbid_imports
 
 from core import news_cache, shadow_collector
 
@@ -84,17 +92,18 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
                 fcntl.flock(fd.fileno(), fcntl.LOCK_UN)
 
     def test_shadow_collector_has_no_publish_or_telegram_side_effects(self):
-        import sys
-        res = shadow_collector.run_shadow_collect(
-            articles_provider=lambda: [
-                {"title": "Golge Haber", "url": "https://ex.com/golge", "source": "S", "text": "icerik"}
-            ]
-        )
+        # Modul onceden yuklenmis olsa bile shadow calisirken yasakli
+        # modul import denemesini builtins.__import__ uzerinden dogrudan
+        # yakala. Boylece keşif sirasi ne olursa olsun shadow canli/AI/
+        # yayin tarafina sizamaz.
+        with _no_network(), _forbid_imports():
+            res = shadow_collector.run_shadow_collect(
+                articles_provider=lambda: [
+                    {"title": "Golge Haber", "url": "https://ex.com/golge", "source": "S", "text": "icerik"}
+                ]
+            )
         self.assertFalse(res["skipped"])
         self.assertEqual(res["added"], 1)
-        self.assertNotIn("core.orchestrator", sys.modules)
-        self.assertNotIn("agents.agent_publisher", sys.modules)
-        self.assertNotIn("platforms.telegram", sys.modules)
 
 
     def test_source_name_mapping_and_fallback(self):
@@ -152,7 +161,17 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
                 {"ok": 1},
             ),
         )
-        with patch.dict(sys.modules, {"agents.agent_fetcher": fake_af, "agents.fetcher_utils": fake_fu}):
+        # `import agents.agent_fetcher as ...` önce paket uzerindeki
+        # attribute'a bakar; discovery sirasinda gercek modul zaten
+        # ice aktarildiysa yalnizca sys.modules taklidi yok sayilir ve
+        # test gercek fetch'e dusebilir. Paket attribute'unu da
+        # taklit ederek keşif sırasından bağımsız yapıyoruz.
+        import agents as agents_pkg
+
+        with _no_network(), \
+                patch.object(agents_pkg, "agent_fetcher", fake_af, create=True), \
+                patch.object(agents_pkg, "fetcher_utils", fake_fu, create=True), \
+                patch.dict(sys.modules, {"agents.agent_fetcher": fake_af, "agents.fetcher_utils": fake_fu}):
             articles = shadow_collector._default_fetch_articles()
 
         self.assertEqual(len(articles), 1)

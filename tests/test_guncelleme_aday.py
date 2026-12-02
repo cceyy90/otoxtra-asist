@@ -13,6 +13,13 @@ import time
 import unittest
 from pathlib import Path
 from unittest import mock
+import sys
+
+try:
+    from netguard import no_network as _no_network
+except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kökten) çağrısı
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from netguard import no_network as _no_network
 
 from sunucu.guncelleme_islemi import GuncellemeIslemi, IslemHatasi
 from sunucu.surum_kurtarma import Kurtarma
@@ -248,27 +255,30 @@ class AdayEntegrasyon(unittest.TestCase):
                 helper.communicate()
 
     def test_ikinci_guncelleme_isaretci_yazilirken_sigkill(self):
-        v2 = self.publish(2)
-        self.assertEqual(self.update().uygula(), ('GUNCELLENDI', 0))
-        previous = Kurtarma(self.repo, self.venv, self.state).onceki_oku()
-        self.publish(3)
-        event = multiprocessing.Event()
-        p = multiprocessing.Process(target=child_update,
-                                    args=(self.repo, self.venv, self.state, 'onceki_isaretci_yazildi', event))
-        p.start()
-        try:
-            self.assertTrue(event.wait(60))
-            os.kill(p.pid, signal.SIGKILL)
-            p.join(10)
-            self.assertEqual(p.exitcode, -signal.SIGKILL)
-            self.boot_recover()
-            self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), v2)
-            self.assertEqual(Kurtarma(self.repo, self.venv, self.state).onceki_oku(), previous)
-            self.assert_data()
-        finally:
-            if p.is_alive():
-                p.kill()
-                p.join()
+        # Gerçek DNS/HTTP çıkışı yok: parent soket katmanı patch'lenir,
+        # alt süreçlere PYTHONPATH ile sitecustomize guard enjekte edilir.
+        with _no_network():
+            v2 = self.publish(2)
+            self.assertEqual(self.update().uygula(), ('GUNCELLENDI', 0))
+            previous = Kurtarma(self.repo, self.venv, self.state).onceki_oku()
+            self.publish(3)
+            event = multiprocessing.Event()
+            p = multiprocessing.Process(target=child_update,
+                                        args=(self.repo, self.venv, self.state, 'onceki_isaretci_yazildi', event))
+            p.start()
+            try:
+                self.assertTrue(event.wait(60))
+                os.kill(p.pid, signal.SIGKILL)
+                p.join(10)
+                self.assertEqual(p.exitcode, -signal.SIGKILL)
+                self.boot_recover()
+                self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), v2)
+                self.assertEqual(Kurtarma(self.repo, self.venv, self.state).onceki_oku(), previous)
+                self.assert_data()
+            finally:
+                if p.is_alive():
+                    p.kill()
+                    p.join()
 
 
 if __name__ == '__main__':
