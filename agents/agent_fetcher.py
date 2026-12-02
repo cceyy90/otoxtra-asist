@@ -6,6 +6,7 @@ News fetch and filter agent. (v5.0 - DRY Refactoring)
 import os
 import time
 import random
+import re
 import feedparser
 import requests
 from datetime import datetime, timezone, timedelta
@@ -496,20 +497,42 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
 
 # ── FİLTRELEME & TREND ────────────────────────────────────────────────────────
 
+# Nitter'in açık yanıt işaretleri; metin içindeki @mention veya sıradan alıntı değil.
+_REPLY_PREFIX = re.compile(r"^\s*(?:r\s+to|in\s+reply\s+to)\s+@[a-z0-9_]{1,15}(?![a-z0-9_])", re.IGNORECASE)
+_SHORT_EXCLUDE_WORDS = {"ram", "cpu", "gpu", "rtx", "rx"}
+_INSURANCE_WORD = re.compile(r"\b(?:sigorta\w*|kasko\w*)", re.IGNORECASE)
+_INSURANCE_AD_CTA = re.compile(
+    r"\b(?:(?:fiyat\s+)?teklif(?:i|ini|inizi)?\s+al(?:ın|in|ınız|iniz)?|"
+    r"satın\s+al(?:ın|in|ınız|iniz)?|başvur(?:un|unuz)?|tıkla(?:yın|yınız)?)\b",
+    re.IGNORECASE,
+)
+
+
 def apply_keyword_filter(articles: list[dict]) -> list[dict]:
     keywords_cfg = load_config("keywords")
-    if not isinstance(keywords_cfg, dict): return articles
+    if not isinstance(keywords_cfg, dict): keywords_cfg = {}
     include_keywords = keywords_cfg.get("include_keywords") or keywords_cfg.get("must_match_any") or []
     exclude_keywords = keywords_cfg.get("exclude_keywords") or keywords_cfg.get("must_not_match") or []
-    if not include_keywords and not exclude_keywords: return articles
 
-    include_lower = [_turkish_lower(str(kw)) for kw in include_keywords if str(kw).strip()]
-    exclude_lower = [_turkish_lower(str(kw)) for kw in exclude_keywords if str(kw).strip()]
+    # İ harfinin lower() sonucu birleşik nokta içerebilir; sözcük sınırlarını bozmasın.
+    def normalized(value: str) -> str:
+        return _turkish_lower(value).replace("i\u0307", "i")
+
+    include_lower = [normalized(str(kw).strip()) for kw in include_keywords if str(kw).strip()]
+    exclude_lower = [normalized(str(kw).strip()) for kw in exclude_keywords if str(kw).strip()]
+    short_patterns = [re.compile(r"(?<!\w)" + re.escape(kw) + r"(?!\w)")
+                      for kw in exclude_lower if kw in _SHORT_EXCLUDE_WORDS]
+    other_excludes = [kw for kw in exclude_lower if kw not in _SHORT_EXCLUDE_WORDS]
 
     passed = []
     for article in articles:
-        text = _turkish_lower(f"{article.get('title', '')} {article.get('summary', '')}")
-        if any(kw in text for kw in exclude_lower): continue
+        title = str(article.get("title") or "")
+        summary = str(article.get("summary") or "")
+        if _REPLY_PREFIX.match(title) or _REPLY_PREFIX.match(summary): continue
+        text = normalized(f"{title} {summary}")
+        if _INSURANCE_WORD.search(text) and _INSURANCE_AD_CTA.search(text): continue
+        if any(pattern.search(text) for pattern in short_patterns): continue
+        if any(kw in text for kw in other_excludes): continue
         if include_lower and not any(kw in text for kw in include_lower): continue
         passed.append(article)
     return passed
