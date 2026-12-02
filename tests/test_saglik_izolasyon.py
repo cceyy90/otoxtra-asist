@@ -447,3 +447,32 @@ class SurevizorKapanisTestleri(unittest.TestCase):
         self.assertEqual(sonuc, 1)
         self.assertGreaterEqual(cagri['select'], 1)
         self.assertGreaterEqual(cagri['waitpid'], 2)
+
+    def test_echild_guvenli_basarisizlik_dondurur(self):
+        """Cocuk zaten reapa ugarmissa (ECHILD) surevizor basarili (0) dondurmemez.
+
+        Gercek cikis kodu bilinmediigi icin saglik kontrolu basarisiz
+        sayilir (cikis kodu 1) ve NOTIF_RECV cagrisi yapilmaz.
+        """
+        ad = self._ad_olustur()
+        cocuk, dinleme_fd, pidfd = 3141, 7, 8
+        cagri = {'ioctl': 0, 'waitpid': 0}
+
+        def fake_waitpid(pid, flags):
+            cagri['waitpid'] += 1
+            self.assertEqual(pid, cocuk)
+            raise ChildProcessError("zaten reapa ugulmustur")
+
+        def fake_select(fds, _, __, timeout):
+            self.assertIn(pidfd, fds)
+            return ([pidfd], [], [])
+
+        def fake_ioctl(fd, request, arg):
+            cagri['ioctl'] += 1
+            raise AssertionError('surevizor bloke olan NOTIF_RECV cagrisini yapmasin')
+
+        supervizor = self._surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl)
+        sonuc = supervizor(dinleme_fd, cocuk, pidfd)
+        self.assertEqual(sonuc, 1)  # bilinmeyen cikis kodu -> basarisiz
+        self.assertGreaterEqual(cagri['waitpid'], 1)
+        self.assertEqual(cagri['ioctl'], 0)

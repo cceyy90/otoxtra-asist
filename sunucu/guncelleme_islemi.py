@@ -384,15 +384,18 @@ def _guvenli_waitpid(cocuk: int) -> tuple[int, int]:
     """waitpid(WNOHANG) sarmalayici.
 
     Cocuk zaten reapa ugarmissa (ECHILD) surevizorun sonsuza kadar dongule
-    calismesini engellemek icin (1, 0) dondurur; bu durum amacli calisma
-    acisindan 'cocuk bitti' sayilir ve cikis kodu 0 olarak donusturulur.
-    Gercek bir reapa uğramış cocugun cikis kodu ise ustteki cagriyla
+    calismesini engellemek icin cocuk bitti sayilir; ancak gercek cikis kodu
+    bilinmediigi icin bunu basarili (0) gibi yorumlamamak icin guvenli bir
+    basarisizlik (cikis kodu 1) donulur. Beklenmeyen reap durumunda saglik
+    kontrolu basarisiz sayilir.
+
+    Gercek bir reapa uğramış cocugun cikis kodu ustteki cagriyla
     zaten dondurulmus olur.
     """
     try:
         return os.waitpid(cocuk, os.WNOHANG)
     except ChildProcessError:
-        return (1, 0)
+        return (1, 1 << 8)  # cikis kodu 1: saglik/test basarisizligi
 
 
 def _supervizor(dinleme_fd: int, cocuk: int, pidfd: int = -1) -> int:
