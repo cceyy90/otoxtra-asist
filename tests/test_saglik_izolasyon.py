@@ -10,12 +10,14 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from sunucu import guncelleme_islemi
@@ -317,3 +319,131 @@ class IzolasyonUcUcaTestleri(unittest.TestCase):
             self.assertIsNotNone(hata_nesne)
             self.assertEqual(hata_nesne.etiket, 'IZOLASYON_YOK')
             self.assertFalse(self._testler_basladi_mi(kayit), kayit)
+
+
+class SurevizorKapanisTestleri(unittest.TestCase):
+    """NOTIF_RECV bloku iken cocuk sonlandiginda surevizorun kesin kapanisi.
+
+    Bu regresyon testi, IZOLASYON_BASLATICI icindeki _supervizor dongusunun
+    asla sonsuza kadar NOTIF_RECV'de bloke olmamasini saglar: alt surec
+    zombiye dustu surede surevizor waitpid'e donup dogru cikis kodunu
+    dondurmeli. Seccomp filtresi, dis ag engeli ve Landlock korumasi
+    degistirilmez; sadece bildirim dinleme dongusu yukelenir.
+    """
+
+    @staticmethod
+    def _ad_olustur() -> dict:
+        ad = {}
+        exec(compile(guncelleme_islemi.IZOLASYON_BASLATICI, 'izolasyon.py', 'exec'), ad)
+        return ad
+
+    @staticmethod
+    def _surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl):
+        ad['os'] = SimpleNamespace(
+            waitpid=fake_waitpid,
+            WNOHANG=os.WNOHANG,
+            waitstatus_to_exitcode=os.waitstatus_to_exitcode,
+        )
+        ad['select'] = SimpleNamespace(select=fake_select)
+        ad['libc'] = SimpleNamespace(ioctl=fake_ioctl)
+        return ad['_supervizor']
+
+    def test_cocuk_zombie_kenen_surevizor_kapanir(self):
+        """Cocuk NOTIF_RECV'den once zombi duserse surevizor kapanir ve ioctl cagirmaz."""
+        ad = self._ad_olustur()
+        cocuk, dinleme_fd, pidfd = 3141, 7, 8
+        cagri = {'ioctl': 0, 'waitpid': 0}
+
+        def fake_waitpid(pid, flags):
+            cagri['waitpid'] += 1
+            self.assertEqual(pid, cocuk)
+            return (pid, 0 << 8)  # normal bitis, cikis kodu 0
+
+        def fake_select(fds, _, __, timeout):
+            self.assertIn(pidfd, fds)
+            return ([pidfd], [], [])
+
+        def fake_ioctl(fd, request, arg):
+            cagri['ioctl'] += 1
+            raise AssertionError('surevizor bloke olan NOTIF_RECV cagrisini yapmasin')
+
+        supervizor = self._surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl)
+        sonuc = supervizor(dinleme_fd, cocuk, pidfd)
+        self.assertEqual(sonuc, 0)
+        self.assertGreaterEqual(cagri['waitpid'], 1)
+        self.assertEqual(cagri['ioctl'], 0)
+
+    def test_cikis_kodlari_dogru_dondurulur(self):
+        """Normal bitis, test basarisigi ve sinyalle sonlanma icin dogru kod."""
+        ad = self._ad_olustur()
+        cocuk, dinleme_fd, pidfd = 3141, 7, 8
+
+        def fake_waitpid(pid, flags):
+            return (pid, durum[0])
+
+        def fake_select(fds, _, __, timeout):
+            return ([], [], [])  # her zaman zaman asimi, tepedeki waitpid calisir
+
+        def fake_ioctl(fd, request, arg):
+            raise AssertionError('ioctl cagrilmasin')
+
+        for durum_degeri, beklenen in (
+            (0 << 8, 0),    # normal basarili bitis
+            (1 << 8, 1),    # test basarisizligi -> cikis kodu 1
+            (9, -9),        # SIGKILL ile beklenmedik sonlanma -> negatif kod
+        ):
+            durum = [durum_degeri]
+            supervizor = self._surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl)
+            self.assertEqual(supervizor(dinleme_fd, cocuk, pidfd), beklenen)
+
+    def test_ioctl_hatasi_sonrasi_surevizor_kapanir(self):
+        """NOTIF_RECV hata dondurursa surevizor bloke olmaz, waitpid'e doner."""
+        ad = self._ad_olustur()
+        cocuk, dinleme_fd, pidfd = 3141, 7, 8
+        cagri = {'waitpid': 0, 'ioctl': 0, 'select': 0}
+
+        def fake_waitpid(pid, flags):
+            cagri['waitpid'] += 1
+            if cagri['waitpid'] == 1:
+                return (0, 0)  # cocuk hala calisiyor
+            return (pid, 0 << 8)  # ikinci cagri: zombi, cikis kodu 0
+
+        def fake_select(fds, _, __, timeout):
+            cagri['select'] += 1
+            return ([dinleme_fd], [], [])  # bildirim hazir gibi
+
+        def fake_ioctl(fd, request, arg):
+            cagri['ioctl'] += 1
+            return -1  # NOTIF_RECV hata (bloke olmamis)
+
+        supervizor = self._surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl)
+        sonuc = supervizor(dinleme_fd, cocuk, pidfd)
+        self.assertEqual(sonuc, 0)
+        self.assertGreaterEqual(cagri['ioctl'], 1)
+        self.assertGreaterEqual(cagri['waitpid'], 2)
+
+    def test_pidfd_yokken_secim_zamani_asimi_ile_kapanir(self):
+        """pidfd acilamazsa surevizor select zaman asimi ile waitpid'e doner."""
+        ad = self._ad_olustur()
+        cocuk, dinleme_fd = 3141, 7
+        cagri = {'waitpid': 0, 'select': 0}
+
+        def fake_waitpid(pid, flags):
+            cagri['waitpid'] += 1
+            if cagri['waitpid'] == 1:
+                return (0, 0)  # calisiyor
+            return (pid, 1 << 8)  # test basarisizligi, cikis kodu 1
+
+        def fake_select(fds, _, __, timeout):
+            cagri['select'] += 1
+            self.assertEqual(fds, [dinleme_fd])
+            return ([], [], [])  # zaman asimi
+
+        def fake_ioctl(fd, request, arg):
+            raise AssertionError('ioctl cagrilmasin')
+
+        supervizor = self._surevizor_al(ad, fake_waitpid, fake_select, fake_ioctl)
+        sonuc = supervizor(dinleme_fd, cocuk, -1)
+        self.assertEqual(sonuc, 1)
+        self.assertGreaterEqual(cagri['select'], 1)
+        self.assertGreaterEqual(cagri['waitpid'], 2)
