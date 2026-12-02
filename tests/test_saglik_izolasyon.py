@@ -601,9 +601,15 @@ class GercekSurecTestleri(unittest.TestCase):
         """Bildirim bekleyen çocuk SIGKILL ile ölür: süpervizör takılmadan çıkar.
 
         Çocuk, seccomp filtresi altında connect() ile bildirim üretir ve
-        süpervizör onu almadan öldürülür. Dinleme fd'si bu anda "hazır"
-        görünür; eski döngü NOTIF_RECV'de sonsuza kadar bloklanıyordu.
-        Süpervizör çocuğun gerçek çıkış durumunu (SIGKILL -> -9) döndürmeli.
+        süpervizör onu almadan öldürülür. Süpervizör çocuğun gerçek çıkış
+        durumunu (SIGKILL -> -9) döndürmeli ve bunu ölçülebilir sürede
+        yapmalıdır.
+
+        Not: bu yolda pidfd açılabildiği için döngü çocuğun ölümünü select
+        üzerinden görür; test "takılmama + doğru çıkış kodu" sözleşmesini
+        korur. Özgün kilitlenmenin (pidfd YOKKEN bildirim bekleyen çocuğun
+        ölmesi) birebir yeniden üretimi
+        test_pidfd_alinamazsa_takilmaz_ve_2_doner testindedir.
         """
         kaynak = '''
             import os, signal, socket, sys, threading
@@ -632,10 +638,15 @@ class GercekSurecTestleri(unittest.TestCase):
             text=True, start_new_session=True)
         self.addCleanup(self._durdur, surec)
         self._hazir_olana_kadar_bekle(surec)
+        basladi = time.monotonic()
         try:
             kod = surec.wait(timeout=self.ZAMAN_ASIMI)
         except subprocess.TimeoutExpired:
             self.fail('bildirim beklerken ölen çocuktan sonra süpervizör takıldı')
+        # Takılma yok: bildirim bekleyen çocuk öldükten sonra süpervizör kısa
+        # sürede çıkmalı (yoklama aralığı 0.5 sn + süpervizör turu).
+        self.assertLess(time.monotonic() - basladi, 20.0,
+                        'süpervizör çocuğun ölümünden sonra çok yavaş çıktı')
         # _supervizor çocuğun gerçek durumunu (SIGKILL -> -9) döndürür; betik
         # bu değerle çıkınca kabuk kodu (-9) & 0xFF = 247 olur. Önemli olan
         # süpervizörün TAKILMADAN çıkması ve kodu sıfır olmayan (başarısız)

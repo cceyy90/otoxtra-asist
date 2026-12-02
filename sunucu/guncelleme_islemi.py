@@ -441,10 +441,17 @@ def _bildirim_al(dinleme_fd: int, notf, zaman_asimi: float) -> tuple[int | None,
     """
     try:
         onceki = signal.signal(signal.SIGALRM, _zaman_asimi_isleyici)
-        onceki_sayac = signal.setitimer(signal.ITIMER_REAL, zaman_asimi)
     except (OSError, ValueError):
         # Sinyal kurulamiyorsa NOTIF_RECV'i bloklayan yola GIRILMEZ.
         return 1, False
+    try:
+        onceki_sayac = signal.setitimer(signal.ITIMER_REAL, zaman_asimi)
+    except (OSError, ValueError):
+        # Zamanlayici kurulamadi: isleyici MUTLAKA geri yuklenir, aksi halde
+        # surevizorun zaman asimi isleyicisi surecte kalirdi.
+        signal.signal(signal.SIGALRM, onceki)
+        return 1, False
+    basladi = time.monotonic()
     try:
         ctypes.set_errno(0)
         sonuc = libc.ioctl(dinleme_fd, NOTIF_RECV, ctypes.byref(notf))
@@ -453,8 +460,10 @@ def _bildirim_al(dinleme_fd: int, notf, zaman_asimi: float) -> tuple[int | None,
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, onceki)
         if onceki_sayac[0]:
-            # Disaridan kurulmus bir zamanlayiciyi aynen geri koy.
-            signal.setitimer(signal.ITIMER_REAL, *onceki_sayac)
+            # Disaridan kurulmus zamanlayiciyi, bu cagride gecen sureyi
+            # duserek (en az 1 us) geri koy.
+            kalan = max(onceki_sayac[0] - (time.monotonic() - basladi), 1e-6)
+            signal.setitimer(signal.ITIMER_REAL, kalan, onceki_sayac[1])
     if sonuc == 0:
         return None, True
     if kod not in (errno.EINTR, errno.EAGAIN):
