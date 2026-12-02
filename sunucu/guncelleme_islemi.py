@@ -380,17 +380,54 @@ def _karar_ve_yerine_koy(notf) -> int:
         os.close(pidfd)
 
 
-def _supervizor(dinleme_fd: int, cocuk: int) -> int:
+def _guvenli_waitpid(cocuk: int) -> tuple[int, int]:
+    """waitpid(WNOHANG) sarmalayici.
+
+    Cocuk zaten reapa ugarmissa (ECHILD) surevizorun sonsuza kadar dongule
+    calismesini engellemek icin cocuk bitti sayilir; ancak gercek cikis kodu
+    bilinmediigi icin bunu basarili (0) gibi yorumlamamak icin guvenli bir
+    basarisizlik (cikis kodu 1) donulur. Beklenmeyen reap durumunda saglik
+    kontrolu basarisiz sayilir.
+
+    Gercek bir reapa uğramış cocugun cikis kodu ustteki cagriyla
+    zaten dondurulmus olur.
+    """
+    try:
+        return os.waitpid(cocuk, os.WNOHANG)
+    except ChildProcessError:
+        return (1, 1 << 8)  # cikis kodu 1: saglik/test basarisizligi
+
+
+def _supervizor(dinleme_fd: int, cocuk: int, pidfd: int = -1) -> int:
+    """seccomp-BPF bildirimlerini ve cocuk cikisini izleyen surevizor dongusu.
+
+    NOTIF_RECV icinde asla sonsuza kadar bloke olunmaz: dinleme_fd ile
+    birlikte cocugun pidfd'si de select ile izlenir. Cocuk sonlandiginda
+    pidfd hazir olur, surevizor waitpid'e donup dogru cikis kodunu dondurur;
+    bildirim akisi kesilirse zaman asimi ile tepedeki waitpid kontrolune
+    donulur. Seccomp filtresi, dis ag engeli ve Landlock korumasi degistirilmez.
+    """
     resp = _Resp()
     while True:
-        bitti, durum = os.waitpid(cocuk, os.WNOHANG)
+        # 1. Cocuk zaten zombi halindeyse hemen reap et ve cikis kodunu dondur.
+        bitti, durum = _guvenli_waitpid(cocuk)
         if bitti:
             return os.waitstatus_to_exitcode(durum)
-        hazir, _, _ = select.select([dinleme_fd], [], [], 0.5)
+        # 2. Bildirim fd'si ve cocuk cikis fd'sini birlikte izle; en uzun
+        #    0.5 saniye bloke olunur, sonra tepeden waitpid'e donulur.
+        izlenen = [dinleme_fd] + ([pidfd] if pidfd >= 0 else [])
+        hazir, _, _ = select.select(izlenen, [], [], 0.5)
         if not hazir:
+            continue  # zaman asimi: tepeden waitpid kontrolune don
+        if pidfd >= 0 and pidfd in hazir:
+            # Cocuk cikti (veya hata): reap edip cikis kodunu dondur.
+            bitti, durum = _guvenli_waitpid(cocuk)
+            if bitti:
+                return os.waitstatus_to_exitcode(durum)
             continue
-        # NOTIF_RECV tamponunun tümüyle SIFIR olması şart (çekirdek
-        # check_zeroed_user ile doğrular); her denemede taze yapı kullan.
+        # 3. Bildirim hazir: select sozlesmesi gerecegi NOTIF_RECV bloke
+        #    olmayacak. Herhangi bir hata sonrasi da tepeden waitpid'e donulur,
+        #    cocuk kendisinden once cikmis olabilir.
         notf = _Notif()
         if libc.ioctl(dinleme_fd, NOTIF_RECV, ctypes.byref(notf)) != 0:
             time.sleep(0.01)
@@ -449,7 +486,7 @@ def main() -> int:
         os.waitpid(cocuk, 0)
         return 2
     try:
-        return _supervizor(dinleme_fd, cocuk)
+        return _supervizor(dinleme_fd, cocuk, pidfd)
     finally:
         os.close(dinleme_fd)
         if pidfd >= 0:
