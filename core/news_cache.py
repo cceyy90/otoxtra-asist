@@ -58,7 +58,7 @@ def make_canonical_key(article: dict[str, Any]) -> str:
     if art_id:
         return f"id:{art_id}"
     title = re.sub(r"\s+", " ", str(article.get("title") or "").strip().lower())
-    source = str(article.get("source_name") or article.get("source") or "").strip().lower()
+    source = str(article.get("source_name") or article.get("source") or article.get("feed_name") or "").strip().lower()
     return f"ts:{source}:{title}"
 
 

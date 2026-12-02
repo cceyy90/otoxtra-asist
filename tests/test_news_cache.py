@@ -125,6 +125,17 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
         self.assertEqual(items["url:https://insideevs.com/news/123"]["source"], "insideevs.com")
         self.assertEqual(items["id:only-id-1"]["source"], "unknown")
 
+    def test_make_canonical_key_uses_feed_name_when_no_url_or_id(self):
+        res = news_cache.upsert_articles([
+            {"title": "Ayni Baslik", "feed_name": "FeedA", "summary": "bir"},
+            {"title": "Ayni Baslik", "feed_name": "FeedB", "summary": "iki"},
+        ])
+        self.assertEqual(res["added"], 2)
+        self.assertEqual(res["total_cached"], 2)
+        items = news_cache.load_cache()["items"]
+        self.assertIn("ts:feeda:ayni baslik", items)
+        self.assertIn("ts:feedb:ayni baslik", items)
+
     def test_default_fetch_articles_uses_fetch_all_feeds_and_suppresses_nitter_write(self):
         import sys
         import types
