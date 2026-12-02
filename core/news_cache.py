@@ -58,7 +58,7 @@ def make_canonical_key(article: dict[str, Any]) -> str:
     if art_id:
         return f"id:{art_id}"
     title = re.sub(r"\s+", " ", str(article.get("title") or "").strip().lower())
-    source = str(article.get("source") or "").strip().lower()
+    source = str(article.get("source_name") or article.get("source") or "").strip().lower()
     return f"ts:{source}:{title}"
 
 
@@ -150,11 +150,20 @@ def upsert_articles(articles: list[dict[str, Any]], max_age_hours: int = MAX_AGE
             continue
 
         real_text = str(art.get("text") or art.get("summary") or art.get("content") or "").strip()
+        raw_url = str(art.get("url") or art.get("link") or "").strip()
+        source_name = str(art.get("source_name") or art.get("source") or art.get("feed_name") or "").strip()
+        if not source_name and raw_url:
+            netloc = (urlparse(raw_url).netloc or "").lower()
+            source_name = netloc[4:] if netloc.startswith("www.") else netloc
+        if not source_name:
+            source_name = "unknown"
+            log(f"[NEWS_CACHE] Kaynak adi bos, fallback='unknown' atandi (key={key})", "WARNING")
+
         items[key] = {
             "canonical_key": key,
             "title": str(art.get("title") or "").strip(),
-            "url": str(art.get("url") or art.get("link") or "").strip(),
-            "source": str(art.get("source") or "").strip(),
+            "url": raw_url,
+            "source": source_name,
             "published_at": str(art.get("published_at") or art.get("published") or "").strip(),
             "fetched_at": _utc_now_iso(),
             "text": real_text,
