@@ -164,8 +164,10 @@ süpervizör (ebeveyn) filtresizdir ve connect/bind çağrılarını kopyalanmı
 adresle yerine koyar (TOCTOU yok). Dış ağ her süreçte kapalıdır.
 """
 import ctypes
+import errno
 import os
 import select
+import signal
 import struct
 import sys
 import time
@@ -182,6 +184,11 @@ SYS_bpf = 321
 SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = 317, 434, 438, 310
 PR_SET_NO_NEW_PRIVS = 38
 EPERM, ENETUNREACH, EADDRNOTAVAIL, ESRCH = 1, 101, 99, 3
+# NOTIF_RECV'in bloklanabilecegi tek cagri bicimi zaman asimli olandir; sure
+# dolunca SIGALRM cagriyi EINTR ile keser (bildirim tuketilmez).
+_NOTIF_ZAMAN_ASIMI = 0.25
+
+
 AUDIT_ARCH_X86_64 = 0xc000003e
 BPF_LD_W_ABS, BPF_JMP_JEQ_K, BPF_RET_K = 0x20, 0x15, 0x06
 RET_KILL_PROCESS = 0x80000000
@@ -380,39 +387,107 @@ def _karar_ve_yerine_koy(notf) -> int:
         os.close(pidfd)
 
 
-def _guvenli_waitpid(cocuk: int) -> tuple[int, int]:
-    """waitpid(WNOHANG) sarmalayici.
+def _cocugu_topla(cocuk: int, zaman_asimi: float = 5.0) -> None:
+    """Hata yolunda cocugu durdur ve zombie birakmadan topla.
 
-    Cocuk zaten reapa ugarmissa (ECHILD) surevizorun sonsuza kadar dongule
-    calismesini engellemek icin cocuk bitti sayilir; ancak gercek cikis kodu
-    bilinmediigi icin bunu basarili (0) gibi yorumlamamak icin guvenli bir
-    basarisizlik (cikis kodu 1) donulur. Beklenmeyen reap durumunda saglik
-    kontrolu basarisiz sayilir.
-
-    Gercek bir reapa uğramış cocugun cikis kodu ustteki cagriyla
-    zaten dondurulmus olur.
+    Bildirim dinleyicisi alinamadiginda cocuk, filtresinin urettigi
+    bildirimleri sonsuza kadar bekleyebilir; bu yuzden SIGKILL ile durdurulur
+    ve sinirli bir sure icinde reap edilir. Sure dolsa bile surevizor
+    kapanir (zombi toplama ikinci bir takilma noktasi olmaz).
     """
     try:
-        return os.waitpid(cocuk, os.WNOHANG)
+        os.kill(cocuk, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    bitis = time.monotonic() + zaman_asimi
+    while _guvenli_waitpid(cocuk) is None:
+        if time.monotonic() >= bitis:
+            return
+        time.sleep(0.01)
+
+
+def _guvenli_waitpid(cocuk: int) -> int | None:
+    """Cocugun cikis kodunu dondur; cocuk hala calisiyorsa None.
+
+    waitpid(WNOHANG) ECHILD ile donerse (cocuk baska bir yerde reap edilmis)
+    surevizor sonsuza kadar dongude kalmamalidir: bilinmeyen cikis kodu
+    basarili (0) sayilmaz, guvenli basarisizlik (1) donulur. Gercek bir reapa
+    ugrayan cocugun kodu yalnizca bir kez okunur.
+    """
+    try:
+        bitti, durum = os.waitpid(cocuk, os.WNOHANG)
     except ChildProcessError:
-        return (1, 1 << 8)  # cikis kodu 1: saglik/test basarisizligi
+        return 1  # bilinmeyen cikis kodu -> saglik/test basarisizligi
+    return os.waitstatus_to_exitcode(durum) if bitti else None
+
+
+def _zaman_asimi_isleyici(_sayi, _cerceve):
+    """SIGALRM: bloklanmis NOTIF_RECV'i EINTR ile kesmekten baska is yapmaz."""
+    return None
+
+
+def _bildirim_al(dinleme_fd: int, notf, zaman_asimi: float) -> tuple[int | None, bool]:
+    """NOTIF_RECV'i zaman asimsiz cagirma; (cikis kodu, bildirim alindi mi).
+
+    Bildirim dinleme fd'si sahibi (cocuk) oldugunde veya bekleyen bildirimi
+    ureten is parcacigi sonlandiginda select fd'yi HAZIR gosterebilir; o anda
+    yapilan NOTIF_RECV bekleyen bildirim olmadigi icin SONSUZA KADAR bloklanir
+    (O_NONBLOCK bu fd'de yok sayilir). Bu yuzden cagri yalnizca kisa bir
+    SIGALRM zaman asimi kurulmusken yapilir: sure dolarsa cagri EINTR ile
+    kesilir ve dongu basa donup cocugu waitpid ile yoklar. Kesilen cagri
+    bekleyen bildirimi tuketmez; bildirim varsa sonraki turda normal alinir.
+    EAGAIN da ayni sekilde "bildirim yok" sayilir. Donus: (cikis kodu,
+    bildirim alindi mi); cikis kodu yalnizca sinyal kurulamazsa (1) doludur.
+    """
+    try:
+        onceki = signal.signal(signal.SIGALRM, _zaman_asimi_isleyici)
+    except (OSError, ValueError):
+        # Sinyal kurulamiyorsa NOTIF_RECV'i bloklayan yola GIRILMEZ.
+        return 1, False
+    try:
+        onceki_sayac = signal.setitimer(signal.ITIMER_REAL, zaman_asimi)
+    except (OSError, ValueError):
+        # Zamanlayici kurulamadi: isleyici MUTLAKA geri yuklenir, aksi halde
+        # surevizorun zaman asimi isleyicisi surecte kalirdi.
+        signal.signal(signal.SIGALRM, onceki)
+        return 1, False
+    basladi = time.monotonic()
+    try:
+        ctypes.set_errno(0)
+        sonuc = libc.ioctl(dinleme_fd, NOTIF_RECV, ctypes.byref(notf))
+        kod = ctypes.get_errno()
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, onceki)
+        if onceki_sayac[0]:
+            # Disaridan kurulmus zamanlayiciyi, bu cagride gecen sureyi
+            # duserek (en az 1 us) geri koy.
+            kalan = max(onceki_sayac[0] - (time.monotonic() - basladi), 1e-6)
+            signal.setitimer(signal.ITIMER_REAL, kalan, onceki_sayac[1])
+    if sonuc == 0:
+        return None, True
+    if kod not in (errno.EINTR, errno.EAGAIN):
+        # Beklenmeyen hata (or. EBADF/ENOENT): dongu bloke olmadan waitpid'e
+        # doner; cocuk yasiyorsa kisa uykuyla yeniden denenir.
+        time.sleep(0.01)
+    return None, False
 
 
 def _supervizor(dinleme_fd: int, cocuk: int, pidfd: int = -1) -> int:
     """seccomp-BPF bildirimlerini ve cocuk cikisini izleyen surevizor dongusu.
 
     NOTIF_RECV icinde asla sonsuza kadar bloke olunmaz: dinleme_fd ile
-    birlikte cocugun pidfd'si de select ile izlenir. Cocuk sonlandiginda
-    pidfd hazir olur, surevizor waitpid'e donup dogru cikis kodunu dondurur;
-    bildirim akisi kesilirse zaman asimi ile tepedeki waitpid kontrolune
-    donulur. Seccomp filtresi, dis ag engeli ve Landlock korumasi degistirilmez.
+    birlikte cocugun pidfd'si de select ile izlenir ve her NOTIF_RECV kisa bir
+    zaman asimiyla cagrilir. Cocuk sonlandiginda (pidfd hazir, waitpid/ECHILD
+    ya da zaman asimi yoklamasi) dogru cikis kodu dondurulur. Seccomp
+    filtresi, dis ag engeli ve Landlock korumasi degistirilmez.
     """
     resp = _Resp()
     while True:
         # 1. Cocuk zaten zombi halindeyse hemen reap et ve cikis kodunu dondur.
-        bitti, durum = _guvenli_waitpid(cocuk)
-        if bitti:
-            return os.waitstatus_to_exitcode(durum)
+        kod = _guvenli_waitpid(cocuk)
+        if kod is not None:
+            return kod
         # 2. Bildirim fd'si ve cocuk cikis fd'sini birlikte izle; en uzun
         #    0.5 saniye bloke olunur, sonra tepeden waitpid'e donulur.
         izlenen = [dinleme_fd] + ([pidfd] if pidfd >= 0 else [])
@@ -421,28 +496,29 @@ def _supervizor(dinleme_fd: int, cocuk: int, pidfd: int = -1) -> int:
             continue  # zaman asimi: tepeden waitpid kontrolune don
         if pidfd >= 0 and pidfd in hazir:
             # Cocuk cikti (veya hata): reap edip cikis kodunu dondur.
-            bitti, durum = _guvenli_waitpid(cocuk)
-            if bitti:
-                return os.waitstatus_to_exitcode(durum)
+            kod = _guvenli_waitpid(cocuk)
+            if kod is not None:
+                return kod
             continue
-        # 3. Bildirim hazir: select sozlesmesi gerecegi NOTIF_RECV bloke
-        #    olmayacak. Herhangi bir hata sonrasi da tepeden waitpid'e donulur,
-        #    cocuk kendisinden once cikmis olabilir.
+        # 3. Bildirim hazir gorunuyor; NOTIF_RECV yine de zaman asimiyla
+        #    cagrilir. Alinamazsa cocuk yoklanir.
         notf = _Notif()
-        if libc.ioctl(dinleme_fd, NOTIF_RECV, ctypes.byref(notf)) != 0:
-            time.sleep(0.01)
+        kod, alindi = _bildirim_al(dinleme_fd, notf, _NOTIF_ZAMAN_ASIMI)
+        if kod is not None:
+            return kod
+        if not alindi:
             continue
         kim = ctypes.c_uint64(notf.id)
         if libc.ioctl(dinleme_fd, ID_VALID, ctypes.byref(kim)) != 0:
             continue
         hata = _karar_ve_yerine_koy(notf)
-        kim = ctypes.c_uint64(notf.id)
         resp.id = notf.id
         resp.val = 0
         # Çekirdek yanıt error alanını aynen dönüş değerine yazar: hata
         # NEGATİF errno olmalı (0 = başarı, val geçerli).
         resp.error = -hata if hata else 0
         resp.flags = 0
+        kim = ctypes.c_uint64(notf.id)
         if libc.ioctl(dinleme_fd, ID_VALID, ctypes.byref(kim)) == 0:
             libc.ioctl(dinleme_fd, NOTIF_SEND, ctypes.byref(resp))
 
@@ -469,10 +545,13 @@ def main() -> int:
         os._exit(0 if sonuc.wasSuccessful() else 1)
     # Süpervizör: filtresiz; çocuğun bildirim dinleyicisini ödünç alır.
     os.close(w_kanal)
-    ilk = os.read(r_kanal, 64).decode()
+    try:
+        ilk = os.read(r_kanal, 64).decode(errors='replace')
+    finally:
+        os.close(r_kanal)
     if not ilk.isdigit():
-        sys.stderr.write('IZOLASYON_HATA: ' + ilk + '\n')
-        os.waitpid(cocuk, 0)
+        sys.stderr.write('IZOLASYON_HATA: ' + (ilk or 'çocuk izolasyonu kuramadı') + '\n')
+        _cocugu_topla(cocuk)
         return 2
     pidfd = libc.syscall(ctypes.c_long(SYS_pidfd_open),
                          ctypes.c_int(cocuk), ctypes.c_uint(0))
@@ -483,7 +562,9 @@ def main() -> int:
                                   ctypes.c_int(int(ilk)), ctypes.c_uint(0))
     if dinleme_fd < 0:
         sys.stderr.write('IZOLASYON_HATA: bildirim dinleyicisi alinamadi\n')
-        os.waitpid(cocuk, 0)
+        if pidfd >= 0:
+            os.close(pidfd)
+        _cocugu_topla(cocuk)
         return 2
     try:
         return _supervizor(dinleme_fd, cocuk, pidfd)

@@ -8,13 +8,18 @@ BAŞLATILMAZ; üretim verilerinin okunabildiği bir çalışma modu yoktur.
 from __future__ import annotations
 
 import contextlib
+import errno
 import io
 import os
 import select
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import textwrap
+import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -476,3 +481,375 @@ class SurevizorKapanisTestleri(unittest.TestCase):
         self.assertEqual(sonuc, 1)  # bilinmeyen cikis kodu -> basarisiz
         self.assertGreaterEqual(cagri['waitpid'], 1)
         self.assertEqual(cagri['ioctl'], 0)
+
+
+# --- Gerçek alt süreçli entegrasyon testleri ---------------------------------
+# Sabitler üretim kodundaki güncel değerlerle karşılaştırılır; test kendi
+# değerini uydurmaz.
+SECCOMP_IOCTL_NOTIF_RECV = 0xC0502100
+SECCOMP_IOCTL_NOTIF_ID_VALID = 0x40082102
+
+
+def _izolasyon_ad_alani() -> dict:
+    ad = {}
+    exec(compile(guncelleme_islemi.IZOLASYON_BASLATICI, 'izolasyon.py', 'exec'), ad)
+    return ad
+
+
+class GercekSurecTestleri(unittest.TestCase):
+    """İzolasyon başlatıcısını GERÇEK alt süreçlerle koşar (takılma regresyonu).
+
+    Regresyon: bildirim dinleme fd'si sahibi (test süreci) sonlandığında veya
+    bekleyen bildirimi üreten iş parçacığı öldüğünde select fd'yi "hazır"
+    gösterebiliyor; bekleyen bildirim olmadığı için NOTIF_RECV sonsuza kadar
+    bloklanıyordu. Bu testler süpervizörün bu durumda takılmadan çıkıp DOĞRU
+    çıkış kodunu döndürdüğünü gerçek süreçlerle doğrular.
+
+    Yetenek yoksa (Landlock, seccomp kullanıcı bildirimi, pidfd_getfd) testler
+    atlanır; kısıtlı modun çalışabilirlik sözleşmesi ayrı testlerde sınanır.
+    """
+
+    ZAMAN_ASIMI = 90
+
+    @classmethod
+    def setUpClass(cls):
+        eksikler = []
+        if guncelleme_islemi._landlock_surumu() < 1:
+            eksikler.append('landlock')
+        if not guncelleme_islemi._seccomp_kapisi_var():
+            eksikler.append('seccomp-kapisi')
+        if not hasattr(os, 'pidfd_open'):
+            eksikler.append('pidfd_open')
+        if eksikler:
+            raise unittest.SkipTest('izolasyon mekanizması yok: ' + ', '.join(eksikler))
+
+    def setUp(self):
+        self.kok = Path(tempfile.mkdtemp(prefix='otx-gercek-'))
+        self.arac = self.kok / 'arac'
+        self.arac.mkdir()
+        (self.kok / 'tests').mkdir()
+        (self.arac / 'izolasyon.py').write_text(
+            guncelleme_islemi.IZOLASYON_BASLATICI, encoding='utf-8')
+
+    def tearDown(self):
+        shutil.rmtree(self.kok, ignore_errors=True)
+
+    def _ortam(self) -> dict:
+        return {'PATH': '/usr/local/bin:/usr/bin:/bin', 'HOME': str(self.kok),
+                'LANG': 'C.UTF-8', 'PYTHONDONTWRITEBYTECODE': '1',
+                'OTOXTRA_IZOLASYON': 'kisitli'}
+
+    def _test_yaz(self, kaynak: str) -> None:
+        (self.kok / 'tests' / 'test_gecici.py').write_text(
+            textwrap.dedent(kaynak), encoding='utf-8')
+
+    def _kos(self, kaynak: str, betik: str | None = None) -> tuple[int, str]:
+        """Başlatıcıyı ayrı süreçte koş; (çıkış kodu, çıktı). Takılırsa hata."""
+        self._test_yaz(kaynak)
+        yol = self.arac / 'izolasyon.py' if betik is None else self.kok / betik
+        try:
+            surec = subprocess.run(
+                [sys.executable, str(yol)], cwd=str(self.kok), env=self._ortam(),
+                capture_output=True, text=True, timeout=self.ZAMAN_ASIMI)
+        except subprocess.TimeoutExpired:
+            self.fail('izolasyon süpervizörü takıldı: %d saniyede çıkmadı'
+                      % self.ZAMAN_ASIMI)
+        return surec.returncode, surec.stdout + surec.stderr
+
+    def _hazir_olana_kadar_bekle(self, surec: subprocess.Popen) -> None:
+        """Çocuk 'HAZIR' yazana kadar bekle (süpervizör çıktısını okuyarak)."""
+        satirlar: list[str] = []
+
+        def oku():
+            for satir in surec.stdout:
+                satirlar.append(satir)
+                if 'HAZIR' in satir or 'IZOLASYON_HATA' in satir:
+                    return
+        oku_parcasi = threading.Thread(target=oku, daemon=True)
+        oku_parcasi.start()
+        oku_parcasi.join(60)
+        self.assertTrue(any('HAZIR' in s for s in satirlar),
+                        'çocuk süreç hazır olmadı: ' + ''.join(satirlar)[-800:])
+
+    @staticmethod
+    def _durdur(surec: subprocess.Popen) -> None:
+        # Çocuklar ayrı oturumda başlatılır; KENDİ süreç grubumuzu asla
+        # öldürmemek için yalnızca grup lideri ise killpg kullanılır.
+        if surec.poll() is None:
+            try:
+                if os.getpgid(surec.pid) == surec.pid:
+                    os.killpg(surec.pid, signal.SIGKILL)
+                else:
+                    surec.kill()
+            except OSError:
+                try:
+                    surec.kill()
+                except OSError:
+                    pass
+        try:
+            surec.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        for akis in (surec.stdout, surec.stderr):
+            if akis is not None:
+                try:
+                    akis.close()
+                except OSError:
+                    pass
+
+    def test_cocuk_bildirim_beklerken_olunce_surevizor_takilmaz(self):
+        """Bildirim bekleyen çocuk SIGKILL ile ölür: süpervizör takılmadan çıkar.
+
+        Çocuk, seccomp filtresi altında connect() ile bildirim üretir ve
+        süpervizör onu almadan öldürülür. Süpervizör çocuğun gerçek çıkış
+        durumunu (SIGKILL -> -9) döndürmeli ve bunu ölçülebilir sürede
+        yapmalıdır.
+
+        Not: bu yolda pidfd açılabildiği için döngü çocuğun ölümünü select
+        üzerinden görür; test "takılmama + doğru çıkış kodu" sözleşmesini
+        korur. Özgün kilitlenmenin (pidfd YOKKEN bildirim bekleyen çocuğun
+        ölmesi) birebir yeniden üretimi
+        test_pidfd_alinamazsa_takilmaz_ve_2_doner testindedir.
+        """
+        kaynak = '''
+            import os, signal, socket, sys, threading
+            import unittest
+
+            class BekleyenBildirim(unittest.TestCase):
+                def test_bildirim_beklerken_surec_olur(self):
+                    os.kill(os.getppid(), signal.SIGSTOP)   # süpervizörü durdur
+                    def baglan():
+                        deneme = socket.socket()
+                        deneme.settimeout(60)
+                        try:
+                            deneme.connect(("198.51.100.1", 80))
+                        except OSError:
+                            pass
+                    threading.Thread(target=baglan, daemon=True).start()
+                    print("HAZIR", flush=True)
+                    os.kill(os.getppid(), signal.SIGCONT)   # süpervizörü sürdür
+                    # Süreç, süpervizör bildirimi almadan ölür.
+                    os.kill(os.getpid(), signal.SIGKILL)
+            '''
+        self._test_yaz(kaynak)
+        surec = subprocess.Popen(
+            [sys.executable, str(self.arac / 'izolasyon.py')], cwd=str(self.kok),
+            env=self._ortam(), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, start_new_session=True)
+        self.addCleanup(self._durdur, surec)
+        self._hazir_olana_kadar_bekle(surec)
+        basladi = time.monotonic()
+        try:
+            kod = surec.wait(timeout=self.ZAMAN_ASIMI)
+        except subprocess.TimeoutExpired:
+            self.fail('bildirim beklerken ölen çocuktan sonra süpervizör takıldı')
+        # Takılma yok: bildirim bekleyen çocuk öldükten sonra süpervizör kısa
+        # sürede çıkmalı (yoklama aralığı 0.5 sn + süpervizör turu).
+        self.assertLess(time.monotonic() - basladi, 20.0,
+                        'süpervizör çocuğun ölümünden sonra çok yavaş çıktı')
+        # _supervizor çocuğun gerçek durumunu (SIGKILL -> -9) döndürür; betik
+        # bu değerle çıkınca kabuk kodu (-9) & 0xFF = 247 olur. Önemli olan
+        # süpervizörün TAKILMADAN çıkması ve kodu sıfır olmayan (başarısız)
+        # bildirmesidir.
+        self.assertNotEqual(kod, 0)
+        self.assertEqual(kod, -signal.SIGKILL & 0xFF)
+        self.assertEqual(kod, 247)
+
+    def test_cocuk_normal_biter_exit_kodu_korunur(self):
+        kod, cikti = self._kos('''
+            import unittest
+
+            class Gecen(unittest.TestCase):
+                def test_gecer(self):
+                    self.assertTrue(True)
+            ''')
+        self.assertEqual(kod, 0, cikti[-800:])
+        self.assertIn('OK', cikti)
+
+    def test_cocuk_hata_ile_biter_exit_kodu_1_doner(self):
+        kod, cikti = self._kos('''
+            import unittest
+
+            class Kalan(unittest.TestCase):
+                def test_kalar(self):
+                    self.fail('bilerek basarisiz')
+            ''')
+        self.assertEqual(kod, 1, cikti[-800:])
+        self.assertIn('FAILED', cikti)
+
+    def test_bildirim_uretmeden_biten_cocuk_takilmaz(self):
+        """Hiç bildirim üretmeyen çocuk biter: dinleme fd'sinin sahibi ölür."""
+        kod, cikti = self._kos('''
+            import unittest
+
+            class Bos(unittest.TestCase):
+                def test_bos(self):
+                    pass
+            ''')
+        self.assertEqual(kod, 0, cikti[-800:])
+
+    def test_bekleyen_bildirim_yokken_recv_zaman_asimiyla_kesilir(self):
+        """Tasarımın dayandığı çekirdek sözleşmesi gerçek fd ile doğrulanır.
+
+        Bekleyen bildirim yokken NOTIF_RECV süresiz bloklanır (O_NONBLOCK bu
+        fd'de yok sayılır); SIGALRM onu EINTR ile keser. Bekleyen bildirim
+        kesilme ile tüketilmez; bu yüzden süpervizör turu kaybetmez.
+        """
+        ad = _izolasyon_ad_alani()
+        self.assertEqual(ad['NOTIF_RECV'], SECCOMP_IOCTL_NOTIF_RECV)
+        self.assertEqual(ad['ID_VALID'], SECCOMP_IOCTL_NOTIF_ID_VALID)
+        self.assertIn('_bildirim_al(', guncelleme_islemi.IZOLASYON_BASLATICI)
+        self.assertLessEqual(ad['_NOTIF_ZAMAN_ASIMI'], 1.0)
+
+        betik = '''
+            import ctypes, os, sys, time
+            ad = {}
+            exec(compile(open(%r, encoding='utf-8').read(), 'izolasyon.py', 'exec'), ad)
+            ad['libc'].prctl(38, 1, 0, 0, 0)   # NO_NEW_PRIVS
+            dinleme = ad['_seccomp_kur']()
+            if dinleme < 0:
+                raise SystemExit(1)
+            print(dinleme, flush=True)
+            time.sleep(30)                      # sahip sağ, bekleyen bildirim yok
+            ''' % str(self.arac / 'izolasyon.py')
+        (self.kok / 'sahip.py').write_text(textwrap.dedent(betik), encoding='utf-8')
+        sahip = subprocess.Popen([sys.executable, str(self.kok / 'sahip.py')],
+                                 cwd=str(self.kok), env=self._ortam(),
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, start_new_session=True)
+        self.addCleanup(self._durdur, sahip)
+        try:
+            satir = sahip.stdout.readline().strip()
+        finally:
+            pass
+        self.assertTrue(satir.isdigit(), 'seccomp dinleyicisi kurulamadı: ' + satir)
+        import ctypes as c
+        libc = c.CDLL('libc.so.6', use_errno=True)
+        pidfd = os.pidfd_open(sahip.pid)
+        dinleme = libc.syscall(c.c_long(438), c.c_int(pidfd), c.c_int(int(satir)),
+                               c.c_uint(0))
+        try:
+            self.assertGreaterEqual(dinleme, 0, 'pidfd_getfd başarısız')
+            kesildi = []
+
+            def isleyici(sayi, _cerceve):
+                kesildi.append(sayi)
+
+            onceki = signal.signal(signal.SIGALRM, isleyici)
+            basladi = time.monotonic()
+            try:
+                signal.setitimer(signal.ITIMER_REAL, 0.3)
+                tampon = c.create_string_buffer(80)
+                c.set_errno(0)
+                sonuc = libc.ioctl(dinleme, SECCOMP_IOCTL_NOTIF_RECV,
+                                   c.byref(tampon))
+                hata = c.get_errno()
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+                signal.signal(signal.SIGALRM, onceki)
+            self.assertLess(time.monotonic() - basladi, 5.0,
+                            'NOTIF_RECV zaman aşımıyla kesilmedi (bloklandı)')
+            self.assertEqual(sonuc, -1)
+            self.assertEqual(hata, errno.EINTR)
+            self.assertEqual(kesildi, [signal.SIGALRM])
+        finally:
+            if dinleme >= 0:
+                os.close(dinleme)
+            os.close(pidfd)
+
+    def _surucu_kos(self, satir_eski: str, satir_yeni: str, betik: str) -> subprocess.CompletedProcess:
+        """Başlatıcıyı bir tanım satırı değiştirilmiş halde gerçek süreçte koşar.
+
+        Çocuk süreçlerin zombi kalmadığını süpervizör süreci çıkmadan önce
+        sayar ('KALAN 0').
+        """
+        surucu = self.kok / ('%s.py' % betik)
+        surucu.write_text(textwrap.dedent('''
+            import os, sys
+            kaynak = open(%r, encoding='utf-8').read()
+            eski, yeni = %r, %r
+            assert eski in kaynak and yeni != eski
+            ad = {}
+            exec(compile(kaynak.replace(eski, yeni), 'izolasyon.py', 'exec'), ad)
+            print('SURUCU_HAZIR', flush=True)
+            kod = ad['main']()
+
+            def anne_babasi(pid):
+                try:
+                    for satir in open('/proc/%%s/status' %% pid):
+                        if satir.startswith('PPid:'):
+                            return int(satir.split()[1])
+                except OSError:
+                    return None
+                return None
+
+            kalan = [p for p in os.listdir('/proc') if p.isdigit()
+                     and anne_babasi(p) == os.getpid()]
+            for pid in kalan:
+                try:
+                    os.kill(int(pid), 9)
+                except OSError:
+                    pass
+            print('KALAN', len(kalan), flush=True)
+            sys.exit(kod)
+            ''') % (str(self.arac / 'izolasyon.py'), satir_eski, satir_yeni),
+            encoding='utf-8')
+        return subprocess.run([sys.executable, str(surucu)], cwd=str(self.kok),
+                              env=self._ortam(), capture_output=True, text=True,
+                              timeout=self.ZAMAN_ASIMI)
+
+    def test_pidfd_alinamazsa_takilmaz_ve_2_doner(self):
+        """pidfd açılamazsa bildirim dinlemesi kurulamaz: TAKILMADAN 2 dönülür.
+
+        Regresyonun çekirdeği: pidfd yokken döngü yalnızca dinleme fd'sini
+        izler; çocuk bir bildirim üretip öldüğünde fd "hazır" görünür ve
+        süresiz bloklanan NOTIF_RECV süpervizörü kilitler. Süpervizör
+        dinleyiciyi ödünç alamıyorsa testler BAŞLATILMAZ (kapalı yönde
+        başarısız olur) ve çocuk toplanır.
+        """
+        self._test_yaz('''
+            import os, socket, unittest
+
+            class BildirimBekleyen(unittest.TestCase):
+                def test_bildirim_beklerken_ol(self):
+                    s = socket.socket()
+                    s.settimeout(30)
+                    try:
+                        s.connect(("198.51.100.1", 80))
+                    except OSError:
+                        pass
+                    os._exit(0)
+            ''')
+        surec = self._surucu_kos(
+            'SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = '
+            '317, 434, 438, 310',
+            'SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = '
+            '317, 4000, 438, 310',          # pidfd_open geçersiz syscall
+            'surucu_pidfdsiz')
+        cikti = surec.stdout + surec.stderr
+        self.assertIn('SURUCU_HAZIR', surec.stdout, cikti)
+        self.assertEqual(surec.returncode, 2, cikti)
+        self.assertIn('bildirim dinleyicisi alinamadi', surec.stderr)
+        self.assertIn('KALAN 0', surec.stdout, cikti)
+
+    def test_dinleyici_alinamazsa_cocuk_zombi_birakilmaz(self):
+        """Bildirim dinleyicisi alınamazsa süpervizör 2 döner ve çocuğu toplar."""
+        self._test_yaz('''
+            import unittest, time
+
+            class Yavas(unittest.TestCase):
+                def test_yavas(self):
+                    time.sleep(60)
+            ''')
+        surec = self._surucu_kos(
+            'SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = '
+            '317, 434, 438, 310',
+            'SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = '
+            '317, 434, 4000, 310',          # pidfd_getfd geçersiz syscall
+            'surucu_getfdsiz')
+        cikti = surec.stdout + surec.stderr
+        self.assertIn('SURUCU_HAZIR', surec.stdout, cikti)
+        self.assertEqual(surec.returncode, 2, cikti)
+        self.assertIn('bildirim dinleyicisi alinamadi', surec.stderr)
+        self.assertIn('KALAN 0', surec.stdout, cikti)
+
