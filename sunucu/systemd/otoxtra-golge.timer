@@ -1,0 +1,28 @@
+# otoXtra gölge haber toplamayı 2 saatte bir (çift saatlerde :50) çalıştırır:
+# 00:50, 02:50, 04:50 ... 22:50 (günde 12 tur).
+#
+# Bu aralık/offset neden seçildi:
+#   - Normal saatlik yayın dakika 00'da başlar, en fazla ~35 dk sürer; :50 onun dışındadır
+#     ve gölge turu normal yayınla yarışmaz (kilit doluysa zaten güvenle atlar).
+#   - Günlük yedek 03:30'dadır; çift saat takvimi gölge turunu yedekten önce bitirir
+#     (02:50) ve sonraki tur (04:50) yedek penceresinin sonrasındadır.
+#   - 19 feed (9 nitter; public nitter örnekleri rate-limit hassasiyeti taşır) için
+#     2 saatlik aralık yeterince naziktir; aşırı sık yoklama ban/rate-limit riskini artırır.
+#   - 36 saatlik önbellek penceresi ve kalite/puanlama analizleri için günde 12 ham
+#     örnek fazlasıyla yeterli veri biriktirir (günde ~40+ pencere gözlemi).
+#   - Kacan tur telafi edilmez (Persistent=false): açılışta yedek/veri kurtarma ile
+#     yarış halinde toplama yapılmaz, sonraki planlı tur yeterlidir.
+#
+# Turlar üst üste binmez: systemd aynı anda tek oneshot çalıştırır, toplayıcı kendini
+# 30 dk ile sınırlar, TimeoutStartSec üst sınırı aralıktan kısadır ve toplayıcı ortak
+# kilidi non-blocking alır (kilit doluysa atlar).
+[Unit]
+Description=otoXtra golge haber toplama zamanlayici
+
+[Timer]
+OnCalendar=*-*-* 0-22/2:50:00
+Persistent=false
+Unit=otoxtra-golge.service
+
+[Install]
+WantedBy=timers.target

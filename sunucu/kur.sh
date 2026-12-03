@@ -3,7 +3,8 @@
 #   bash kur.sh
 # Güvenle tekrar çalıştırılabilir (zaten yapılmış adımları atlar).
 # Zamanlayıcılar systemd ile kurulur (sunucu/systemd/): saatlik çalıştırma, günlük yedek,
-# sürekli çalışan Telegram operasyon servisi. Eski cron kurulumu varsa kaldırılır (çift çalışma olmasın).
+# sürekli çalışan Telegram operasyon servisi, gölge haber toplama (otoxtra-golge.timer).
+# Eski cron kurulumu varsa kaldırılır (çift çalışma olmasın).
 set -euo pipefail
 
 KULLANICI="otoxtra"
@@ -117,7 +118,8 @@ install -m 644 "$HEDEF/sunucu/surum_kurtarma.py" /usr/local/libexec/otoxtra/suru
 # Eski cron kurulumu (önceki sürümler) varsa kaldır: aynı işin iki kez çalışmasını önler.
 rm -f /etc/cron.d/otoxtra
 for birim in otoxtra.service otoxtra.timer otoxtra-yedek.service otoxtra-yedek.timer \
-             otoxtra-ops.service otoxtra-hata.service; do
+             otoxtra-ops.service otoxtra-hata.service \
+             otoxtra-golge.service otoxtra-golge.timer; do
   install -m 644 "$HEDEF/sunucu/systemd/$birim" "/etc/systemd/system/$birim"
 done
 systemctl daemon-reload
@@ -131,5 +133,7 @@ echo "Zamanlayıcılar: systemctl list-timers 'otoxtra*'   Operasyon servisi: sy
 echo "Kurulum zamanlayıcıları başlatmaz; önceden etkin olanların durumu değiştirilmez."
 echo "İlk etkinleştirme, sağlık kontrolü ve onaydan sonra:"
 echo "   sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer"
+echo "Gölge haber toplama (opsiyonel, bağımsız):"
+echo "   sudo systemctl enable --now otoxtra-golge.timer"
 echo "Sıradaki adım (paylaşım yapmadan deneme):"
 echo "   sudo -u ${KULLANICI} ${HEDEF}/sunucu/calistir.sh --simdi --tum-test"

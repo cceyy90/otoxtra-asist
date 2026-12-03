@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from agents import agent_fetcher
-from core import news_cache, shadow_collector
+from core import news_cache, shadow_collector, shadow_metrics
 
 
 def article(title, summary=""):
@@ -95,6 +95,7 @@ class TestShadowPublicationSeparation(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, \
              patch.object(news_cache, "CACHE_FILE", str(Path(tmp) / "cache.json")), \
              patch.object(shadow_collector, "LOCK_FILE", str(Path(tmp) / "lock")), \
+             patch.object(shadow_metrics, "METRICS_FILE", str(Path(tmp) / "shadow_metrics.json")), \
              patch.object(agent_fetcher, "fetch_all_feeds", return_value=(records, {})) as fetch, \
              patch.object(agent_fetcher, "_is_test_mode", return_value=True):
             result = shadow_collector.run_shadow_collect()

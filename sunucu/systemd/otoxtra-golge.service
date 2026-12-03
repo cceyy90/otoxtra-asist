@@ -1,0 +1,28 @@
+# otoXtra gölge haber toplama: ham feed'leri news_cache.json'a yazar, ölçüm kaydını
+# data/shadow_metrics.json'a işler. Normal yayın akışından bağımsızdır; orchestrator,
+# agent_publisher ve Telegram'a HİÇBİR yan etkisi yoktur (OnFailure bildirimi de yoktur).
+# Zamanlayıcı: otoxtra-golge.timer. Elle: sudo systemctl start otoxtra-golge.service
+# Eski sürüme geri alımda golge_topla.sh yoksa birim ConditionPathExists ile ATLANIR
+# (hata sayılmaz); normal otoxtra çalışması bundan etkilenmez.
+[Unit]
+Description=otoXtra golge haber toplayici (bagimsiz)
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/opt/otoxtra/sunucu/golge_topla.sh
+
+[Service]
+Type=oneshot
+User=otoxtra
+Group=otoxtra
+WorkingDirectory=/opt/otoxtra
+ExecStartPre=/usr/bin/python3 /usr/local/libexec/otoxtra/surum_kurtarma.py
+Environment=HOME=/var/lib/otoxtra
+ExecStart=/bin/bash /opt/otoxtra/sunucu/golge_topla.sh
+# Toplama kendini SHADOW_COLLECT_TIMEOUT_MINUTES (varsayılan 30 dk) ile sınırlar;
+# TimeoutStartSec bu iç alarmdan uzun (kontrollü kapanışa pay), timer aralığından
+# (2 saat) kısa ve 02:50 turu için GÜNLÜK YEDEKTEN (03:30) önce bitecek kadar kısa:
+# en geç 02:50+35=03:25'te biter, 03:30 yedeğine 5 dk pay kalır.
+TimeoutStartSec=35min
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true

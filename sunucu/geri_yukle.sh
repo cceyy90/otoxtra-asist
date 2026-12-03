@@ -43,8 +43,9 @@ hata()  { echo "[$(zaman)] HATA: $*" >&2; }
 # Yol kancaları: varsayılanlar canlı düzendir; yalnızca test/ops için değiştirilebilir.
 CRON_DOSYASI="${OTOXTRA_CRON_DOSYASI:-/etc/cron.d/otoxtra}"
 SYSTEMD_BIRIMI="${OTOXTRA_SYSTEMD_BIRIMI:-otoxtra.timer}"
-# Saatlik çalıştırma, günlük yedek ve Telegram operasyon servisi: üçü de geri yükleme sırasında durmalı.
-SYSTEMD_EK_BIRIMLER="${OTOXTRA_SYSTEMD_EK_BIRIMLER:-otoxtra-yedek.timer otoxtra-ops.service}"
+# Saatlik çalıştırma, günlük yedek, Telegram operasyon servisi ve gölge toplama
+# zamanlayıcısı: dördü de geri yükleme sırasında durmalı.
+SYSTEMD_EK_BIRIMLER="${OTOXTRA_SYSTEMD_EK_BIRIMLER:-otoxtra-yedek.timer otoxtra-ops.service otoxtra-golge.timer}"
 
 zamanlayici_nedenleri() {
   if command -v systemctl >/dev/null 2>&1; then
@@ -69,7 +70,7 @@ if [ -n "$NEDENLER" ] && [ "$DURDURDUM" -ne 1 ]; then
   cat >&2 <<'NASIL'
 Nasıl devam edilir:
   1) Zamanlayıcıyı KENDİNİZ durdurun ve çalışan bot olmadığını doğrulayın. Örnek:
-       sudo systemctl disable --now otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service
+       sudo systemctl disable --now otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service otoxtra-golge.timer
        sudo rm -f /etc/cron.d/otoxtra                  # eski cron kurulumu varsa
        pgrep -af "core.runner" || echo "çalışan bot yok"
   2) Aynı komutu --zamanlayici-durdurdum ile tekrar çalıştırın.

@@ -15,7 +15,7 @@ except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kokten) cagris
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from netguard import no_network as _no_network, forbid_imports as _forbid_imports
 
-from core import news_cache, shadow_collector
+from core import news_cache, shadow_collector, shadow_metrics
 
 
 class TestNewsCacheAndShadowCollector(unittest.TestCase):
@@ -23,14 +23,18 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.cache_path = os.path.join(self.tmpdir.name, "news_cache.json")
         self.lock_path = os.path.join(self.tmpdir.name, ".calisiyor.lock")
+        self.metrics_path = os.path.join(self.tmpdir.name, "shadow_metrics.json")
         self.p1 = patch.object(news_cache, "CACHE_FILE", self.cache_path)
         self.p2 = patch.object(shadow_collector, "LOCK_FILE", self.lock_path)
+        self.p3 = patch.object(shadow_metrics, "METRICS_FILE", self.metrics_path)
         self.p1.start()
         self.p2.start()
+        self.p3.start()
 
     def tearDown(self):
         self.p1.stop()
         self.p2.stop()
+        self.p3.stop()
         self.tmpdir.cleanup()
 
     def test_upsert_deduplicates_by_canonical_key_and_keeps_real_text(self):
@@ -172,9 +176,12 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
                 patch.object(agents_pkg, "agent_fetcher", fake_af, create=True), \
                 patch.object(agents_pkg, "fetcher_utils", fake_fu, create=True), \
                 patch.dict(sys.modules, {"agents.agent_fetcher": fake_af, "agents.fetcher_utils": fake_fu}):
-            articles = shadow_collector._default_fetch_articles()
+            articles, source_health = shadow_collector._default_fetch_articles()
 
         self.assertEqual(len(articles), 1)
+        # source_health artik atilmiyor: fetch_all_feeds'in kaynak saglik
+        # ciktisi birebir tasinmali.
+        self.assertEqual(source_health, {"ok": 1})
         self.assertEqual(recorded_calls, [])
         self.assertIsNotNone(fake_af._record_nitter_instance_result)
 
