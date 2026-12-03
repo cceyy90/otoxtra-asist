@@ -118,6 +118,8 @@ class AdayEntegrasyon(unittest.TestCase):
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
+    @unittest.skipIf(os.environ.get('OTOXTRA_SAGLIK_ICINDE') == '1',
+                     'İç içe sağlık izolasyonu desteklenmez; dış entegrasyon testi')
     def test_gercek_saglik_kontrolu_ag_ve_env_yalitiminda_calisir(self):
         (self.source / 'tests').mkdir()
         (self.source / 'tests/test_isolated.py').write_text(

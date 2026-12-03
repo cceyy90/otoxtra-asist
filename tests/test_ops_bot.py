@@ -75,10 +75,18 @@ class GuvenlikTestleri(unittest.TestCase):
             ops_bot.komutu_calistir("guncelle", lambda m: None)
             ops_bot.komutu_calistir("geri_al", lambda m: None)
         cagrilar = [c.args[0] for c in calistir.call_args_list]
-        self.assertEqual(cagrilar[0][0], "bash")
-        self.assertTrue(cagrilar[0][1].endswith("sunucu/guncelle.sh"))
-        self.assertEqual(cagrilar[0][2:], [])
-        self.assertEqual(cagrilar[1][2:], ["--geri-al"])
+        from sunucu.islem_agaci import YURUTUCU
+        for call in calistir.call_args_list:
+            self.assertFalse(call.kwargs.get('shell', False))
+            self.assertNotIn('timeout', call.kwargs)  # doğrudan çocuğu öldüren dış timeout yok
+            self.assertTrue(call.kwargs['start_new_session'])
+        for args in cagrilar:
+            self.assertEqual(args[:3], ['/usr/bin/python3', '-c', YURUTUCU])
+            self.assertEqual(args[3:8], [str(ops_bot.GUNCELLEME_ZAMAN_ASIMI), '3',
+                                       '--kilit-yolu', str(ops_bot._ROOT / 'data/.calisiyor.lock'), 'bash'])
+            self.assertTrue(args[8].endswith('sunucu/guncelle.sh'))
+        self.assertEqual(cagrilar[0][9:], [])
+        self.assertEqual(cagrilar[1][9:], ['--geri-al'])
         self.assertEqual(len(cagrilar), 2)
 
 

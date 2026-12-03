@@ -8,12 +8,15 @@ BAŞLATILMAZ; üretim verilerinin okunabildiği bir çalışma modu yoktur.
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import errno
 import io
 import os
 import select
 import shutil
 import signal
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -49,6 +52,7 @@ class KanaryaTestleri(unittest.TestCase):
     def test_calisma_agaci_ve_ortam_temiz(self):
         self.assertFalse(pathlib.Path(".env").exists())
         self.assertNotIn("SECRET", os.environ)
+        self.assertEqual(os.environ.get("OTOXTRA_SAGLIK_ICINDE"), "1")
 
     def test_venv_ro_sozlesmesi(self):
         self.assertTrue(sys.prefix.endswith("venv-ro"))
@@ -95,6 +99,48 @@ class KanaryaTestleri(unittest.TestCase):
     def test_dis_ad_cozumu_engelli(self):
         with self.assertRaises(OSError):
             socket.getaddrinfo("example.com", 80)
+
+    def test_yerel_dns_aracisi_engelli(self):
+        # Yerel DNS aracisi (systemd-resolved vb.) loopback'ta UDP/TCP 53
+        # dinler. Kisitli modda kapi erisimi dinleyici olmasa bile
+        # ENETUNREACH ile keser; ad alani modunda ag ad alaninda araci yoktur.
+        for adres in ("127.0.0.53", "127.0.0.54", "127.0.0.1", "::1",
+                      "::ffff:127.0.0.53"):
+            aile = socket.AF_INET6 if ":" in adres else socket.AF_INET
+            for tip in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+                try:
+                    kova = socket.socket(aile, tip)
+                except OSError as exc:
+                    if aile == socket.AF_INET6 and exc.errno in (
+                            errno.EAFNOSUPPORT, errno.EPROTONOSUPPORT):
+                        continue  # cekirdekte IPv6 yok
+                    raise
+                kova.settimeout(5)
+                try:
+                    with self.subTest(adres=adres, tip=tip):
+                        if MOD == "kisitli":
+                            with self.assertRaises(OSError) as yakalanan:
+                                kova.connect((adres, 53))
+                            self.assertEqual(errno.ENETUNREACH,
+                                             yakalanan.exception.errno)
+                        elif tip == socket.SOCK_STREAM:
+                            # Ad alaninda araci yok: TCP reddedilir.
+                            with self.assertRaises(OSError):
+                                kova.connect((adres, 53))
+                finally:
+                    kova.close()
+
+    def test_dns_aracisina_sendto_engelli(self):
+        # UDP 53'e adresli sendto de kapi tarafindan kesilir (connect'siz yol).
+        if MOD != "kisitli":
+            return  # seccomp kapisi yalnizca kisitli modda kurulur
+        kova = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            with self.assertRaises(OSError) as yakalanan:
+                kova.sendto(b"\\x00", ("127.0.0.53", 53))
+        finally:
+            kova.close()
+        self.assertEqual(errno.ENETUNREACH, yakalanan.exception.errno)
 
     def test_python_alt_surec_dis_baglanti_engelli(self):
         p = subprocess.run(
@@ -186,11 +232,14 @@ class SecimTestleri(unittest.TestCase):
         self.assertIn('Landlock', uyari)
         self.assertIn('seccomp', uyari)
         self.assertIn('dış ağ her alt süreçte kapalı', uyari)
+        self.assertIn('DNS', uyari)
         # Yürüteç iki çekirdek kapısını da içerir.
         govde = guncelleme_islemi.IZOLASYON_BASLATICI
         self.assertIn('_landlock_kur', govde)
         self.assertIn('_seccomp_kur', govde)
         self.assertIn('RET_USER_NOTIF', govde)
+        # Yerel DNS aracısı kuralı da gerçek kapının içindedir.
+        self.assertIn('_dns_portu_mu', govde)
 
 
 class IzolasyonUcUcaTestleri(unittest.TestCase):
@@ -494,6 +543,159 @@ def _izolasyon_ad_alani() -> dict:
     ad = {}
     exec(compile(guncelleme_islemi.IZOLASYON_BASLATICI, 'izolasyon.py', 'exec'), ad)
     return ad
+
+
+def _sockaddr_in(adres: str, port: int) -> bytes:
+    """Tam boy sockaddr_in (16 bayt): aile + port (ağ sırası) + IPv4 adresi."""
+    return (struct.pack('=H', socket.AF_INET) + struct.pack('!H', port) +
+            socket.inet_aton(adres) + b'\x00' * 8)
+
+
+def _sockaddr_in6(adres: str, port: int) -> bytes:
+    """Tam boy sockaddr_in6 (28 bayt): aile + port + akış bilgisi + IPv6 adresi."""
+    return (struct.pack('=H', socket.AF_INET6) + struct.pack('!H', port) +
+            b'\x00' * 4 + socket.inet_pton(socket.AF_INET6, adres) + b'\x00' * 4)
+
+
+class YerelDnsKapisiTestleri(unittest.TestCase):
+    """Kısıtlı mod ağ kapısı: yerel DNS aracısına (UDP/TCP 53) erişim yok.
+
+    Karar fonksiyonu gerçek kapının kendisidir (`_karar_ve_yerine_koy`);
+    seccomp kurmadan, bildirim yapısı elle doldurularak çağrılır. Adres
+    kopyası sürecin kendi belleğinden `process_vm_readv` ile okunur.
+    """
+
+    DNS = 53
+
+    def setUp(self):
+        self.ad = _izolasyon_ad_alani()
+
+    def _karar(self, nr: int, ham: bytes, fd: int = -1) -> int:
+        tampon = ctypes.create_string_buffer(ham, len(ham))
+        self._tampon = tampon          # okuma sırasında canlı kalsın
+        notf = self.ad['_Notif']()
+        notf.pid = os.getpid()
+        notf.nr = nr
+        notf.args[0] = fd
+        notf.args[1] = ctypes.addressof(tampon)
+        notf.args[2] = len(ham)
+        return self.ad['_karar_ve_yerine_koy'](notf)
+
+    @staticmethod
+    def _kova(aile: int, tip: int) -> socket.socket:
+        try:
+            return socket.socket(aile, tip)
+        except OSError as exc:
+            if aile == socket.AF_INET6 and exc.errno in (
+                    errno.EAFNOSUPPORT, errno.EPROTONOSUPPORT):
+                raise unittest.SkipTest('çekirdekte IPv6 yok')
+            raise
+
+    @staticmethod
+    def _pidfd_getfd_var() -> bool:
+        """Kapının "yerine koyma" yolu (pidfd_getfd) bu ortamda var mı?"""
+        if not hasattr(os, 'pidfd_open'):
+            return False
+        kova = socket.socket()
+        pidfd = os.pidfd_open(os.getpid())
+        try:
+            kopuk = ctypes.CDLL('libc.so.6', use_errno=True).syscall(
+                ctypes.c_long(438), ctypes.c_int(pidfd),
+                ctypes.c_int(kova.fileno()), ctypes.c_uint(0))
+            if kopuk < 0:
+                return False
+            os.close(kopuk)
+            return True
+        finally:
+            os.close(pidfd)
+            kova.close()
+
+    def test_dns_portu_algilama(self):
+        """53/UDP ve 53/TCP hedefleri IPv4 ve IPv6'da DNS portudur."""
+        dns = self.ad['_dns_portu_mu']
+        for aile, ham in (
+                (socket.AF_INET, _sockaddr_in('127.0.0.53', self.DNS)),
+                (socket.AF_INET, _sockaddr_in('127.0.0.54', self.DNS)),
+                (socket.AF_INET, _sockaddr_in('127.0.0.1', self.DNS)),
+                (socket.AF_INET, _sockaddr_in('198.51.100.1', self.DNS)),
+                (socket.AF_INET6, _sockaddr_in6('::1', self.DNS)),
+                (socket.AF_INET6, _sockaddr_in6('::ffff:127.0.0.53', self.DNS)),
+                (socket.AF_INET6, _sockaddr_in6('2001:db8::1', self.DNS))):
+            self.assertTrue(dns(aile, ham), (aile, ham))
+        for aile, ham in (
+                (socket.AF_INET, _sockaddr_in('127.0.0.1', 0)),
+                (socket.AF_INET, _sockaddr_in('127.0.0.1', 80)),
+                (socket.AF_INET, _sockaddr_in('127.0.0.1', 5353)),
+                (socket.AF_INET6, _sockaddr_in6('::1', 8080)),
+                (socket.AF_INET, b'\x02\x00'),               # kısa AF_INET
+                (socket.AF_INET6, b'\x0a\x00'),              # kısa AF_INET6
+                (1, b'\x01\x00' + b'\x00' * 108),            # AF_UNIX
+                (0, b'\x00\x00')):                           # AF_UNSPEC
+            self.assertFalse(dns(aile, ham), (aile, ham))
+
+    def test_yerel_mi_tanimi_korunur(self):
+        """Loopback tanımı değişmedi; DNS kuralı connect düzeyinde ayrıdır."""
+        yerel = self.ad['_yerel_mi']
+        self.assertTrue(yerel(socket.AF_INET, _sockaddr_in('127.0.0.1', 80)))
+        self.assertTrue(yerel(socket.AF_INET, _sockaddr_in('127.0.0.53', self.DNS)))
+        self.assertTrue(yerel(socket.AF_INET6, _sockaddr_in6('::1', self.DNS)))
+        self.assertTrue(yerel(socket.AF_INET6,
+                              _sockaddr_in6('::ffff:127.0.0.1', 8080)))
+        self.assertFalse(yerel(socket.AF_INET, _sockaddr_in('198.51.100.1', 80)))
+        self.assertFalse(yerel(socket.AF_INET6, _sockaddr_in6('2001:db8::1', 80)))
+
+    def test_connect_dns_aracisina_engellenir(self):
+        """Kapı: yerel DNS aracısına connect ENETUNREACH üretir, bağlantı kurulmaz."""
+        for aile, adres, ham in (
+                (socket.AF_INET, '127.0.0.53', _sockaddr_in('127.0.0.53', self.DNS)),
+                (socket.AF_INET, '127.0.0.54', _sockaddr_in('127.0.0.54', self.DNS)),
+                (socket.AF_INET6, '::1', _sockaddr_in6('::1', self.DNS)),
+                (socket.AF_INET6, '::ffff:127.0.0.53',
+                 _sockaddr_in6('::ffff:127.0.0.53', self.DNS))):
+            for tip in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+                kova = self._kova(aile, tip)
+                try:
+                    with self.subTest(adres=adres, tip=tip):
+                        self.assertEqual(
+                            self._karar(self.ad['SYS_connect'], ham, kova.fileno()),
+                            errno.ENETUNREACH)
+                        # Kapı bağlantıyı yerine KOYMADI: soket bağlı değil.
+                        with self.assertRaises(OSError):
+                            kova.getpeername()
+                finally:
+                    kova.close()
+
+    def test_connect_dis_adres_yine_engellenir(self):
+        """Dış IP davranışı korunur: ENETUNREACH."""
+        kova = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            self.assertEqual(
+                self._karar(self.ad['SYS_connect'],
+                            _sockaddr_in('198.51.100.1', 80), kova.fileno()),
+                errno.ENETUNREACH)
+        finally:
+            kova.close()
+
+    def test_connect_loopback_izinli(self):
+        """53 olmayan loopback bağlantısı kapıdan geçer (loopback HTTP korunur)."""
+        if not self._pidfd_getfd_var():
+            self.skipTest('pidfd_getfd yok: kapı yerine koyma yolu çalışmaz')
+        sunucu = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sunucu.settimeout(5)
+        sunucu.bind(('127.0.0.1', 0))
+        sunucu.listen(1)
+        port = sunucu.getsockname()[1]
+        kova = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            self.assertEqual(
+                self._karar(self.ad['SYS_connect'],
+                            _sockaddr_in('127.0.0.1', port), kova.fileno()), 0)
+            self.assertEqual(kova.getpeername(), ('127.0.0.1', port))
+            baglanti, _ = sunucu.accept()
+            baglanti.close()
+        finally:
+            kova.close()
+            sunucu.close()
 
 
 class GercekSurecTestleri(unittest.TestCase):
