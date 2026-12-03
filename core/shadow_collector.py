@@ -3,25 +3,51 @@ core/shadow_collector.py - Bagimsiz Golge Haber Toplayici
 
 Kurallar:
   - Mevcut data/.calisiyor.lock kilidini non-blocking flock ile kullanir; kilit mesgulse atlar.
-  - orchestrator.main(), agent_publisher, Telegram bildirimi, last_check_time,
-    pipeline.json ve posted_news.json uzerinde HICBIR yan etki olusturmaz.
-  - Yalnizca news_cache.json'a yazar.
+  - Normal yayin akisinin hicbir bilesenine (calistirici, yayinci, Telegram bildirimi,
+    last_check_time, pipeline.json ve posted_news.json) yan etki olusturmaz.
+  - Yalnizca news_cache.json ve data/shadow_metrics.json'a yazar.
+  - fetch_all_feeds() yanindaki source_health kayitlari shadow_metrics.json'a islenir;
+    nitter instance saglik kayitlarina (data/nitter_health.json) yan etki yapmaz.
+
+Kullanim:
+    python -m core.shadow_collector           # tek golge toplama (systemd: otoxtra-golge.service)
+    python -m core.shadow_collector --rapor   # olcum kayitlarini yazdirir, toplama yapmaz
 """
 
 from __future__ import annotations
 
 import fcntl
+import json
 import os
+import signal
+import sys
+import time
+from pathlib import Path
 from typing import Any, Callable, Optional
 
-from core import news_cache
+from core import news_cache, shadow_metrics
 from core.logger import log
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCK_FILE = os.path.join(_BASE_DIR, "data", ".calisiyor.lock")
+# Path olmali: _setup_file_logging() .parent/.exists()/.stat()/.with_suffix()/.rename()
+# gibi Path'e ozel metotlar kullanir (str ile sessizce bozulurdu).
+_LOG_PATH = Path(_BASE_DIR) / "logs" / "otoxtra.log"
+_LOG_MAX_BYTES = 5 * 1024 * 1024
+_DEFAULT_TIMEOUT_MINUTES = 30.0
 
 
-def _default_fetch_articles() -> list[dict[str, Any]]:
+class ShadowTimeout(BaseException):
+    """Golge toplama sure sinirini asti. (BaseException: genel except Exception bloklarina takilmaz)"""
+
+
+def _default_fetch_articles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Ham feed haberlerini cekir; (makaleler, source_health) dondurur.
+
+    Yayin odaki filtreler BURADA UYGULANMAZ (ham veri toplanir). Nitter instance
+    saglik kayitlari (data/nitter_health.json) golge calismasindan etkilenmesin diye
+    _record_nitter_instance_result gecici olarak susturulur.
+    """
     import agents.agent_fetcher as agent_fetcher
     import agents.fetcher_utils as fetcher_utils
 
@@ -34,8 +60,8 @@ def _default_fetch_articles() -> list[dict[str, Any]]:
             agent_fetcher._record_nitter_instance_result = noop
         if orig_fu is not None:
             fetcher_utils._record_nitter_instance_result = noop
-        articles, _source_health = agent_fetcher.fetch_all_feeds()
-        return articles or []
+        articles, source_health = agent_fetcher.fetch_all_feeds()
+        return articles or [], source_health or {}
     finally:
         if orig_af is not None:
             agent_fetcher._record_nitter_instance_result = orig_af
@@ -43,9 +69,55 @@ def _default_fetch_articles() -> list[dict[str, Any]]:
             fetcher_utils._record_nitter_instance_result = orig_fu
 
 
+def _normalize_provider_result(result: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Provider sonucunu (makaleler, source_health) ciftine cevirir.
+
+    Geriye donuk uyumluluk: yalnizca liste donen provider'lar da kabul edilir
+    (source_health o zaman bos sayilir).
+    """
+    if isinstance(result, tuple):
+        articles = result[0] if len(result) >= 1 else []
+        health = result[1] if len(result) >= 2 and isinstance(result[1], dict) else {}
+        return list(articles or []), dict(health or {})
+    return list(result or []), {}
+
+
+def _source_health_stats(source_health: dict[str, Any]) -> dict[str, int]:
+    """Kaynak bazli sonuclari sayisal ozete cevirir."""
+    stats = {"ok": 0, "error": 0, "no_entries": 0, "disabled": 0, "other": 0, "total": 0}
+    for info in (source_health or {}).values():
+        stats["total"] += 1
+        status = ""
+        if isinstance(info, dict):
+            status = str(info.get("status") or "").strip().lower()
+        else:
+            status = str(info or "").strip().lower()
+        if status == "ok":
+            stats["ok"] += 1
+        elif status == "error":
+            stats["error"] += 1
+        elif status in ("no_entries", "empty"):
+            stats["no_entries"] += 1
+        elif status == "disabled":
+            stats["disabled"] += 1
+        else:
+            stats["other"] += 1
+    return stats
+
+
+def _record_run_safe(record: dict[str, Any]) -> None:
+    """Olcum kaydini yazar; yazma hatasi golge toplamayi ASLA durdurmaz."""
+    try:
+        shadow_metrics.record_run(record)
+    except Exception as exc:
+        log(f"[SHADOW_COLLECT] Olcum kaydi yazilamadi (toplama suruyor): {exc}", "WARNING")
+
+
 def run_shadow_collect(
-    articles_provider: Optional[Callable[[], list[dict[str, Any]]]] = None,
+    articles_provider: Optional[Callable[[], Any]] = None,
 ) -> dict[str, Any]:
+    started_at = shadow_metrics._utc_now_iso()
+    started = time.monotonic()
     os.makedirs(os.path.dirname(LOCK_FILE), exist_ok=True)
     lock_fd = open(LOCK_FILE, "a+", encoding="utf-8")
     try:
@@ -53,21 +125,217 @@ def run_shadow_collect(
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             log("[SHADOW_COLLECT] data/.calisiyor.lock mesgul, golge toplama atlandi.", "INFO")
-            return {"skipped": True, "reason": "lock_busy"}
+            duration = round(time.monotonic() - started, 3)
+            _record_run_safe({
+                "status": "skipped", "skip_reason": "lock_busy",
+                "started_at": started_at, "duration_seconds": duration,
+            })
+            return {"skipped": True, "reason": "lock_busy", "status": "skipped"}
 
+        log("[SHADOW_COLLECT] Basladi: golge haber toplama.", "INFO")
         provider = articles_provider or _default_fetch_articles
-        articles = provider() or []
-        stats = news_cache.upsert_articles(articles)
+        try:
+            articles, source_health = _normalize_provider_result(provider())
+            stats = news_cache.upsert_articles(articles)
+        except ShadowTimeout:
+            raise
+        except Exception as exc:
+            duration = round(time.monotonic() - started, 3)
+            log(f"[SHADOW_COLLECT] Hata ({duration:.1f}s): golge toplama basarisiz: {exc}", "ERROR")
+            _record_run_safe({
+                "status": "error", "error": str(exc)[:300],
+                "started_at": started_at, "duration_seconds": duration,
+            })
+            return {
+                "skipped": False, "status": "error", "error": str(exc)[:300],
+                "fetched": 0, "added": 0, "skipped_duplicate": 0, "pruned": 0, "total_cached": 0,
+            }
+
+        health_stats = _source_health_stats(source_health)
+        duration = round(time.monotonic() - started, 3)
         log(
-            f"[SHADOW_COLLECT] Tamamlandi: cekilen={len(articles)}, "
+            f"[SHADOW_COLLECT] Tamamlandi ({duration:.1f}s): cekilen={len(articles)}, "
             f"eklenen={stats['added']}, dup_atlanan={stats['skipped_duplicate']}, "
-            f"budanan={stats['pruned']}, toplam={stats['total_cached']}",
+            f"budanan={stats['pruned']}, toplam={stats['total_cached']}, "
+            f"kaynaklar=ok:{health_stats['ok']} hata:{health_stats['error']} "
+            f"bos:{health_stats['no_entries']} devre_disi:{health_stats['disabled']}",
             "INFO",
         )
-        return {"skipped": False, "fetched": len(articles), **stats}
+        _record_run_safe({
+            "status": "ok",
+            "started_at": started_at,
+            "duration_seconds": duration,
+            "fetched": len(articles),
+            "added": stats["added"],
+            "skipped_duplicate": stats["skipped_duplicate"],
+            "pruned": stats["pruned"],
+            "total_cached": stats["total_cached"],
+            "sources": health_stats,
+            "source_health": source_health,
+        })
+        return {
+            "skipped": False, "status": "ok", "fetched": len(articles), **stats,
+            "duration_seconds": duration, "sources": health_stats, "source_health": source_health,
+        }
     finally:
         try:
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
         except OSError:
             pass
         lock_fd.close()
+
+
+# ── GUNLUK DOSYASI (systemd disi elle calistirmada log/otoxtra.log'a da yazar) ──
+
+class _Tee:
+    def __init__(self, stream, file_obj):
+        self._stream = stream
+        self._file = file_obj
+
+    def write(self, data):
+        try:
+            self._stream.write(data)
+        except Exception:
+            pass
+        try:
+            self._file.write(data)
+            self._file.flush()
+        except Exception:
+            pass
+        return len(data)
+
+    def flush(self):
+        for target in (self._stream, self._file):
+            try:
+                target.flush()
+            except Exception:
+                pass
+
+    def isatty(self):
+        return False
+
+
+def _setup_file_logging() -> None:
+    """stdout/stderr'i hem ekrana hem logs/otoxtra.log'a yazar (5 MB asarsa dondurur).
+
+    Kurulum basarisiz olursa hata SESSIZCE YUTULMAZ: stderr'e acikca yazilir ve
+    golge toplama dosya loglamasi olmadan normal akisla surer.
+    """
+    try:
+        _LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        if _LOG_PATH.exists() and _LOG_PATH.stat().st_size > _LOG_MAX_BYTES:
+            backup = _LOG_PATH.with_suffix(".log.1")
+            if backup.exists():
+                backup.unlink()
+            _LOG_PATH.rename(backup)
+        handle = open(_LOG_PATH, "a", encoding="utf-8")
+        sys.stdout = _Tee(sys.__stdout__, handle)
+        sys.stderr = _Tee(sys.__stderr__, handle)
+    except Exception as exc:
+        print(
+            f"[SHADOW_COLLECT] Dosya loglamasi kurulamadi (toplama suruyor): {exc}",
+            file=sys.stderr,
+        )
+
+
+def _rapor_yaz(son: int) -> int:
+    """Olcum kayitlarini (salt okunur) yazdirir; dosya sistemine HIC dokunmaz.
+
+    --rapor modu bozuk olcum dosyasini tasinmaz/adlandirmaz/duzeltmez; yalnizca
+    acik bir uyari gosterir ve hata koduyla doner. Bozuk dosya kurtarma
+    (karantina) yalnizca normal toplama sirasinda yapilir.
+    """
+    bozuk_hata: Optional[Exception] = None
+    if os.path.exists(shadow_metrics.METRICS_FILE):
+        try:
+            with open(shadow_metrics.METRICS_FILE, "r", encoding="utf-8") as f:
+                json.load(f)
+        except Exception as exc:
+            bozuk_hata = exc
+    metrics = shadow_metrics.load_metrics(karantina=False)
+    totals = metrics.get("totals", {})
+    print("GOLGE TOPLAMA OLCUM RAPORU")
+    print(f"  calisma: ok={totals.get('runs_ok', 0)} atlanan={totals.get('runs_skipped', 0)} "
+          f"hatali={totals.get('runs_error', 0)} (kilit_dolu_atlanan={totals.get('skipped_lock_busy', 0)})")
+    print(f"  toplam: cekilen={totals.get('fetched_total', 0)} eklenen={totals.get('added_total', 0)} "
+          f"mukerrer_atlanan={totals.get('skipped_duplicate_total', 0)} budanan={totals.get('pruned_total', 0)}")
+    runs = metrics.get("runs", [])[: max(0, son)]
+    if not runs:
+        print("  kayit yok")
+    else:
+        print(f"  son {len(runs)} calisma:")
+        for rec in runs:
+            sources = rec.get("sources") or {}
+            print(
+                f"    {rec.get('started_at', '?')} [{rec.get('status', '?')}] "
+                f"cekilen={rec.get('fetched', 0)} eklenen={rec.get('added', 0)} "
+                f"mukerrer={rec.get('skipped_duplicate', 0)} budanan={rec.get('pruned', 0)} "
+                f"toplam={rec.get('total_cached', 0)} sure={rec.get('duration_seconds', 0)}s "
+                f"kaynak=ok:{sources.get('ok', 0)} hata:{sources.get('error', 0)} "
+                f"bos:{sources.get('no_entries', 0)} devre_disi:{sources.get('disabled', 0)}"
+            )
+        son_kayit = metrics["runs"][0]
+        kaynak_saglik = son_kayit.get("source_health") or {}
+        if kaynak_saglik:
+            print("  son calisma kaynak sagligi:")
+            for ad, bilgi in kaynak_saglik.items():
+                bilgi = bilgi if isinstance(bilgi, dict) else {"status": str(bilgi)}
+                print(f"    {ad}: durum={bilgi.get('status', '?')} adet={bilgi.get('count', 0)} "
+                      f"ayrinti={bilgi.get('detail', '')}")
+    if bozuk_hata is not None:
+        print(
+            f"UYARI: Olcum dosyasi BOZUK/okunamiyor ({bozuk_hata}). Rapor modu dosyaya "
+            "dokunmaz; bozuk dosya yerinde birakildi. Normal toplamada bozuk dosya "
+            "karantinaya alinir.",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+def _on_alarm(_signum, _frame):
+    raise ShadowTimeout("timeout")
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="otoXtra golge haber toplayici")
+    parser.add_argument("--rapor", action="store_true", help="Olcum kayitlarini yazdir; toplama yapma")
+    parser.add_argument("--son", type=int, default=10, help="--rapor ile son N calismayi goster")
+    args = parser.parse_args(argv)
+
+    from core.env_loader import load_env
+    load_env()
+
+    if args.rapor:
+        return _rapor_yaz(args.son)
+
+    _setup_file_logging()
+
+    try:
+        timeout_min = float(os.environ.get("SHADOW_COLLECT_TIMEOUT_MINUTES", _DEFAULT_TIMEOUT_MINUTES))
+    except ValueError:
+        timeout_min = _DEFAULT_TIMEOUT_MINUTES
+    signal.signal(signal.SIGALRM, _on_alarm)
+    signal.alarm(max(1, int(timeout_min * 60)))
+
+    try:
+        result = run_shadow_collect()
+        return 0 if result.get("status") in ("ok", "skipped") else 1
+    except ShadowTimeout:
+        log(f"[SHADOW_COLLECT] Calisma {timeout_min} dakikayi asti, durduruldu.", "ERROR")
+        _record_run_safe({
+            "status": "error", "error": f"timeout_{timeout_min}dk",
+            "started_at": shadow_metrics._utc_now_iso(), "duration_seconds": round(timeout_min * 60, 1),
+        })
+        return 124
+    except Exception as exc:
+        log(f"[SHADOW_COLLECT] Beklenmeyen hata: {exc}", "ERROR")
+        return 1
+    finally:
+        signal.alarm(0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -77,6 +77,9 @@ otoXtra-bot/
 │
 ├── data/
 │   ├── posted_news.json              ← ⚠️ ELLE DOKUNMA — Paylaşılan haberler + istatistikler
+│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği (yeniden üretilebilir, 36 saat budanır)
+│   ├── shadow_metrics.json           ← Gölge toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
+│   ├── shadow_metrics.json.lock      ← Ölçüm yazma kilidi (flock; .calisiyor.lock'tan ayrı; --rapor modu dokunmaz)
 │   ├── nitter_health.json            ← ⚠️ ELLE DOKUNMA — Nitter instance sağlık/ban durumu (run'lar arası)
 │   └── telegram_updates_state.json   ← ⚠️ ELLE DOKUNMA — Telegram güncelleme durumu
 │
