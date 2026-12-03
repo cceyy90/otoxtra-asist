@@ -35,6 +35,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+from sunucu.islem_agaci import komut_agaci
+
 _ROOT = Path(__file__).resolve().parent.parent
 
 POLL_SANIYE = 25  # uzun poll süresi (Telegram long polling)
@@ -217,13 +219,19 @@ def _betik_calistir(args: list[str]) -> tuple[int, str]:
         cikti_yolu.parent.mkdir(parents=True, exist_ok=True)
         with open(cikti_yolu, "w", encoding="utf-8") as cikti:
             sonuc = subprocess.run(
-                ["bash", str(betik), *args],
+                komut_agaci(["bash", str(betik), *args], GUNCELLEME_ZAMAN_ASIMI,
+                            kilit_yolu=str(_ROOT / "data" / ".calisiyor.lock")),
                 cwd=str(_ROOT),
                 stdin=subprocess.DEVNULL,
                 stdout=cikti,
                 stderr=subprocess.STDOUT,
-                timeout=GUNCELLEME_ZAMAN_ASIMI,
+                # Timeout bekçinin içinde: run(timeout) yalnız doğrudan çocuğu öldürür.
+                start_new_session=True,
             )
+        if sonuc.returncode == 75:
+            return 75, "SONUC: BOT_CALISIYOR"
+        if sonuc.returncode == 124:
+            return 124, "SONUC: ZAMAN_ASIMI"
         try:
             metin = cikti_yolu.read_text(encoding="utf-8", errors="replace")
         except OSError:

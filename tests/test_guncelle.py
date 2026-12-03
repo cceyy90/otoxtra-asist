@@ -39,6 +39,8 @@ TEST_BOZUK = (
 )
 
 
+@unittest.skipIf(os.environ.get('OTOXTRA_SAGLIK_ICINDE') == '1',
+                 'Güncelleme E2E: sağlık içinde değil, dış tam test koşusunda zorunlu')
 class GuncelleTestleri(unittest.TestCase):
     def setUp(self):
         self.kok = Path(tempfile.mkdtemp(prefix="guncelle-test-"))
@@ -82,7 +84,7 @@ class GuncelleTestleri(unittest.TestCase):
                        capture_output=True, check=True, env={**os.environ, **self.git_ortam})
         (self.kurulum / "sunucu").mkdir(exist_ok=True)
         shutil.copy2(GUNCELLE, self.kurulum / "sunucu" / "guncelle.sh")
-        for name in ("surum_kurtarma.py", "guncelleme_islemi.py"):
+        for name in ("surum_kurtarma.py", "guncelleme_islemi.py", "islem_agaci.py"):
             shutil.copy2(DEPO / "sunucu" / name, self.kurulum / "sunucu" / name)
         self.helper = self.kok / "installed-recovery.py"
         shutil.copy2(DEPO / "sunucu" / "surum_kurtarma.py", self.helper)

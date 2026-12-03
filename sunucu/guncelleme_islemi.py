@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Callable
 
 from sunucu.surum_kurtarma import Kurtarma, KurtarmaHatasi
+from sunucu.islem_agaci import komut_agaci
+
+
+class BekciKaybi(RuntimeError):
+    """Temizlik doğrulanamadı; inline kurtarma değil, dış bekçiye devir gerekir."""
 
 
 class IslemHatasi(RuntimeError):
@@ -83,8 +88,8 @@ def _kisitli_uyarisi() -> str:
         'canlı venv yerine kopya venv.',
         '  ETKİN: dosya sistemi — Landlock izin listesi '
         '(/opt/otoxtra ve /var/lib/otoxtra gizli).',
-        '  ETKİN: ağ — seccomp-BPF çekirdek kapısı; yalnız loopback açık, '
-        'dış ağ her alt süreçte kapalı.',
+        '  ETKİN: ağ — seccomp-BPF çekirdek kapısı; yalnız loopback açık '
+        '(yerel DNS aracısı/53 hariç), dış ağ her alt süreçte kapalı.',
     ])
 
 
@@ -161,7 +166,9 @@ Kısıtlı modda çalışır. Dosya sistemi koruması Landlock izin listesinden,
 koruması seccomp-BPF çekirdek kapısından oluşur; ikisi de ZORUNLUDUR ve
 kurulamazsa testler BAŞLATILMAZ. Filtre yalnızca test süreç ağacına kurulur;
 süpervizör (ebeveyn) filtresizdir ve connect/bind çağrılarını kopyalanmış
-adresle yerine koyar (TOCTOU yok). Dış ağ her süreçte kapalıdır.
+adresle yerine koyar (TOCTOU yok). Dış ağ her süreçte kapalıdır. Loopback
+üzerindeki yerel DNS aracısına (UDP/TCP 53) erişim de kapalıdır: aksi halde
+izole süreç aracı üzerinden dış ad çözümlemesi yaptırabilir (DNS kaçışı).
 """
 import ctypes
 import errno
@@ -184,6 +191,8 @@ SYS_bpf = 321
 SYS_seccomp, SYS_pidfd_open, SYS_pidfd_getfd, SYS_process_vm_readv = 317, 434, 438, 310
 PR_SET_NO_NEW_PRIVS = 38
 EPERM, ENETUNREACH, EADDRNOTAVAIL, ESRCH = 1, 101, 99, 3
+# Yerel DNS aracisi (systemd-resolved vb.) loopback'ta UDP/TCP 53 dinler.
+DNS_PORTU = 53
 # NOTIF_RECV'in bloklanabilecegi tek cagri bicimi zaman asimli olandir; sure
 # dolunca SIGALRM cagriyi EINTR ile keser (bildirim tuketilmez).
 _NOTIF_ZAMAN_ASIMI = 0.25
@@ -341,6 +350,22 @@ def _yerel_mi(aile: int, ham: bytes) -> bool:
     return False
 
 
+def _dns_portu_mu(aile: int, ham: bytes) -> bool:
+    """Yerel (loopback) hedefin portu DNS portu mu (UDP/TCP 53)?
+
+    systemd-resolved gibi aracılar 127.0.0.53:53, 127.0.0.54:53 ve ::1:53
+    üzerinde dinler. Loopback'a izin vermek, izole sürecin aracı üzerinden
+    dış ad çözümlemesi yaptırmasına yol açar. Port alanı hem sockaddr_in hem
+    sockaddr_in6'da 2. bayttan başlar (ağ bayt sırası); UDP ve TCP aynı
+    port numarasını kullanır.
+    """
+    if aile == 2 and len(ham) >= 8:        # AF_INET
+        return struct.unpack_from('!H', ham, 2)[0] == DNS_PORTU
+    if aile == 10 and len(ham) >= 24:      # AF_INET6
+        return struct.unpack_from('!H', ham, 2)[0] == DNS_PORTU
+    return False
+
+
 def _karar_ve_yerine_koy(notf) -> int:
     """Bildirimi karara bağla; connect/bind'i KOPYALANMIŞ adresle yerine koy.
 
@@ -365,6 +390,9 @@ def _karar_ve_yerine_koy(notf) -> int:
     aile = struct.unpack_from('=H', ham, 0)[0]
     if not _yerel_mi(aile, ham):
         return ENETUNREACH if notf.nr == SYS_connect else EADDRNOTAVAIL
+    if notf.nr == SYS_connect and _dns_portu_mu(aile, ham):
+        # Yerel DNS aracısına erişim yok: ad çözümlemesi dışarı sızdırılamaz.
+        return ENETUNREACH
     pidfd = libc.syscall(ctypes.c_long(SYS_pidfd_open),
                          ctypes.c_int(notf.pid), ctypes.c_uint(0))
     if pidfd < 0:
@@ -596,20 +624,31 @@ class GuncellemeIslemi:
 
     def _run(self, args: list[str], *, cwd: Path | None = None, env: dict | None = None,
              timeout: int = 900) -> subprocess.CompletedProcess:
-        process = subprocess.Popen(args, cwd=cwd or self.repo, env=env, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True, start_new_session=True,
-                                   pass_fds=(self.fd,) if self.fd is not None else ())
+        # Bekçi her komut için ayrı subreaper'dır; setsid torunlarını da toplar.
+        # Dış ops bekçisi bu bekçiyi de sahiplenir. Timeout sonucu ancak ECHILD
+        # sonrasında gelir; dolayısıyla kurtarma canlı paket/test yazarıyla yarışmaz.
+        oku, yaz = os.pipe()
         try:
-            output, _ = process.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            # pip veya test süreç ağacı zaman aşımında venv'i değiştirmeyi
-            # sürdürmemeli. Tüm süreç grubunu durdur; fd kilidi de miras alınır.
             try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.communicate()
-            raise
+                process = subprocess.Popen(komut_agaci(args, timeout, tamam_fd=yaz),
+                                           cwd=cwd or self.repo, env=env,
+                                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                           text=True, start_new_session=True,
+                                           pass_fds=(yaz,) + ((self.fd,) if self.fd is not None else ()))
+            finally:
+                os.close(yaz)
+            output, _ = process.communicate()
+            os.set_blocking(oku, False)
+            try:
+                makbuz = os.read(oku, 1)
+            except BlockingIOError:
+                makbuz = b''
+        finally:
+            os.close(oku)
+        if makbuz != b'1' or process.returncode < 0:
+            raise BekciKaybi('İç bekçi temizliği doğrulamadı; dış kurtarmaya devrediliyor')
+        if process.returncode == 124:
+            raise subprocess.TimeoutExpired(args, timeout, output=output)
         return subprocess.CompletedProcess(args, process.returncode, output)
 
     def _git(self, *args: str) -> str:
@@ -621,6 +660,22 @@ class GuncellemeIslemi:
     def _kilit_al(self) -> int:
         (self.repo / 'data').mkdir(exist_ok=True)
         path = self.repo / 'data/.calisiyor.lock'
+        inherited = os.environ.pop('OTOXTRA_ISLEM_KILIT_FD', '')
+        if inherited:
+            try:
+                kaynak = int(inherited)
+                if kaynak < 3:
+                    raise ValueError('Geçersiz kilit FD')
+                st, hedef = os.fstat(kaynak), os.stat(path, follow_symlinks=False)
+                if (st.st_dev, st.st_ino) != (hedef.st_dev, hedef.st_ino):
+                    raise ValueError('Kilit inode uyuşmazlığı')
+                # Aynı OFD'de flock tekrar almak bloklamaz; bağımsız bir kilit açılmaz.
+                fcntl.flock(kaynak, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fd = os.dup(kaynak)
+                os.close(kaynak)
+                return fd
+            except (OSError, ValueError) as exc:
+                raise IslemHatasi('BOT_CALISIYOR', 'Devredilen kilit doğrulanamadı') from exc
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_NOFOLLOW', 0), 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -658,7 +713,10 @@ class GuncellemeIslemi:
             if extract.returncode:
                 raise IslemHatasi('TESTLER_BASARISIZ', 'Test ağacı açılamadı')
             env = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'HOME': str(stage),
-                   'LANG': 'C.UTF-8', 'PYTHONDONTWRITEBYTECODE': '1'}
+                   'LANG': 'C.UTF-8', 'PYTHONDONTWRITEBYTECODE': '1',
+                   # Güncelleyicinin E2E testleri dış test koşusuna aittir;
+                   # sağlık içinde tekrar sağlık izolasyonu kurulamaz.
+                   'OTOXTRA_SAGLIK_ICINDE': '1'}
             mod, ad_komut = izolasyon_bul()
             if mod == 'ad-alani':
                 # Üretim deposu ve veri alanı süreç için gizlenir; sanal ortam
@@ -774,7 +832,7 @@ exec "$1/venv-ro/bin/python" -m unittest discover -s tests -p 'test_*.py'
                 k.basariyla_bitir()
                 self.surum = (eski, hedef)
                 return 'GUNCELLENDI', 0
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired, BekciKaybi):
                 # Çocuk/grandchild süreçler kilidi miras almış olabilir.
                 # Günlük korunur; başlangıç kurtarması bağımsız kilitle bekler.
                 return 'YARIDA_KALDI', 2
@@ -785,6 +843,8 @@ exec "$1/venv-ro/bin/python" -m unittest discover -s tests -p 'test_*.py'
                     k.reddet()
                 k.kurtar()
                 return (exc.etiket if isinstance(exc, IslemHatasi) else 'GUNCELLEME_HATASI'), 2
+        except BekciKaybi:
+            return 'YARIDA_KALDI', 2
         except (KurtarmaHatasi, IslemHatasi, OSError, subprocess.SubprocessError):
             return 'GERI_ALMA_HATASI', 3
         finally:

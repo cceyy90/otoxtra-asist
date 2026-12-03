@@ -63,6 +63,8 @@ def git(cwd, *args):
                           capture_output=True, text=True).stdout.strip()
 
 
+@unittest.skipIf(os.environ.get('OTOXTRA_SAGLIK_ICINDE') == '1',
+                 'Güncelleme E2E: sağlık içinde değil, dış tam test koşusunda zorunlu')
 class TelegramGuncelleGeriAlE2E(unittest.TestCase):
     """Uçtan uca: Telegram komutu -> güvenli güncelleme/geri alma."""
 
@@ -81,7 +83,7 @@ class TelegramGuncelleGeriAlE2E(unittest.TestCase):
         (self.source / 'tests').mkdir()
         (self.source / 'tests' / 'test_gecer.py').write_text(GECER_TEST)
         (self.source / 'sunucu').mkdir()
-        for ad in ('guncelle.sh', 'guncelleme_islemi.py', 'surum_kurtarma.py'):
+        for ad in ('guncelle.sh', 'guncelleme_islemi.py', 'surum_kurtarma.py', 'islem_agaci.py'):
             shutil.copy2(DEPO / 'sunucu' / ad, self.source / 'sunucu' / ad)
         git(self.source, 'add', '.')
         git(self.source, 'commit', '-qm', 'v1')
