@@ -20,7 +20,7 @@
 Description=otoXtra golge haber toplama zamanlayici
 
 [Timer]
-OnCalendar=*-*-* 0-22/2:50:00
+OnCalendar=*-*-* 0..22/2:50:00
 Persistent=false
 Unit=otoxtra-golge.service
 
