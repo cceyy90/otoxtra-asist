@@ -5,14 +5,21 @@ Kurallar:
   - Mevcut data/.calisiyor.lock kilidini non-blocking flock ile kullanir; kilit mesgulse atlar.
   - Normal yayin akisinin hicbir bilesenine (calistirici, yayinci, Telegram bildirimi,
     last_check_time, pipeline.json ve posted_news.json) yan etki olusturmaz.
-  - Yalnizca news_cache.json ve data/shadow_metrics.json'a yazar.
+  - Yalnizca news_cache.json, data/shadow_metrics.json ve golge toplayiciya OZEL
+    data/shadow_nitter_health.json dosyalarina yazar.
     (/kontrol modunda ek olarak yalnizca gecici dizinlere yazar; bkz. kontrol_denetimi.)
   - fetch_all_feeds() yanindaki source_health kayitlari shadow_metrics.json'a islenir;
     nitter instance saglik kayitlarina (data/nitter_health.json) yan etki yapmaz.
+  - Golge cekisi sirasinda nitter instance sonuclari normal saglik kaydinin yerine
+    core.shadow_nitter_health kaydina yazilir; instance onceligi yalnizca bu
+    bagimsiz kayittan uretilir (normal sistemin saglik dosyasi okunmaz/yazilmaz).
 
 Kullanim:
     python -m core.shadow_collector           # tek golge toplama (systemd: otoxtra-golge.service)
     python -m core.shadow_collector --rapor   # olcum kayitlarini yazdirir, toplama yapmaz
+
+    Nitter instance onceligi bu calismada `core.shadow_nitter_health` kaydindan
+    uretilir; normal `data/nitter_health.json` okunmaz/yazilmaz.
 """
 
 from __future__ import annotations
@@ -27,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from core import news_cache, shadow_metrics
+from core import shadow_nitter_health
 from core.logger import log
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,45 +50,299 @@ class ShadowTimeout(BaseException):
     """Golge toplama sure sinirini asti. (BaseException: genel except Exception bloklarina takilmaz)"""
 
 
-def _default_fetch_articles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Ham feed haberlerini cekir; (makaleler, source_health) dondurur.
+# ── GOLGE NITTER ONCELIKLENDIRME (bagimsiz backend, yama YOK) ────────────────
+#
+# Normal sistemin saglik kaydi (data/nitter_health.json) ve modul fonksiyonlari
+# HICBIR ZAMAN degistirilmez. Bunun yerine `agents.fetcher_utils` icindeki iki
+# bagimsiz kanca (contextvar) YALNIZCA bu cekis baglaminda ayarlanir:
+#   * _NITTER_RESULT_RECORDER     -> instance sonuclari golge kaydina yazilir
+#   * _NITTER_CANDIDATE_PROVIDER  -> aday sirasi golge kaydindan uretilir
+# Kancalar contextvar oldugu icin yalnizca bu baglami (ve ondan kopyalanan
+# baglamlari) etkiler; ayni surecteki baska thread, lazy import ile alinan
+# referanslar ve sonraki cagrilar normal davranisa devam eder.
 
-    Yayin odaki filtreler BURADA UYGULANMAZ (ham veri toplanir). Nitter instance
-    saglik kayitlari (data/nitter_health.json) golge calismasindan etkilenmesin diye
-    _record_nitter_instance_result gecici olarak susturulur.
+_SHADOW_BACKEND_NOTE = (
+    "[SHADOW_COLLECT] Golge nitter onceliklendirmesi etkin: instance sirasi ve kayitlar "
+    "yalnizca data/shadow_nitter_health.json uzerinden (bagimsiz backend)."
+)
+
+
+def _shadow_nitter_prioritization_enabled() -> bool:
+    """Golge tarafinda bagimsiz nitter onceliklendirmesi acik mi (varsayilan: acik)?"""
+    raw = os.environ.get("SHADOW_NITTER_PRIORITY")
+    if raw is None:
+        return True
+    return str(raw).strip().lower() not in {"false", "0", "no", "off"}
+
+
+def _shadow_candidate_hosts(fu, feed_url: str, rotation_mode=None,
+                            max_candidates: Optional[int] = None) -> list:
+    """Normal sistemin aday URETIM mantigini bozmadan host listesini onceliklendirir.
+
+    Once normal `_nitter_candidate_urls` mantigi `use_normal_health=False` ile
+    cagrilir: emekli instance elemesi, self-host ilk aday kurali, sorgu korunumu
+    ve aday limiti aynen gecerli olur; normal saglik kaydi (data/nitter_health.json
+    ve bellek onbellegi) OKUNMAZ. Sonra host'lar golge saglik kaydina gore
+    yeniden siralanir. URL'ler YENIDEN KURULMAZ: her host icin kaynagin orijinal
+    aday URL'si korunur (ozel port/http semasi kaybolmaz) ve self-host instance
+    saglik puanindan bagimsiz olarak ilk sirada kalir.
+    """
+    from urllib.parse import urlparse
+
+    # Kancasiz normal uretim (saglayici kendini tekrar tetiklemesin) + normal
+    # saglik kaydi okunmaz.
+    try:
+        base_candidates = list(
+            fu._nitter_candidate_urls_base(feed_url, rotation_mode=rotation_mode,
+                                           max_candidates=max_candidates,
+                                           use_normal_health=False) or []
+        )
+    except TypeError:
+        # Eski imzali (use_normal_health almayan) fetcher_utils: normal uretim.
+        base_candidates = list(
+            fu._nitter_candidate_urls_base(feed_url, rotation_mode=rotation_mode,
+                                           max_candidates=max_candidates) or []
+        )
+    if not base_candidates:
+        return []
+
+    source_host = fu._normalize_instance_host(urlparse(feed_url or "").netloc)
+    pool_hosts = set(fu._nitter_instance_hosts() or [])
+    retired = getattr(fu, "_RETIRED_NITTER_INSTANCE_HOSTS", frozenset())
+
+    # host -> orijinal URL (yeniden kurma YOK; port/sema/sorgu aynen korunur)
+    urls_by_host: dict = {}
+    for url in base_candidates:
+        host = fu._normalize_instance_host(urlparse(url or "").netloc)
+        if host and host not in urls_by_host:
+            urls_by_host[host] = url
+    if not urls_by_host:
+        return base_candidates
+
+    self_host = source_host if (source_host and source_host not in pool_hosts
+                                and source_host not in retired) else ""
+    plan = shadow_nitter_health.plan_hosts(list(urls_by_host))
+    ordered = [h for h in plan["order"] if h in urls_by_host]
+
+    # Self-host (havuz disi) instance kullanici tercihidir: saglik puani onu
+    # geriye atamaz/silemez; normal toplayicida oldugu gibi her zaman ilk aday.
+    if self_host and self_host in urls_by_host:
+        if self_host in ordered:
+            ordered.remove(self_host)
+        ordered.insert(0, self_host)
+
+    if not ordered:
+        return base_candidates
+    return [urls_by_host[host] for host in ordered]
+
+
+class _ShadowNitterBackend:
+    """Golge cekisi icin bagimsiz saglik backend'i (normal fonksiyonlara dokunmaz).
+
+    Kullanim:
+        backend = _ShadowNitterBackend()
+        with backend:
+            articles, health = agent_fetcher.fetch_all_feeds()
+        backend.stats  # {"attempted_hosts": [...], "errors": {...}}
+    """
+
+    def __init__(self, enabled: Optional[bool] = None):
+        self.enabled = _shadow_nitter_prioritization_enabled() if enabled is None else bool(enabled)
+        self.stats: dict[str, Any] = {"attempted_hosts": [], "errors": {}}
+        self._tokens: Optional[dict] = None
+
+    def __bool__(self) -> bool:
+        """`if backend:` -> kancalar gercekten ayarlandi mi?"""
+        return self._tokens is not None
+
+    def __enter__(self):
+        if not self.enabled:
+            return self
+        from agents import fetcher_utils
+
+        if not hasattr(fetcher_utils, "_set_nitter_health_backend"):
+            # Kanca API'si yok (ornek: testte taklit edilmis modul nesnesi):
+            # toplama devam eder, yalnizca onceliklendirme uygulanmaz.
+            log("[SHADOW_COLLECT] Nitter kanca API'si bulunamadi; onceliklendirme atlandi", "WARNING")
+            return self
+        self._tokens = fetcher_utils._set_nitter_health_backend(
+            recorder=self.record, candidate_provider=self.candidates
+        )
+        log(_SHADOW_BACKEND_NOTE, "INFO")
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        from agents import fetcher_utils
+
+        tokens, self._tokens = self._tokens, None
+        reset = getattr(fetcher_utils, "_reset_nitter_health_backend", None)
+        if reset is not None:
+            reset(tokens)
+        return False
+
+    # -- kanca fonksiyonlari ------------------------------------------------ #
+    def record(self, host, success, reason="", status_code=None, blocked=False, article_count=0):
+        """Normal `_record_nitter_instance_result` sozlesmesini tasir (ayni donus)."""
+        normalized = str(host or "").strip().lower()
+        stats = self.stats
+        if normalized and normalized not in stats["attempted_hosts"]:
+            stats["attempted_hosts"].append(normalized)
+        if not success:
+            error_class = shadow_nitter_health.classify_result(
+                reason=reason, status_code=status_code, attempted=True
+            )
+            stats["errors"][error_class] = stats["errors"].get(error_class, 0) + 1
+        # `blocked` bilincli olarak YOK SAYILIR: golge tarafinda kalici devre disi
+        # birakma yoktur, bekletme suresi hata sinifindan hesaplanir.
+        entry = shadow_nitter_health.record_result(
+            host, success=success, reason=reason, status_code=status_code,
+            article_count=article_count if success else 0,
+        )
+        if success:
+            return "ok"
+        state = shadow_nitter_health.host_status(entry)
+        if state == shadow_nitter_health.STATE_COOLDOWN:
+            return "blocked"
+        if state == shadow_nitter_health.STATE_DEGRADED:
+            return "degraded"
+        return "ok"
+
+    def candidates(self, feed_url, rotation_mode=None, max_candidates=None):
+        """Normal aday listesini golge onceligine gore siralar (hata -> normal)."""
+        from agents import fetcher_utils
+
+        return _shadow_candidate_hosts(fetcher_utils, feed_url, rotation_mode, max_candidates)
+
+
+def _shadow_nitter_report(stats: Optional[dict], articles: list) -> dict:
+    """Golge toplama raporuna eklenecek nitter ozeti (shadow_metrics ile uyumlu).
+
+    Alanlar geriye donuk uyumludur: eski kayitlarda bu blok yoktur, okuyan taraf
+    `.get("nitter")` ile kontrol eder.
+    """
+    stats = stats if isinstance(stats, dict) else {}
+    attempted = list(stats.get("attempted_hosts") or [])
+    errors = dict(stats.get("errors") or {})
+    per_host: dict[str, int] = {}
+    for article in articles or []:
+        if not isinstance(article, dict):
+            continue
+        host = str(article.get("source_instance") or "").strip().lower()
+        if not host:
+            continue
+        per_host[host] = per_host.get(host, 0) + 1
+    productive = sorted(per_host.items(), key=lambda item: (-item[1], item[0]))
+    failed = sorted(
+        {host for host in attempted if host not in per_host}
+    )
+    snapshot = shadow_nitter_health.snapshot_for_report()
+    return {
+        "attempted_instances": len(attempted),
+        "successful_instances": len(per_host),
+        "failed_instances": len(failed),
+        "attempted": attempted,
+        "successful": [host for host, _count in productive],
+        "failed": failed,
+        "articles_per_instance": per_host,
+        "top_instance": productive[0][0] if productive else "",
+        "error_counts": errors,
+        "selection_source": "shadow_health" if attempted else "none",
+        "health_snapshot": snapshot,
+    }
+
+
+
+# Son cekisten kalan nitter ozeti: `_default_fetch_articles()` geriye donuk
+# uyumluluk icin 2'li tuple dondurdugu icin ozet burada tasinir. Her cekisten
+# once temizlenir; yalnizca ayni surecteki son cekis icin gecerlidir.
+_LAST_NITTER_REPORT: dict[str, Any] = {}
+
+
+def _default_fetch_articles_with_stats() -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    """Ham feed haberlerini cekir; (makaleler, source_health, nitter_ozeti) dondurur.
+
+    Yayin odaki filtreler BURADA UYGULANMAZ (ham veri toplanir). Normal Nitter
+    saglik kaydi (data/nitter_health.json) bu cekisten etkilenmez: cekis boyunca
+    yalnizca `_ShadowNitterBackend` (contextvar kancalari) etkindir; modul
+    fonksiyonlari hicbir zaman degistirilmez.
     """
     import agents.agent_fetcher as agent_fetcher
-    import agents.fetcher_utils as fetcher_utils
 
-    orig_af = getattr(agent_fetcher, "_record_nitter_instance_result", None)
-    orig_fu = getattr(fetcher_utils, "_record_nitter_instance_result", None)
-    noop = lambda *args, **kwargs: None
-
-    try:
-        if orig_af is not None:
-            agent_fetcher._record_nitter_instance_result = noop
-        if orig_fu is not None:
-            fetcher_utils._record_nitter_instance_result = noop
+    backend = _ShadowNitterBackend()
+    with backend:
         articles, source_health = agent_fetcher.fetch_all_feeds()
-        return articles or [], source_health or {}
-    finally:
-        if orig_af is not None:
-            agent_fetcher._record_nitter_instance_result = orig_af
-        if orig_fu is not None:
-            fetcher_utils._record_nitter_instance_result = orig_fu
+        payload = articles or [], source_health or {}
+        return payload[0], payload[1], _shadow_nitter_report(backend.stats, payload[0])
 
 
-def _normalize_provider_result(result: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Provider sonucunu (makaleler, source_health) ciftine cevirir.
+def _default_fetch_articles() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Geriye donuk uyumlu sarmalayici: (makaleler, source_health) dondurur.
 
-    Geriye donuk uyumluluk: yalnizca liste donen provider'lar da kabul edilir
-    (source_health o zaman bos sayilir).
+    Nitter ozeti `_LAST_NITTER_REPORT` uzerinden `run_shadow_collect`'a tasinir;
+    boylece bu fonksiyonu sahteleyen cagiranlar da eskisi gibi calisir.
+    """
+    articles, source_health, nitter_report = _default_fetch_articles_with_stats()
+    _LAST_NITTER_REPORT.clear()
+    if nitter_report:
+        _LAST_NITTER_REPORT.update(nitter_report)
+    return articles, source_health
+
+
+def _normalize_provider_result(result: Any) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    """Provider sonucunu (makaleler, source_health, nitter_ozeti) ucluye cevirir.
+
+    Geriye donuk uyumluluk: yalnizca liste donen provider'lar kabul edilir
+    (source_health o zaman bos, nitter ozeti provider'in saglik kaydindan
+    turetilemez -> sifir sayilir).
     """
     if isinstance(result, tuple):
         articles = result[0] if len(result) >= 1 else []
         health = result[1] if len(result) >= 2 and isinstance(result[1], dict) else {}
-        return list(articles or []), dict(health or {})
-    return list(result or []), {}
+        nitter = result[2] if len(result) >= 3 and isinstance(result[2], dict) else {}
+        return list(articles or []), dict(health or {}), dict(nitter or {})
+    return list(result or []), {}, {}
+
+
+def _provider_nitter_report(articles: list[dict[str, Any]],
+                            source_health: dict[str, Any]) -> dict[str, Any]:
+    """Provider nitter ozeti vermediyse makale/kaynak sagligindan ozet turetir.
+
+    Boylece eski imzali provider'lar da raporlanabilir; hic nitter verisi yoksa
+    alanlar sifir kalir (geriye donuk uyumlu).
+    """
+    instances: list[str] = []
+    per_host: dict[str, int] = {}
+    for article in articles or []:
+        if not isinstance(article, dict):
+            continue
+        host = str(article.get("source_instance") or "").strip().lower()
+        if not host:
+            continue
+        if host not in instances:
+            instances.append(host)
+        per_host[host] = per_host.get(host, 0) + 1
+    for info in (source_health or {}).values():
+        if not isinstance(info, dict):
+            continue
+        host = str(info.get("instance") or "").strip().lower()
+        if host and host not in instances:
+            instances.append(host)
+    if not instances:
+        return {}
+    return {
+        "attempted_instances": len(instances),
+        "successful_instances": len(per_host),
+        "failed_instances": 0,
+        "attempted": instances,
+        "successful": sorted(per_host, key=lambda h: (-per_host[h], h)),
+        "failed": [],
+        "articles_per_instance": per_host,
+        "top_instance": max(per_host, key=per_host.get) if per_host else "",
+        "error_counts": {},
+        "selection_source": "provider",
+        "health_snapshot": shadow_nitter_health.snapshot_for_report(),
+    }
+
 
 
 def _source_health_stats(source_health: dict[str, Any]) -> dict[str, int]:
@@ -135,8 +397,11 @@ def run_shadow_collect(
 
         log("[SHADOW_COLLECT] Basladi: golge haber toplama.", "INFO")
         provider = articles_provider or _default_fetch_articles
+        _LAST_NITTER_REPORT.clear()
         try:
-            articles, source_health = _normalize_provider_result(provider())
+            articles, source_health, nitter_report = _normalize_provider_result(provider())
+            if not nitter_report and _LAST_NITTER_REPORT:
+                nitter_report = dict(_LAST_NITTER_REPORT)
             stats = news_cache.upsert_articles(articles)
         except ShadowTimeout:
             raise
@@ -153,6 +418,8 @@ def run_shadow_collect(
             }
 
         health_stats = _source_health_stats(source_health)
+        if not nitter_report:
+            nitter_report = _provider_nitter_report(articles, source_health)
         duration = round(time.monotonic() - started, 3)
         log(
             f"[SHADOW_COLLECT] Tamamlandi ({duration:.1f}s): cekilen={len(articles)}, "
@@ -162,7 +429,18 @@ def run_shadow_collect(
             f"bos:{health_stats['no_entries']} devre_disi:{health_stats['disabled']}",
             "INFO",
         )
-        _record_run_safe({
+        if nitter_report:
+            log(
+                "[SHADOW_COLLECT] Nitter: denenen={} basarili={} hatali={} en_verimli={} secim={}".format(
+                    nitter_report.get("attempted_instances", 0),
+                    nitter_report.get("successful_instances", 0),
+                    nitter_report.get("failed_instances", 0),
+                    nitter_report.get("top_instance", "") or "-",
+                    nitter_report.get("selection_source", "none"),
+                ),
+                "INFO",
+            )
+        record = {
             "status": "ok",
             "started_at": started_at,
             "duration_seconds": duration,
@@ -173,11 +451,19 @@ def run_shadow_collect(
             "total_cached": stats["total_cached"],
             "sources": health_stats,
             "source_health": source_health,
-        })
-        return {
+        }
+        # Geriye donuk uyumluluk: eski kayitlarda "nitter" blogu yoktur; yeni
+        # kayitlarda varsa shadow_metrics.json'a aynen islenir.
+        if nitter_report:
+            record["nitter"] = nitter_report
+        _record_run_safe(record)
+        result = {
             "skipped": False, "status": "ok", "fetched": len(articles), **stats,
             "duration_seconds": duration, "sources": health_stats, "source_health": source_health,
         }
+        if nitter_report:
+            result["nitter"] = nitter_report
+        return result
     finally:
         try:
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
@@ -404,6 +690,22 @@ def _rapor_yaz(son: int) -> int:
                 bilgi = bilgi if isinstance(bilgi, dict) else {"status": str(bilgi)}
                 print(f"    {ad}: durum={bilgi.get('status', '?')} adet={bilgi.get('count', 0)} "
                       f"ayrinti={bilgi.get('detail', '')}")
+        nitter = son_kayit.get("nitter") if isinstance(son_kayit.get("nitter"), dict) else None
+        if nitter:
+            print(
+                "  son calisma nitter (golge onceligi): "
+                f"denenen={nitter.get('attempted_instances', 0)} "
+                f"basarili={nitter.get('successful_instances', 0)} "
+                f"hatali={nitter.get('failed_instances', 0)} "
+                f"en_verimli={nitter.get('top_instance', '') or '-'} "
+                f"secim={nitter.get('selection_source', '') or '-'}"
+            )
+            hatalar = nitter.get("error_counts") or {}
+            if hatalar:
+                print("    hata turleri: " + ", ".join(f"{k}={v}" for k, v in sorted(hatalar.items())))
+            haberler = nitter.get("articles_per_instance") or {}
+            if haberler:
+                print("    instance basina haber: " + ", ".join(f"{k}={v}" for k, v in haberler.items()))
     if bozuk_hata is not None:
         print(
             f"UYARI: Olcum dosyasi BOZUK/okunamiyor ({bozuk_hata}). Rapor modu dosyaya "

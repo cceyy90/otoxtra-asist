@@ -41,6 +41,7 @@ except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kokten) cagris
     from netguard import no_network as _no_network, forbid_imports as _forbid_imports
 
 from core import kontrol_probes, news_cache, shadow_collector, shadow_metrics
+from core import shadow_nitter_health
 
 DEPO = Path(__file__).resolve().parent.parent
 SYSTEMD = DEPO / "sunucu" / "systemd"
@@ -368,6 +369,8 @@ class GolgeYanEtkiSinirlari(unittest.TestCase):
                      patch.object(news_cache, "CACHE_FILE", str(root / "data" / "news_cache.json")), \
                      patch.object(shadow_metrics, "METRICS_FILE", str(root / "data" / "shadow_metrics.json")), \
                      patch.object(shadow_collector, "LOCK_FILE", str(root / "data" / ".calisiyor.lock")), \
+                     patch.object(shadow_nitter_health, "SHADOW_HEALTH_FILE",
+                                  str(root / "data" / "shadow_nitter_health.json")), \
                      patch.object(helpers, "get_project_root", lambda: str(root)), \
                      patch.object(state_manager, "_PIPELINE_PATH", str(pipeline)), \
                      patch.object(agent_fetcher, "fetch_all_feeds", side_effect=sahte_fetch_all_feeds), \
@@ -1039,8 +1042,9 @@ class GercekToplamaGuvenligi(unittest.TestCase):
                          msg="zaman asimindan sonra kilit serbest birakilmali")
         self.assertEqual(sonuc.get("status"), "ok")
 
-    def test_zaman_asiminda_nitter_yamalari_eski_haline_doner(self):
-        """_default_fetch_articles icindeki monkeypatch'ler zaman asiminda da geri alinir."""
+    def test_zaman_asiminda_nitter_backend_kancasi_temizlenir(self):
+        """_default_fetch_articles cekisinde normal fonksiyonlar DEGISMEZ; zaman
+        asiminda bagimsiz backend kancasi (contextvar) temizlenir."""
         import signal
 
         import agents.agent_fetcher as agent_fetcher
@@ -1051,11 +1055,12 @@ class GercekToplamaGuvenligi(unittest.TestCase):
         durum = {}
 
         def uyuyan_fetch_all_feeds():
-            # Ceki sirasinda nitter kayit fonksiyonlari susturulmus olmali
-            durum["yamali"] = (
-                getattr(agent_fetcher, "_record_nitter_instance_result", None) is not orig_af
-                and getattr(fetcher_utils, "_record_nitter_instance_result", None) is not orig_fu
+            # Ceki sirasinda: fonksiyonlar ayni, backend kancasi etkin
+            durum["fonksiyonlar_ayni"] = (
+                getattr(agent_fetcher, "_record_nitter_instance_result", None) is orig_af
+                and getattr(fetcher_utils, "_record_nitter_instance_result", None) is orig_fu
             )
+            durum["kanca_etkin"] = fetcher_utils._NITTER_RESULT_RECORDER.get() is not None
             time.sleep(10)
             return ([], {})
 
@@ -1068,12 +1073,16 @@ class GercekToplamaGuvenligi(unittest.TestCase):
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
 
-        self.assertTrue(durum.get("yamali"),
-                        msg="cekiden once nitter kayit fonksiyonlari susturulmus olmali")
+        self.assertTrue(durum.get("fonksiyonlar_ayni"),
+                        msg="cekide normal nitter fonksiyonlari yamalanmamali")
+        self.assertTrue(durum.get("kanca_etkin"),
+                        msg="cekide bagimsiz backend kancasi etkin olmali")
         self.assertIs(getattr(agent_fetcher, "_record_nitter_instance_result", None), orig_af,
-                      msg="zaman asiminda da agent_fetcher yamasi geri alinmali")
+                      msg="agent_fetcher fonksiyonu ayni kalmali")
         self.assertIs(getattr(fetcher_utils, "_record_nitter_instance_result", None), orig_fu,
-                      msg="zaman asiminda da fetcher_utils yamasi geri alinmali")
+                      msg="fetcher_utils fonksiyonu ayni kalmali")
+        self.assertIsNone(fetcher_utils._NITTER_RESULT_RECORDER.get(),
+                          msg="zaman asiminda da backend kancasi temizlenmeli")
 
     def test_yarim_kalan_yazida_gecici_dosya_temizlenir_orijinal_tutarli(self):
         """Gercek yardimci (news_cache._atomic_write_json) uzerinden yazma kesintisi."""
