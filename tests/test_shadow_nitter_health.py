@@ -582,6 +582,70 @@ class AdayUretimi(_GeciciDizin):
         self.assertEqual(backend.stats["attempted_hosts"], ["kanca.example"])
         self.assertIsNone(fetcher_utils._NITTER_RESULT_RECORDER.get())
 
+    def test_bekleyen_adaylar_limiti_doldurunca_sonraki_saglikli_secenek_secinir(self):
+        """Regresyon: aday limiti SIRALAMADAN ONCE uygulanmamali.
+
+        Havuzun ilk 5 adayi (limit) beklemedeyken, siralama tum havuz uzerinde
+        yapilmali ve sonraki adaylardaki saglikli instance'lar secilmeli.
+        """
+        havuz = [f"inst{i}.example" for i in range(7)]
+        with patch.dict(os.environ, {"NITTER_INSTANCES": ",".join(havuz)}):
+            fetcher_utils.reset_nitter_health_state()
+            # Ilk 5 aday beklemede (429), 6. aday gecmiste basarili, 7. aday yeni.
+            for host in havuz[:5]:
+                snh.record_result(host, False, reason="http_429", status_code=429)
+            snh.record_result(havuz[5], True, article_count=4)
+            # Kaynak host havuzun uyesi -> self-host kurali devreye girmez.
+            with shadow_collector._ShadowNitterBackend():
+                hostlar = self._hosts(
+                    fetcher_utils._nitter_candidate_urls(f"https://{havuz[0]}/u/rss"))
+        self.assertIn(havuz[5], hostlar,
+                      msg="ilk 5 aday beklemedeyken sonraki saglikli aday secilmeli")
+        self.assertEqual(hostlar[0], havuz[5],
+                         msg="saglikli instance ilk aday olmali")
+        for host in havuz[:5]:
+            self.assertNotIn(host, hostlar, msg="beklemedeki instance denenmemeli")
+        self.assertLessEqual(len(hostlar), 5, msg="aday limiti korunmali")
+
+    def test_self_host_cooldown_ve_tum_havuz_bekletmede_de_ilk_kalir(self):
+        """Self-host cooldown/siralama disidir; aday limiti self-host'a uygulanmaz.
+
+        Iki durum: (1) self-host beklemede + havuz saglikli, (2) havuzun TAMAMI
+        beklemede (son care). Her iki durumda self-host ilk aday ve self-host
+        disinda en fazla `limit` (5) havuz adayi donmeli.
+        """
+        havuz = [f"p{i}.example" for i in range(7)]
+        kaynak = "https://kendi-sunucum.example:8080/u/rss"
+        with patch.dict(os.environ, {
+            "NITTER_INSTANCES": ",".join(havuz),
+            "NITTER_MAX_INSTANCES_PER_FEED": "5",
+        }):
+            fetcher_utils.reset_nitter_health_state()
+            # (1) self-host beklemede, havuzda saglikli bir instance var.
+            snh.record_result("kendi-sunucum.example", False,
+                              reason="http_429", status_code=429)
+            snh.record_result("p6.example", True, article_count=4)
+            with shadow_collector._ShadowNitterBackend():
+                urls = fetcher_utils._nitter_candidate_urls(kaynak)
+            self.assertEqual(urls[0], kaynak,
+                             msg="self-host beklemede olsa da ilk aday kalmali")
+            self.assertEqual(len(urls) - 1, 5,
+                             msg="self-host disinda tam 5 havuz adayi donmeli")
+            self.assertEqual(self._hosts(urls)[1], "p6.example",
+                             msg="havuz adaylari saglik sirasina gore gelmeli")
+
+            # (2) Havuzun tamami beklemede -> son care olarak yine denenir.
+            for host in havuz:
+                snh.record_result(host, False, reason="http_429", status_code=429)
+            with shadow_collector._ShadowNitterBackend():
+                urls = fetcher_utils._nitter_candidate_urls(kaynak)
+            self.assertEqual(urls[0], kaynak,
+                             msg="son care durumunda da self-host ilk aday kalmali")
+            self.assertEqual(len(urls) - 1, 5,
+                             msg="son care durumunda limit korunmali")
+            self.assertTrue(all(u.startswith("https://p") for u in urls[1:]),
+                            msg="son care yalnizca havuz adaylarini dondurmeli")
+
     def test_self_host_instance_golgede_de_ilk_aday_kalir(self):
         """R1 + R2: self-host onceligi korunur; URL yeniden kurulmaz (port/http korunur)."""
         snh.record_result("b.example", True, article_count=5)

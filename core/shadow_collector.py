@@ -79,35 +79,42 @@ def _shadow_candidate_hosts(fu, feed_url: str, rotation_mode=None,
                             max_candidates: Optional[int] = None) -> list:
     """Normal sistemin aday URETIM mantigini bozmadan host listesini onceliklendirir.
 
-    Once normal `_nitter_candidate_urls` mantigi `use_normal_health=False` ile
-    cagrilir: emekli instance elemesi, self-host ilk aday kurali, sorgu korunumu
-    ve aday limiti aynen gecerli olur; normal saglik kaydi (data/nitter_health.json
-    ve bellek onbellegi) OKUNMAZ. Sonra host'lar golge saglik kaydina gore
-    yeniden siralanir. URL'ler YENIDEN KURULMAZ: her host icin kaynagin orijinal
-    aday URL'si korunur (ozel port/http semasi kaybolmaz) ve self-host instance
-    saglik puanindan bagimsiz olarak ilk sirada kalir.
+    Sira ONEMLI: once TUM uygun instance havuzu uretilir (aday limiti
+    UYGULANMAZ), sonra host'lar golge saglik kaydina gore siralanir, en son
+    mevcut aday limiti uygulanir. Boylece ilk N aday beklemede olsa bile
+    havuzun geri kalanindaki saglikli instance'lar secilebilir.
+
+    Havuz uretimi normal `_nitter_candidate_urls_base` mantigini
+    `use_normal_health=False` ile kullanir: emekli instance elemesi, self-host
+    ilk aday kurali, sorgu korunumu aynen gecerli olur; normal saglik kaydi
+    (data/nitter_health.json ve bellek onbellegi) OKUNMAZ. URL'ler YENIDEN
+    KURULMAZ: her host icin kaynagin orijinal aday URL'si korunur (ozel
+    port/http semasi kaybolmaz).
     """
     from urllib.parse import urlparse
 
+    pool_hosts = set(fu._nitter_instance_hosts() or [])
+    # Limiti asmayan "tam havuz" istegi: havuz + olasi self-host adayi.
+    tam_havuz = max(len(pool_hosts) + 1, 1)
+
     # Kancasiz normal uretim (saglayici kendini tekrar tetiklemesin) + normal
-    # saglik kaydi okunmaz.
+    # saglik kaydi okunmaz. Aday limiti burada UYGULANMAZ.
     try:
         base_candidates = list(
             fu._nitter_candidate_urls_base(feed_url, rotation_mode=rotation_mode,
-                                           max_candidates=max_candidates,
+                                           max_candidates=tam_havuz,
                                            use_normal_health=False) or []
         )
     except TypeError:
         # Eski imzali (use_normal_health almayan) fetcher_utils: normal uretim.
         base_candidates = list(
             fu._nitter_candidate_urls_base(feed_url, rotation_mode=rotation_mode,
-                                           max_candidates=max_candidates) or []
+                                           max_candidates=tam_havuz) or []
         )
     if not base_candidates:
         return []
 
     source_host = fu._normalize_instance_host(urlparse(feed_url or "").netloc)
-    pool_hosts = set(fu._nitter_instance_hosts() or [])
     retired = getattr(fu, "_RETIRED_NITTER_INSTANCE_HOSTS", frozenset())
 
     # host -> orijinal URL (yeniden kurma YOK; port/sema/sorgu aynen korunur)
@@ -119,21 +126,32 @@ def _shadow_candidate_hosts(fu, feed_url: str, rotation_mode=None,
     if not urls_by_host:
         return base_candidates
 
+    # Normal toplayiciyla ayni limit semantigi: verilen deger yoksa feed basina
+    # varsayilan (NITTER_MAX_INSTANCES_PER_FEED).
+    limit = max_candidates if (isinstance(max_candidates, int) and max_candidates > 0) \
+        else fu._nitter_max_instances_per_feed()
+
     self_host = source_host if (source_host and source_host not in pool_hosts
                                 and source_host not in retired) else ""
     plan = shadow_nitter_health.plan_hosts(list(urls_by_host))
+    # plan["order"]: beklemede olmayanlar oncelik sirasiyla; havuzun TAMAMI
+    # beklemedeyse son care olarak hepsi (all_in_cooldown_fallback) doner.
     ordered = [h for h in plan["order"] if h in urls_by_host]
+    if not ordered:
+        # Plan sirasi bos kaldi (tum adaylar plan disi): normal uretim sirasina
+        # dus. Self-host kurali ve limit asagida aynen uygulanir; self-host yoksa
+        # sonuc base_candidates[:limit] ile birebir aynidir.
+        ordered = list(urls_by_host)
 
     # Self-host (havuz disi) instance kullanici tercihidir: saglik puani onu
-    # geriye atamaz/silemez; normal toplayicida oldugu gibi her zaman ilk aday.
+    # geriye atamaz/silemez; normal toplayicida oldugu gibi her zaman ilk aday
+    # ve limit sayimina DAHIL DEGIL.
     if self_host and self_host in urls_by_host:
-        if self_host in ordered:
-            ordered.remove(self_host)
-        ordered.insert(0, self_host)
-
-    if not ordered:
-        return base_candidates
-    return [urls_by_host[host] for host in ordered]
+        digerleri = [h for h in ordered if h != self_host]
+        secilen = [self_host] + digerleri[:limit]
+    else:
+        secilen = ordered[:limit]
+    return [urls_by_host[host] for host in secilen]
 
 
 class _ShadowNitterBackend:
