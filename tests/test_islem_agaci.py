@@ -192,7 +192,6 @@ def hook(stage):
         Path(sys.argv[7], 'inline-recovery').touch()
 u.hook=hook
 u.paket_kur_hook=install
-u.saglik_hook=lambda:None
 result=u.uygula()
 root=Path(sys.argv[7])
 (root/'updater-result').write_text(json.dumps({
@@ -316,7 +315,6 @@ def install():
     Path(sys.argv[6]).write_text('VERSION = "new"\\n')
     u._run(['/usr/bin/python3',str(root/'lockless.py'),str(root),str(u.fd)])
 u.paket_kur_hook=install
-u.saglik_hook=lambda:None
 result=u.uygula()
 (root/'updater-done').write_text(json.dumps({'result':result,'fd_closed':u.fd is None}))
 '''

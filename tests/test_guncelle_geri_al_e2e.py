@@ -29,12 +29,8 @@ SAHTE_TELEGRAM = types.ModuleType('platforms.telegram')
 SAHTE_TELEGRAM._sanitize_log_text = (
     lambda metin, bot_token='', limit=400: metin[-limit:])
 
-BASARISIZ_TEST = (
-    'import unittest\n'
-    'class Bilerek(unittest.TestCase):\n'
-    '    def test_basarisiz(self):\n'
-    '        self.fail("bilerek basarisiz surum")\n'
-)
+# pip bu satiri ag olmadan, saniyesinde reddeder (PAKET_HATASI icin guvenilir tetik).
+BOZUK_REQUIREMENTS = 'gecersiz-istek!!!bozuk\n'
 GECER_TEST = (
     'import unittest\n'
     'class Gecer(unittest.TestCase):\n'
@@ -100,10 +96,12 @@ class TelegramGuncelleGeriAlE2E(unittest.TestCase):
         (self.repo / 'queue').mkdir()
         (self.repo / 'queue' / 'pipeline.json').write_text('{"queue": 1}')
 
-    def surum_ekle(self, etiket, icerik, test_ekle=None):
+    def surum_ekle(self, etiket, icerik, test_ekle=None, paket_icerigi=None):
         (self.source / 'app.py').write_text(icerik)
         if test_ekle:
             (self.source / 'tests' / 'test_bilerek_basarisiz.py').write_text(test_ekle)
+        if paket_icerigi is not None:
+            (self.source / 'requirements.txt').write_text(paket_icerigi)
         git(self.source, 'add', '.')
         git(self.source, 'commit', '-qm', etiket)
         git(self.source, 'push', '-q', str(self.remote), 'HEAD:main')
@@ -152,15 +150,17 @@ class TelegramGuncelleGeriAlE2E(unittest.TestCase):
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), hedef)
         self.kalici_korundu()
 
-    # -- 3) başarısız sağlık kontrolü -> otomatik geri dönüş -------------------
-    def test_3_guncelle_basarisiz_saglik_otomatik_geri_donus(self):
+    # -- 3) başarısız paket kurulumu -> otomatik geri dönüş -------------
+    def test_3_guncelle_paket_hatasi_otomatik_geri_donus(self):
         self._fixture()
         self.surum_ekle('v2', 'v2\n')
         self.komut('guncelle')
         v2 = git(self.repo, 'rev-parse', 'HEAD')
-        v3 = self.surum_ekle('v3', 'v3\n', test_ekle=BASARISIZ_TEST)
+        v3 = self.surum_ekle('v3', 'v3\n', paket_icerigi=BOZUK_REQUIREMENTS)
         yeniden, mesaj = self.komut('guncelle')
         self.assertIn('ESKİ sürüme dönüldü', mesaj)
+        self.assertIn('Sürüm:', mesaj)          # denenen -> geri dönülen sürüm
+        self.assertIn('/kontrol', mesaj)                # haber toplama denemesi ipucu
         self.assertTrue(yeniden)
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), v2)   # otomatik geri dönüş
         self.assertEqual((self.repo / 'app.py').read_text(), 'v2\n')
@@ -228,7 +228,7 @@ class TelegramGuncelleGeriAlE2E(unittest.TestCase):
         self.kalici_korundu()
         self.komut('geri_al')
         self.kalici_korundu()
-        self.surum_ekle('v3', 'v3\n', test_ekle=BASARISIZ_TEST)
+        self.surum_ekle('v3', 'v3\n', paket_icerigi=BOZUK_REQUIREMENTS)
         self.komut('guncelle')
         self.kalici_korundu()
         self.assertFalse((self.state / 'islem.json').exists())

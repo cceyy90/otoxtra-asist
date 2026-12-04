@@ -6,6 +6,7 @@ Kurallar:
   - Normal yayin akisinin hicbir bilesenine (calistirici, yayinci, Telegram bildirimi,
     last_check_time, pipeline.json ve posted_news.json) yan etki olusturmaz.
   - Yalnizca news_cache.json ve data/shadow_metrics.json'a yazar.
+    (/kontrol modunda ek olarak yalnizca gecici dizinlere yazar; bkz. kontrol_denetimi.)
   - fetch_all_feeds() yanindaki source_health kayitlari shadow_metrics.json'a islenir;
     nitter instance saglik kayitlarina (data/nitter_health.json) yan etki yapmaz.
 
@@ -238,6 +239,127 @@ def _setup_file_logging() -> None:
         )
 
 
+def _kontrol_raporu(sonuc: dict) -> tuple:
+    """run_shadow_collect sonucunu kaynak bazlı okunur rapora çevirir.
+
+    Dönüş: (SONUC etiketi, Telegram'a gönderilecek gövde).
+    """
+    if sonuc.get("skipped"):
+        return "KONTROL_MESGUL", (
+            "Kaynak denemesi yapılmadı: ortak kilit meşgul "
+            "(yayın/güncelleme/yedek sürüyor)."
+        )
+    if sonuc.get("status") == "error":
+        return "KONTROL_HATA", ("Toplama hatası: " + str(sonuc.get("error", "")))[:400]
+
+    kaynaklar = sonuc.get("source_health") or {}
+    stats = sonuc.get("sources") or _source_health_stats(kaynaklar)
+    satirlar = [
+        f"Kaynaklar: toplam {stats['total']} \u2014 başarılı {stats['ok']}, "
+        f"hatalı {stats['error']}, boş {stats['no_entries']}, "
+        f"devre dışı {stats['disabled']}",
+        f"Çekilen haber: {sonuc.get('fetched', 0)} "
+        f"(yeni {sonuc.get('added', 0)}, mükerrer {sonuc.get('skipped_duplicate', 0)})",
+    ]
+    if kaynaklar:
+        satirlar.append("Kaynak detayı:")
+        for ad in sorted(kaynaklar):
+            bilgi = kaynaklar[ad]
+            if not isinstance(bilgi, dict):
+                bilgi = {"status": str(bilgi)}
+            durum = str(bilgi.get("status", "?"))
+            adet = bilgi.get("count", 0)
+            ayrinti = str(bilgi.get("detail", "") or "")
+            if bilgi.get("instance"):
+                ayrinti = (ayrinti + " " + str(bilgi["instance"])).strip()
+            ek_s = f" \u2014 {ayrinti}" if ayrinti else ""
+            satirlar.append(f"- {ad}: {durum} ({adet} haber){ek_s}")
+    return "KONTROL_TAMAM", "\n".join(satirlar)
+
+
+def _kontrol_alanlari() -> list:
+    """/kontrol icin 2-5 numarali alanlari calistirir; her alanin kendi sonuc
+    satirlari doner. Alanlar bagimsizdir: biri cokerse digerleri etkilenmez;
+    coken alan kendi icinde hata satiriyla raporlanir."""
+    from core import kontrol_probes
+
+    plan = (
+        ("2/5 \u0130\u00e7erik \u00fcretimi", kontrol_probes.alan_icerik_uretimi),
+        ("3/5 G\u00f6rsel \u00fcretimi (yaln\u0131z yerel)", kontrol_probes.alan_gorsel_uretimi),
+        ("4/5 Instagram (salt okunur)", kontrol_probes.alan_instagram),
+        ("5/5 Yay\u0131n \u00f6nko\u015fullar\u0131", kontrol_probes.alan_yayin_onkosullari),
+    )
+    alanlar = []
+    for baslik, fonk in plan:
+        try:
+            satirlar = list(fonk())
+        except Exception as exc:
+            satirlar = ["\u2716 Kontrol \u00e7al\u0131\u015ft\u0131r\u0131lamad\u0131 ({})".format(type(exc).__name__)]
+        alanlar.append((baslik, satirlar))
+    return alanlar
+
+
+def kontrol_denetimi() -> int:
+    """Telegram /kontrol icin 5 alanli denetim: her alanin SONUCU AYRI AYRI raporlanir.
+
+    1/5 Haber kaynaklari: golge toplama altyapisiyla gercek feed cekimi (ayni
+       kilit disiplini ve yan etki siniri: yalnizca news_cache.json +
+       data/shadow_metrics.json).
+    2-5: core.kontrol_probes alanlari (kucuk AI cagrisi, YALNIZ YEREL gorsel
+       uretimi, Instagram SALT OKUNUR GET, yerel yayin onkosul denetimi).
+    Yayin yapilmaz; kuyruk, posted_news.json ve yayin durumu DEGISMEZ.
+    Yayinla dogrulanamayan kosullar asla basarili gosterilmez; daima
+    "gercek yayinla dogrulanmadi" etiketiyle raporlanir.
+    Zaman asimi: KONTROL_ZAMAN_ASIMI saniye (varsayilan 540).
+    """
+    try:
+        from core.env_loader import load_env
+        load_env()  # .env + config/runtime.env; tekrar cagirma zararsizdir
+    except Exception:
+        pass
+    try:
+        zaman = float(os.environ.get("KONTROL_ZAMAN_ASIMI", "540"))
+    except ValueError:
+        zaman = 540.0
+    import io
+    signal.signal(signal.SIGALRM, _on_alarm)
+    signal.alarm(max(1, int(zaman)))
+    # Tek bogaz noktasi: surec ici TUM log/cikti tamponlanir; sonunda sirlardan
+    # arindirilarak yazilir. Boylece anahtar/token degerleri log satirlarina
+    # bile gecemez (Telegram mesaji ve loglar bu ciktidan turetilir).
+    gercek_cikti, gercek_hata = sys.stdout, sys.stderr
+    tampon = io.StringIO()
+    sys.stdout = sys.stderr = tampon
+    try:
+        sonuc = run_shadow_collect()
+        etiket, govde1 = _kontrol_raporu(sonuc)
+        if etiket == "KONTROL_MESGUL":
+            govde = govde1
+        else:
+            parcalar = ["1/5 Haber kaynaklar\u0131 (ger\u00e7ek \u00e7ekim)", govde1]
+            for baslik, satirlar in _kontrol_alanlari():
+                parcalar.append(baslik)
+                parcalar.extend(satirlar)
+            govde = "\n".join(parcalar)
+        kod = 1 if etiket == "KONTROL_HATA" else 0
+    except ShadowTimeout:
+        etiket = "KONTROL_ZAMAN_ASIMI"
+        govde = f"Deneme {zaman:.0f} saniyeyi a\u015ft\u0131; rapor tamamlanamad\u0131."
+        kod = 124
+    except Exception as exc:
+        etiket = "KONTROL_HATA"
+        govde = f"Beklenmeyen hata: {type(exc).__name__}: {exc}"[:400]
+        kod = 1
+    finally:
+        signal.alarm(0)
+        sys.stdout, sys.stderr = gercek_cikti, gercek_hata
+    from core.kontrol_probes import sirlari_maskele
+    print(sirlari_maskele(tampon.getvalue()), end="")
+    print(sirlari_maskele(govde))
+    print(f"SONUC: {etiket}")
+    return kod
+
+
 def _rapor_yaz(son: int) -> int:
     """Olcum kayitlarini (salt okunur) yazdirir; dosya sistemine HIC dokunmaz.
 
@@ -302,11 +424,16 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     parser = argparse.ArgumentParser(description="otoXtra golge haber toplayici")
     parser.add_argument("--rapor", action="store_true", help="Olcum kayitlarini yazdir; toplama yapma")
+    parser.add_argument("--kontrol", action="store_true",
+                        help="Kaynak denemesi: gercek feed cek, kaynak bazli raporla; yayin yapma")
     parser.add_argument("--son", type=int, default=10, help="--rapor ile son N calismayi goster")
     args = parser.parse_args(argv)
 
     from core.env_loader import load_env
     load_env()
+
+    if args.kontrol:
+        return kontrol_denetimi()
 
     if args.rapor:
         return _rapor_yaz(args.son)

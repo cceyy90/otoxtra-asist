@@ -42,7 +42,7 @@ def child_update(repo, venv, state, phase, event):
         if stage == phase:
             event.set()
             signal.pause()
-    update = GuncellemeIslemi(repo, venv, state, hook=hook, paket_kur=install, saglik=lambda: None)
+    update = GuncellemeIslemi(repo, venv, state, hook=hook, paket_kur=install)
     update.uygula()
 
 
@@ -55,7 +55,7 @@ def child_slow_update(repo, venv, state, ready, release):
             result = self._run(['/usr/bin/python3', '-c', script, str(ready), str(release)], timeout=60)
             if result.returncode:
                 raise IslemHatasi('PAKET_HATASI', result.stdout)
-    SlowUpdate(repo, venv, state, saglik=lambda: None).uygula()
+    SlowUpdate(repo, venv, state).uygula()
 
 
 class AdayEntegrasyon(unittest.TestCase):
@@ -99,9 +99,9 @@ class AdayEntegrasyon(unittest.TestCase):
     def install(self):
         (self.site / 'localdependency.py').write_text('VERSION = "new"\n')
 
-    def update(self, *, health=lambda: None, hook=None):
-        return GuncellemeIslemi(self.repo, self.venv, self.state,
-                                 hook=hook, paket_kur=self.install, saglik=health)
+    def update(self, *, paket_kur=None, hook=None):
+        return GuncellemeIslemi(self.repo, self.venv, self.state, hook=hook,
+                                 paket_kur=self.install if paket_kur is None else paket_kur)
 
     def version(self):
         return (self.site / 'localdependency.py').read_text()
@@ -117,24 +117,6 @@ class AdayEntegrasyon(unittest.TestCase):
                             '--venv', str(self.venv), '--durum', str(self.state)],
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-
-    @unittest.skipIf(os.environ.get('OTOXTRA_SAGLIK_ICINDE') == '1',
-                     'İç içe sağlık izolasyonu desteklenmez; dış entegrasyon testi')
-    def test_gercek_saglik_kontrolu_ag_ve_env_yalitiminda_calisir(self):
-        (self.source / 'tests').mkdir()
-        (self.source / 'tests/test_isolated.py').write_text(
-            'import os, pathlib, socket, sys, unittest\n'
-            'class T(unittest.TestCase):\n'
-            ' def test_isolated(self):\n'
-            '  self.assertFalse(pathlib.Path(".env").exists())\n'
-            '  self.assertNotIn("SECRET", os.environ)\n'
-            '  self.assertTrue(sys.prefix.endswith("venv-ro"))\n'
-            '  sock = socket.socket(); sock.bind(("127.0.0.1", 0)); sock.close()\n')
-        v2 = self.publish(2)
-        update = GuncellemeIslemi(self.repo, self.venv, self.state, paket_kur=self.install)
-        self.assertEqual(update.uygula(), ('GUNCELLENDI', 0))
-        self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), v2)
-        self.assert_data()
 
     def test_basarili_guncelleme_ve_geri_al(self):
         v2 = self.publish(2)
@@ -163,19 +145,21 @@ class AdayEntegrasyon(unittest.TestCase):
         self.assertFalse((self.state / 'islem.json').exists())
         self.assert_data()
 
-    def test_ikinci_guncellemede_saglik_hatasi_onceki_noktayi_korur(self):
+    def test_ikinci_guncellemede_paket_hatasi_onceki_noktayi_korur(self):
         v2 = self.publish(2)
         self.assertEqual(self.update().uygula(), ('GUNCELLENDI', 0))
         k = Kurtarma(self.repo, self.venv, self.state)
         previous = k.onceki_oku()
         self.publish(3)
         def failed():
-            raise IslemHatasi('TESTLER_BASARISIZ', 'controlled failure')
-        self.assertEqual(self.update(health=failed).uygula(), ('TESTLER_BASARISIZ', 2))
+            raise IslemHatasi('PAKET_HATASI', 'controlled failure')
+        self.assertEqual(self.update(paket_kur=failed).uygula(), ('PAKET_HATASI', 2))
         self.assertEqual(git(self.repo, 'rev-parse', 'HEAD'), v2)
         self.assertEqual(self.version(), 'VERSION = "new"\n')
         self.assertEqual(k.onceki_oku(), previous)
         self.assertFalse(k.gunluk.exists())
+        # Basarisiz paket kurulumu surumu reddeder (bozuk isareti).
+        self.assertEqual(self.update().uygula(), ('BOZUK_SURUM', 3))
         self.assert_data()
 
     def test_sigkill_kod_ve_paket_asamalari(self):

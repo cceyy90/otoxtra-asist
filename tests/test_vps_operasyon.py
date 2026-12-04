@@ -116,23 +116,29 @@ class GuncelleBetigiTestleri(unittest.TestCase):
         self.assertTrue(os.access(GUNCELLE, os.X_OK) or GUNCELLE.stat().st_mode & stat.S_IXUSR)
 
     def test_guncelle_sonuc_etiketleri_ops_tablolariyla_uyumlu(self):
-        """Her etiket core/ops_bot.py tablosunda karşılığı olmalı (bilinmeyen sonuç mesajı çıkmasın)."""
+        """Uretilebilen her SONUC etiketi core/ops_bot.py tablosunda karsiligi olmali.
+
+        Etiketler artik guncelleme_islemi.py'den uretilir (guncelle.sh ince
+        sarmalayicidir); saglik testi etiketleri (TESTLER_BASARISIZ vb.)
+        kaldirildigi icin tablolarda da yer almaz.
+        """
+        import re
         from core import ops_bot
 
-        betik = GUNCELLE.read_text(encoding="utf-8")
-        etiketler = set()
-        for satir in betik.splitlines():
-            if "bitir " in satir and not satir.lstrip().startswith("#"):
-                parca = satir.split("bitir ", 1)[1].split()[0].strip('"$')
-                if parca and parca.isupper():
-                    etiketler.add(parca)
-        etiketler.add("TESTLER_BASARISIZ")  # geri_don "$1" üzerinden geçer
-        etiketler.add("PAKET_HATASI")
-        for etiket in etiketler:
+        kaynak = (DEPO / "sunucu" / "guncelleme_islemi.py").read_text(encoding="utf-8")
+        etiketler = set(re.findall(r"return '([A-Z_]+)', \d", kaynak))
+        etiketler.update(re.findall(r"else '([A-Z_]+)'", kaynak))
+        etiketler.add("DEPO_YOK")      # guncelle.sh depo yok kontrolu
+        etiketler.add("ZAMAN_ASIMI")   # ops dis bekci zamani asimi
+        self.assertIn("GUNCELLENDI", etiketler)  # tarama calisiyor mu dogrulamasi
+        for etiket in sorted(etiketler):
             self.assertTrue(
                 etiket in ops_bot.GUNCELLE_SONUCLARI or etiket in ops_bot.GERI_AL_SONUCLARI,
                 msg=f"ops_bot tablosunda yok: {etiket}",
             )
+        # Kaldirilan saglik testi etiketi artik uretilmez ve tabloda yer almaz.
+        self.assertNotIn("TESTLER_BASARISIZ", ops_bot.GUNCELLE_SONUCLARI)
+        self.assertNotIn("IZOLASYON_YOK", ops_bot.GUNCELLE_SONUCLARI)
 
 
 class YedekHataBildirimTestleri(unittest.TestCase):

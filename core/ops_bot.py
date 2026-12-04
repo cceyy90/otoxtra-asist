@@ -4,6 +4,7 @@ core/ops_bot.py — VPS operasyon komutları (Telegram).
 Desteklenen komutlar (SABİT liste; başka hiçbir metin çalıştırılmaz, kabuk girdisi yoktur):
   /guncelle   GitHub main'deki yeni sürümü güvenli biçimde uygular   (sunucu/guncelle.sh)
   /geri_al    son güncellemeden önceki sürüme döner                  (sunucu/guncelle.sh --geri-al)
+  /kontrol    5 alanı ayrı ayrı denetler (kaynak/içerik/görsel/IG/yayın) (core.shadow_collector --kontrol)
   /surum      çalışan sürümü ve durumu gösterir (salt okunur)
   /yardim     komut listesi
 
@@ -15,6 +16,10 @@ Güvenlik kuralları:
     onaylanan update_id + 1; onaylanan güncelleme bir daha gelmez. Durum yazılamazsa onay ilerlemez.
   - Komut çalıştırılmadan önce 'başladı' işareti yazılır; servis komut ortasında kapanırsa komut
     yeniden çalıştırılmaz, kullanıcıya bildirilir (özellikle /geri_al iki kez çalışmamalı).
+  - /kontrol 5 alanı ayrı ayrı raporlar: gerçek haber çekimi (gölge altyapısı), küçük AI API
+    denemesi, YALNIZ YEREL görsel üretimi, Instagram SALT OKUNUR GET ve yerel yayın önkoşul
+    denetimi. Harici görsel yüklenmez, yayın yapılmaz; yayın geçmişi, kuyruk ve yayın durumu
+    değişmez. Yayınla doğrulanamayan koşullar 'gerçek yayınla doğrulanmadı' etiketiyle raporlanır.
   - İlk başlatmada bekleyen eski mesajlar yok sayılır (eski bir /guncelle yeniden çalışmaz).
   - Güncelleme/geri alma başarılıysa süreç çıkar (kod 0); systemd (Restart=always) yeni kodla başlatır.
     Aynı toplu mesajda bundan sonra gelen komutlar iptal edilir ve kullanıcıya bildirilir.
@@ -40,12 +45,14 @@ from sunucu.islem_agaci import komut_agaci
 _ROOT = Path(__file__).resolve().parent.parent
 
 POLL_SANIYE = 25  # uzun poll süresi (Telegram long polling)
-GUNCELLEME_ZAMAN_ASIMI = 1500  # saniye (test + pip süresi dahil)
+GUNCELLEME_ZAMAN_ASIMI = 1500  # saniye (snapshot + pip kurulumu dahil, dış bekçi sınırı)
+KONTROL_ZAMAN_ASIMI = 600  # saniye (/kontrol kaynak denemesi için dış bekçi sınırı)
 OPS_BIRIM_ADI = "otoxtra-ops.service"
 
 KOMUTLAR = {
     "/guncelle": "guncelle",
     "/geri_al": "geri_al",
+    "/kontrol": "kontrol",
     "/surum": "surum",
     "/yardim": "yardim",
     "/start": "yardim",
@@ -55,6 +62,7 @@ YARDIM_METNI = (
     "otoXtra sunucu komutları:\n"
     "/guncelle - GitHub main'deki yeni sürümü güvenli biçimde uygular\n"
     "/geri_al - son güncellemeden önceki sürüme döner\n"
+    "/kontrol - 5 alanı ayrı ayrı denetler (kaynak, içerik, görsel, Instagram, yayın); yayın yapmaz\n"
     "/surum - çalışan sürüm ve durum\n"
     "/yardim - bu liste"
 )
@@ -68,14 +76,14 @@ GUNCELLE_SONUCLARI = {
     "GIT_HATASI": ("Git işlemi başarısız; kurtarma denetlendi, servis yeniden başlatılıyor.", True),
     "GUNCELLENDI": ("Güncelleme tamam. Servis kontrollü olarak yeniden başlatılıyor.", True),
     "ZATEN_GUNCEL": ("Zaten güncel, yeni sürüm yok. Hiçbir şey değişmedi, servis yeniden başlatılmadı.", False),
-    "TESTLER_BASARISIZ": ("Yeni sürümün testleri geçmedi. ESKİ sürüme dönüldü; servis yeniden başlatılıyor.", True),
     "PAKET_HATASI": ("Yeni sürümün paketleri kurulamadı. ESKİ sürüme dönüldü; servis yeniden başlatılıyor.", True),
-    "BOZUK_SURUM": ("Bu sürüm daha önce testleri geçemedi, uygulanmadı. Düzeltilmiş yeni bir sürüm gerekli.", False),
+    "BOZUK_SURUM": ("Bu sürüm daha önce reddedildiği için uygulanmadı. Düzeltilmiş yeni bir sürüm gerekli.", False),
     "BOT_CALISIYOR": ("Bot şu an çalışıyor, güncelleme yapılmadı. Birkaç dakika sonra /guncelle yaz.", False),
     "YEREL_DEGISIKLIK": ("Sunucudaki izlenen dosyalarda yerel değişiklik var; güvenlik için güncelleme yapılmadı.", False),
     "AG_HATASI": ("GitHub'a ulaşılamadı; güncelleme yapılmadı.", False),
     "YARIDA_KALDI": ("İşlem yarıda kaldı; servis yeniden başlatılıyor ve gerekirse açılışta kurtarılacak.", True),
     "YEREL_FARK": ("Sürümler birleştirilemedi (yerel commit farkı); güncelleme yapılmadı.", False),
+    "ZAMAN_ASIMI": ("Güncelleme zaman aşımına uğradı. Yarım işlem kaydı varsa servis yeniden başlatılır ve açılışta kurtarılır.", False),
     "DEPO_YOK": ("Kurulum bir git deposu değil; güncelleme yapılamaz.", False),
 }
 
@@ -86,6 +94,7 @@ GERI_AL_SONUCLARI = {
     "GERI_ALINACAK_YOK": ("Geri alınacak önceki sürüm kayıtlı değil. Hiçbir şey değişmedi.", False),
     "GERI_ALMA_HATASI": ("Geri alma başarısız oldu. Sunucuya bağlanıp elle kontrol et.", False),
     "BOT_CALISIYOR": ("Bot şu an çalışıyor, geri alma yapılmadı. Birkaç dakika sonra tekrar dene.", False),
+    "ZAMAN_ASIMI": ("Geri alma zaman aşımına uğradı. Yarım işlem kaydı varsa servis yeniden başlatılır ve açılışta kurtarılır.", False),
 }
 
 
@@ -266,6 +275,63 @@ def _cikti_ozeti(cikti: str) -> str:
     return _sanitize_log_text("\n".join(satirlar[-3:]), bot_token=_env("TELEGRAM_BOT_TOKEN"), limit=400)
 
 
+KONTROL_SONUC_BASLIKLARI = {
+    "KONTROL_TAMAM": "Kontrol tamamlandı (her alanın kendi sonucu aşağıda; \u26a0 = gerçek yayınla doğrulanmadı):",
+    "KONTROL_MESGUL": "Sunucu şu an meşgul (yayın/güncelleme/yedek sürüyor); kaynak denemesi yapılmadı. Birkaç dakika sonra tekrar dene.",
+    "KONTROL_ZAMAN_ASIMI": "Kaynak denemesi zaman aşımına uğradı; sunucu meşgul olabilir. Birkaç dakika sonra tekrar dene.",
+    "KONTROL_HATA": "Kaynak denemesi tamamlanamadı. Ayrıntı:",
+}
+
+
+def _kontrol_calistir() -> tuple[int, str]:
+    """Gölge haber toplama altyapısıyla kaynak denemesini ayrı süreçte çalıştırır.
+
+    core.shadow_collector --kontrol modunu çalıştırır: 5 alanı ayrı ayrı
+    raporlar (gerçek feed çekimi, küçük AI denemesi, yalnız yerel görsel üretimi,
+    Instagram salt okunur GET, yerel yayın önkoşul denetimi). Harici görsel
+    yüklenmez, yayın yapılmaz; yayın geçmişi, kuyruk ve yayın durumu değişmez.
+    Zaman aşımı iki katmanlıdır: iç alarm (modun kendi sınırı) ve bu
+    dış bekçi (KONTROL_ZAMAN_ASIMI).
+    """
+    venv = Path(os.environ.get("OTOXTRA_VENV", "/var/lib/otoxtra/venv"))
+    yorumlayici = venv / "bin" / "python"
+    if not yorumlayici.is_file():
+        yorumlayici = Path(sys.executable)
+    komut = [str(yorumlayici), "-m", "core.shadow_collector", "--kontrol"]
+    try:
+        sonuc = subprocess.run(
+            komut_agaci(komut, KONTROL_ZAMAN_ASIMI),
+            cwd=str(_ROOT),
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            start_new_session=True,
+        )
+        return sonuc.returncode, (sonuc.stdout or "") + (sonuc.stderr or "")
+    except Exception as exc:
+        return 1, f"SONUC: KONTROL_HATA ({type(exc).__name__})"
+
+
+def _kontrol_bildir(kod: int, cikti: str, bildir: Callable[[str], object]) -> None:
+    """/kontrol çıktısını açıklayıcı Telegram mesajına dönüştürür."""
+    from platforms.telegram import _sanitize_log_text
+
+    etiket = _cikti_etiketi(cikti)
+    govde = "\n".join(
+        s for s in cikti.splitlines()
+        if s.strip() and not s.startswith("SONUC: ") and not s.startswith("[")
+    ).strip()
+    govde = _sanitize_log_text(govde, bot_token=_env("TELEGRAM_BOT_TOKEN"), limit=3000)
+    # Ikinci katman: bilinen anahtar/token degerleri mesaja HIC girmez.
+    from core.kontrol_probes import sirlari_maskele
+    govde = sirlari_maskele(govde)
+    baslik = KONTROL_SONUC_BASLIKLARI.get(etiket, KONTROL_SONUC_BASLIKLARI["KONTROL_HATA"])
+    if kod != 0 and etiket == "":
+        baslik = KONTROL_SONUC_BASLIKLARI["KONTROL_HATA"]
+    metin = f"{baslik}\n{govde}" if govde else baslik
+    bildir(metin)
+
+
 def komutu_calistir(komut: str, bildir: Callable[[str], object]) -> bool:
     """Sabit komutu çalıştırır, sonucu bildirir. Süreç yeniden başlatılmalıysa True döner."""
     if komut == "yardim":
@@ -273,6 +339,13 @@ def komutu_calistir(komut: str, bildir: Callable[[str], object]) -> bool:
         return False
     if komut == "surum":
         bildir(surum_metni())
+        return False
+
+    if komut == "kontrol":
+        bildir("Kontrol yap\u0131l\u0131yor (5 alan; yay\u0131n yap\u0131lmaz)...")
+        kod, cikti = _kontrol_calistir()
+        _log(f"kontrol sonucu: {_cikti_etiketi(cikti) or 'ETIKET_YOK'} (kod {kod})")
+        _kontrol_bildir(kod, cikti, bildir)
         return False
 
     if komut == "guncelle":
@@ -297,6 +370,8 @@ def komutu_calistir(komut: str, bildir: Callable[[str], object]) -> bool:
         ozet = _cikti_ozeti(cikti)
         if ozet:
             metin = f"{metin}\n\n{ozet}"
+    if komut == "guncelle":
+        metin = f"{metin}\nHaber toplama denemesi için /kontrol yaz."
     bildir(metin)
     # SIGKILL/zaman aşımında veya geri alma hatasında günlük kalabilir.
     # Süreç kapanınca systemd ExecStartPre, ortak kilit altında kurtarır.

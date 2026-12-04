@@ -3,7 +3,10 @@ tests/test_guncelle.py — sunucu/guncelle.sh (Telegram /guncelle ve /geri_al) d
 
 Doğrulanan davranış (kapı AÇIK sözleşmesi):
   - /guncelle yeni sürüm varsa güvenli biçimde uygular; yoksa ZATEN_GUNCEL.
-  - Sağlık testleri başarısızsa otomatik eski sürüme döner ve sürüm reddedilir.
+  - Güncelleme akışında SAĞLIK TESTİ ÇALIŞMAZ: başarısız test dosyaları içeren
+    sürümler bile sorunsuz uygulanır (test paketi güncelleme sırasında hiç koşmaz).
+  - Bağımlılık kurulumu (pip) başarısızsa otomatik eski sürüme dönülür ve sürüm
+    reddedilir; retler yan etkisizdir.
   - Retler (kilit dolu, yerel değişiklik, ağ hatası, bozuk sürüm, yarım günlük)
     yan etkisizdir: kod, Git durumu ve kalıcı veriler değişmez.
   - Çıkış kodu ve son sonuç etiketi sözleşmesi sabittir; tekrar denemeler güvenlidir.
@@ -24,6 +27,7 @@ from pathlib import Path
 
 DEPO = Path(__file__).resolve().parent.parent
 GUNCELLE = DEPO / "sunucu" / "guncelle.sh"
+GUNCELLEME_ISLEMI = DEPO / "sunucu" / "guncelleme_islemi.py"
 
 TEST_OK = (
     "import unittest\n\n"
@@ -37,6 +41,8 @@ TEST_BOZUK = (
     "    def test_bozuk(self):\n"
     "        self.assertTrue(False)\n"
 )
+# pip bu satırı ağ olmadan, saniyesinde reddeder (PAKET_HATASI için güvenilir tetik).
+BOZUK_REQUIREMENTS = "gecersiz-istek!!!bozuk\n"
 
 
 @unittest.skipIf(os.environ.get('OTOXTRA_SAGLIK_ICINDE') == '1',
@@ -101,9 +107,12 @@ class GuncelleTestleri(unittest.TestCase):
         (self.kurulum / "queue").mkdir()
         (self.kurulum / "queue" / "pipeline.json").write_text('{"kayitlar": ["a"]}')
 
-    def _surum2_yayinla(self, test_icerigi: str = TEST_OK) -> str:
+    def _surum2_yayinla(self, test_icerigi: str = TEST_OK,
+                        paket_icerigi: str | None = None) -> str:
         (self.hazir / "tests" / "test_ornek.py").write_text(test_icerigi)
         (self.hazir / "REHBER.txt").write_text("surum 2\n")
+        if paket_icerigi is not None:
+            (self.hazir / "requirements.txt").write_text(paket_icerigi)
         self._git(self.hazir, "add", "-A")
         self._git(self.hazir, "commit", "-qm", "surum 2")
         self.surum2 = self._git(self.hazir, "rev-parse", "HEAD")
@@ -194,15 +203,37 @@ class GuncelleTestleri(unittest.TestCase):
             self.assertEqual(sonra[ad], veri[ad], ad)
         self.assertIsNone(sonra['state/islem.json'])
 
-    def test_bozuk_uzak_surumde_tekrar_deneme_yan_etkisizdir(self):
+    def test_basarisiz_testler_guncellemeyi_durdurmaz(self):
+        """Sağlık testi mekanizması kaldırıldı: başarısız test içeren sürüm uygulanır.
+
+        Eski davranışta bu sürüm TESTLER_BASARISIZ ile reddedilirdi; artık
+        güncelleme akışında hiçbir test paketi koşmadığı için engel değildir.
+        """
         self._surum2_yayinla(TEST_BOZUK)
         veri = self._durum_kontrol()
         result = self._calistir()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self._etiket(result), 'GUNCELLENDI')
+        self.assertEqual(self._head(), self.surum2)
+        self.assertEqual((self.kurulum / 'REHBER.txt').read_text(), 'surum 2\n')
+        self.assertNotIn('TESTLER_BASARISIZ', result.stdout)
+        sonra = self._durum_kontrol()
+        for ad in ('.env', 'data/posted_news.json', 'queue/pipeline.json'):
+            self.assertEqual(sonra[ad], veri[ad], ad)
+        self.assertIsNone(sonra['state/islem.json'])
+
+    def test_paket_kurulumu_hatasi_otomatik_geri_donus_ve_bozuk_isareti(self):
+        """pip kurulumu başarısızsa mevcut geri alma mekanizması çalışır."""
+        self._surum2_yayinla(paket_icerigi=BOZUK_REQUIREMENTS)
+        veri = self._durum_kontrol()
+        result = self._calistir()
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-        self.assertEqual(self._etiket(result), 'TESTLER_BASARISIZ')
+        self.assertEqual(self._etiket(result), 'PAKET_HATASI')
         # Otomatik geri dönüş: kod eski sürümde, veri bozulmadı.
         self.assertEqual(self._head(), self.surum1)
         self.assertEqual((self.kurulum / 'REHBER.txt').read_text(), 'surum 1\n')
+        # Bildirim için (denenen -> geri dönülen) sürümü kayıtlı.
+        self.assertIn('SURUM: ', result.stdout)
         sonraki = self._durum_kontrol()
         for ad in ('.env', 'data/posted_news.json', 'queue/pipeline.json'):
             self.assertEqual(sonraki[ad], veri[ad], ad)
@@ -217,7 +248,7 @@ class GuncelleTestleri(unittest.TestCase):
 
     def test_yerel_izlenen_degisiklik_korunur(self):
         self._surum2_yayinla()
-        (self.kurulum / 'REHBER.txt').write_text('elle yapilan degisiklik\n')
+        (self.kurulum / "REHBER.txt").write_text('elle yapilan degisiklik\n')
         before = self._durum_kontrol()
         for _i in range(2):
             result = self._calistir()
@@ -281,7 +312,7 @@ class GuncelleTestleri(unittest.TestCase):
             self.assertEqual(self._durum_kontrol(), before)
 
     def test_mevcut_bozuk_surum_isareti_korunur(self):
-        self._surum2_yayinla(TEST_BOZUK)
+        self._surum2_yayinla()
         self.state.mkdir()
         (self.state / 'bozuk.json').write_text(
             '{"format": 1, "commit": "' + self.surum2 + '"}')
@@ -297,6 +328,57 @@ class GuncelleTestleri(unittest.TestCase):
         self._surum2_yayinla()
         sonuc = self._calistir()
         self.assertTrue(sonuc.stdout.rstrip().splitlines()[-1].startswith("SONUC: "), msg=sonuc.stdout)
+
+
+class SaglikTestiMekanizmasiKaldirildi(unittest.TestCase):
+    """Güncelleme kodunun hiçbir aşamada sağlık testi/izolasyon başlatmadığının
+    kod üzerinden doğrulanması (süreç başlatmadan, statik kanıt)."""
+
+    def _kod(self, yol: Path) -> str:
+        # Yorum satırları tarama dışı: açıklama metinleri koda kanıt sayılmaz.
+        satirlar = []
+        for s in yol.read_text(encoding="utf-8").splitlines():
+            kirp = s.strip()
+            if kirp.startswith("#"):
+                continue
+            satirlar.append(s)
+        return "\n".join(satirlar).lower()
+
+    def test_guncelleme_kodunda_test_veya_izolasyon_izi_yok(self):
+        kod = self._kod(GUNCELLEME_ISLEMI)
+        yasaklar = [
+            "izolasyon", "landlock", "seccomp", "unshare", "prctl",
+            "unittest", "discover", "izolasyon_baslatici", "izolasyon.py",
+            "otx-saglik", "otoxtra_saglik", "saglik_hook", "def _saglik",
+            "ad-alani", "kisitli", "venv-ro", "pidfd", "process_vm_readv",
+            "test_*.py", "test_", "copytree", "pip', 'check",
+        ]
+        for yasak in yasaklar:
+            self.assertNotIn(yasak, kod,
+                             msg=f"guncelleme_islemi.py hâlâ '{yasak}' izi taşıyor")
+
+    def test_guncelleme_modulu_izolasyon_ve_saglik_apisini_tasimaz(self):
+        import sunucu.guncelleme_islemi as gi
+        for ad in ("izolasyon_bul", "IZOLASYON_BASLATICI", "IZOLASYON_AD_ALANI",
+                   "_landlock_surumu", "_seccomp_kapisi_var", "_kisitli_eksikleri",
+                   "_kisitli_uyarisi", "_ad_alani_dene"):
+            self.assertFalse(hasattr(gi, ad), ad)
+        self.assertFalse(hasattr(gi.GuncellemeIslemi, "_saglik"))
+        import inspect
+        ozellik = inspect.signature(gi.GuncellemeIslemi.__init__).parameters
+        self.assertNotIn("saglik", ozellik)
+
+    def test_guncelleme_akisi_icin_bekleme_zaman_asimi_yok(self):
+        """Sağlık testine ait bekleme/zaman aşımı/bekçi bağlantıları akışta yok.
+
+        (Komut ağacı bekçisi yalnız genel süreç yönetimi içindir; git/pip
+        komutlarını sarar ve bilinçli olarak korunmuştur.)
+        """
+        kod = self._kod(GUNCELLEME_ISLEMI)
+        self.assertIn("komut_agaci", kod)  # korunan genel süreç yönetimi
+        self.assertNotIn("timeout=test", kod)
+        self.assertNotIn("signal.alarm", kod)
+        self.assertNotIn("signal.pause", kod)
 
 
 if __name__ == "__main__":

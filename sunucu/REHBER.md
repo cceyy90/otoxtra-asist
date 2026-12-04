@@ -36,7 +36,7 @@ Betik her şeyi kurar. Sonunda ".env boş" diyebilir. Normaldir, devam et.
 3. GitHub SSH host anahtarını GitHub'ın yayımladığı parmak iziyle doğrulayın ve `otoxtra` kullanıcısının `known_hosts` dosyasına kaydedin. Özel anahtar izinleri 600, `.ssh` dizini 700 olmalıdır.
 4. `/opt/otoxtra` mevcut değilse `install -d -o otoxtra -g otoxtra /opt/otoxtra`, ardından `sudo -u otoxtra -H git clone git@github.com:cceyy90/otoxtra-asist.git /opt/otoxtra` çalıştırın. **Mevcut depoyu tekrar klonlamayın.** Sonra `bash /opt/otoxtra/sunucu/kur.sh` çalıştırın.
 
-Güncelleme ve geri alma komutları güvenlik düzeltmesi tamamlanana kadar devre dışıdır.
+Güncelleme ve geri alma yalnızca Telegram `/guncelle` ve `/geri_al` komutlarıyla yapılır; güncelleme akışında sağlık testi çalışmaz.
 
 ## 3) Anahtarları gir (.env)
 ```
@@ -79,7 +79,7 @@ sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer
 | Servis günlüğü (Telegram komutları, saatlik çalışma) | `journalctl -u otoxtra-ops -n 100` / `journalctl -u otoxtra -n 100` |
 | Yedek günlüğü | `journalctl -u otoxtra-yedek -n 100` |
 
-**Kod güncellemesi OTOMATİK DEĞİLDİR.** Sunucu GitHub'dan kendiliğinden kod çekmez; saatlik çalıştırıcı kodu değiştirmez. Güncelleme ve geri alma komutları şu an güvenlik nedeniyle devre dışıdır.
+**Kod güncellemesi OTOMATİK DEĞİLDİR.** Sunucu GitHub'dan kendiliğinden kod çekmez; saatlik çalıştırıcı kodu değiştirmez. Güncelleme yalnızca Telegram `/guncelle` ile yapılır: önce doğrulanmış geri dönüş yedeği alınır; bağımlılık kurulumu dışında sağlık testi/otomatik test paketi çalıştırılmaz.
 
 ---
 
@@ -88,8 +88,9 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 | Komut | Ne yapar |
 |---|---|
-| `/guncelle` | GitHub `main`'deki yeni sürümü güvenli biçimde uygular. Önce geri dönüş noktası (kod + sanal ortam) oluşturulur; sağlık testleri geçmezse otomatik eski sürüme dönülür. |
+| `/guncelle` | GitHub `main`'deki yeni sürümü güvenli biçimde uygular. Önce geri dönüş noktası (kod + sanal ortam) oluşturulur ve doğrulanır; bağımlılık kurulumu başarısız olursa otomatik eski sürüme dönülür. Güncelleme sırasında sağlık testi çalışmaz. |
 | `/geri_al` | Son güncellemeden önceki sürüme döner. |
+| `/kontrol` | 5 alanı ayrı ayrı raporlar: (1) gerçek haber çekimi (gölge toplama altyapısı, kaynak başına sonuç), (2) küçük yan etkisiz AI API denemesi, (3) yalnız YEREL görsel üretimi, (4) Instagram SALT OKUNUR API, (5) yerel yayın önkoşul denetimi. Harici görsel yüklenmez, yayın yapılmaz; yayın geçmişi/kuyruk/yayın durumu değişmez. Yayınla doğrulanamayan koşullar asla başarılı gösterilmez; "gerçek yayınla doğrulanmadı" etiketiyle listelenir. |
 | `/surum` | Çalışan sürümü, son commit'i ve geri alınabilir sürümü gösterir (salt okunur). |
 | `/yardim` | Komut listesi. |
 
@@ -97,7 +98,7 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 
 **Servis:** `otoxtra-ops.service` açılışta kendiliğinden başlar, çökerse 30 sn sonra yeniden başlar. 10 dakikada 5'ten fazla başarısız başlatmada durur ve Telegram'a uyarı gönderir. Bu durumda: `sudo systemctl restart otoxtra-ops` ve `journalctl -u otoxtra-ops -n 100`.
 
-**Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Onaylanan son güncelleme `data/telegram_updates_state.json` dosyasında tutulur. Çalıştırıcı (`otoxtra.service`) Telegram'ı hiç okumaz; böylece iki süreç aynı bot tokenıyla yarışmaz (409 çakışması oluşmaz). Telegram operasyonel kanaldır: gelen fotoğraf ve metinler içerik olarak işlenmez, kuyruğa alınmaz ve haber üretimini tetiklemez; yalnızca `/guncelle`, `/geri_al`, `/surum`, `/yardim` komutları çalışır. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.
+**Telegram tek okuyucu kuralı:** Telegram güncellemelerini (`getUpdates`) yalnızca `otoxtra-ops.service` okur ve **onaylar** (offset = son işlenen güncelleme + 1). Onaylanan son güncelleme `data/telegram_updates_state.json` dosyasında tutulur. Çalıştırıcı (`otoxtra.service`) Telegram'ı hiç okumaz; böylece iki süreç aynı bot tokenıyla yarışmaz (409 çakışması oluşmaz). Telegram operasyonel kanaldır: gelen fotoğraf ve metinler içerik olarak işlenmez, kuyruğa alınmaz ve haber üretimini tetiklemez; yalnızca `/guncelle`, `/geri_al`, `/kontrol`, `/surum`, `/yardim` komutları çalışır. Servis ilk başladığında bekleyen eski mesajlar yok sayılır. Güncelleme ve geri alma sırasında bot çalışıyorsa işlem yapılmaz ve birkaç dakika sonra tekrar denenmesi istenir.
 
 ---
 
