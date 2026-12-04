@@ -40,7 +40,7 @@ except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kokten) cagris
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from netguard import no_network as _no_network, forbid_imports as _forbid_imports
 
-from core import news_cache, shadow_collector, shadow_metrics
+from core import kontrol_probes, news_cache, shadow_collector, shadow_metrics
 
 DEPO = Path(__file__).resolve().parent.parent
 SYSTEMD = DEPO / "sunucu" / "systemd"
@@ -1138,6 +1138,373 @@ class YedekKilitGuvenligi(unittest.TestCase):
             self.assertIn("Yedek ALINMADI", cikti)
             self.assertFalse((kok / "backups").exists(),
                              msg="kilit alinamadan yedekleme baslamamali")
+
+
+class KontrolKaynakDenemesi(unittest.TestCase):
+    """/kontrol (shadow_collector --kontrol): kaynak denemesi raporu.
+
+    Gereksinimler: gercek veri cekmeyi dener, kaynak basina basari/hata/cekan
+    haber sayisi raporlar, golge altyapisini yeniden kullanir; icerik yazmaz,
+    yayin yapmaz; yayin gecmisi, kuyruk ve yayin durumu DEGISMEZ; kendi zaman
+    asimi vardir.
+    """
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        kok = Path(self.tmpdir.name)
+        self.kok = kok
+        for p in (patch.object(news_cache, "CACHE_FILE", str(kok / "news_cache.json")),
+                  patch.object(shadow_collector, "LOCK_FILE", str(kok / ".calisiyor.lock")),
+                  patch.object(shadow_metrics, "METRICS_FILE", str(kok / "shadow_metrics.json"))):
+            p.start()
+            self.addCleanup(p.stop)
+        self._eski_alarm = None
+
+    def _alarm_koru(self):
+        import signal
+        self._eski_alarm = signal.getsignal(signal.SIGALRM)
+
+        def geri_yukle():
+            if self._eski_alarm is not None:
+                signal.signal(signal.SIGALRM, self._eski_alarm)
+        self.addCleanup(geri_yukle)
+
+    def _calistir(self, saglayici):
+        # 2-5 alanlari bu sinifta sahtelenir; kendi denemeleri KontrolAlanRaporu'ndadir.
+        with patch.object(shadow_collector, "_default_fetch_articles", saglayici), \
+             patch.object(kontrol_probes, "alan_icerik_uretimi", lambda: ["\u2714 sahte-icerik"]), \
+             patch.object(kontrol_probes, "alan_gorsel_uretimi", lambda: ["\u2714 sahte-gorsel"]), \
+             patch.object(kontrol_probes, "alan_instagram", lambda: ["\u2714 sahte-ig"]), \
+             patch.object(kontrol_probes, "alan_yayin_onkosullari", lambda: ["\u2714 sahte-yayin"]):
+            cikti = io.StringIO()
+            with contextlib.redirect_stdout(cikti):
+                kod = shadow_collector.main(["--kontrol"])
+        return kod, cikti.getvalue()
+
+    def test_kontrol_kaynak_bazli_rapor_uretir(self):
+        self._alarm_koru()
+        saglik = {
+            "AA": {"status": "ok", "count": 3, "detail": "", "attempts": 1},
+            "TRT": {"status": "error", "count": 0, "detail": "http_403", "attempts": 2},
+            "Nitter/X": {"status": "ok", "count": 1, "detail": "", "attempts": 1},
+        }
+
+        def saglayici():
+            return ([{"title": "H", "link": "https://ex.com/1", "source_name": "AA"}], saglik)
+
+        kod, metin = self._calistir(saglayici)
+        self.assertEqual(kod, 0)
+        self.assertIn("SONUC: KONTROL_TAMAM", metin)
+        self.assertIn("toplam 3", metin)
+        self.assertIn("ba\u015far\u0131l\u0131 2", metin)
+        self.assertIn("hatal\u0131 1", metin)
+        self.assertIn("AA: ok (3 haber)", metin)
+        self.assertIn("TRT: error (0 haber)", metin)
+        self.assertIn("http_403", metin)
+        self.assertIn("\u00c7ekilen haber: 1", metin)
+
+    def test_kontrol_yayin_gecmisine_kuyruga_ve_yayin_durumuna_dokunmaz(self):
+        self._alarm_koru()
+        veri = self.kok / "veri"
+        (veri / "data").mkdir(parents=True)
+        (veri / "queue").mkdir()
+        (veri / "data" / "posted_news.json").write_text('{"posts": ["eski"]}', encoding="utf-8")
+        (veri / "queue" / "pipeline.json").write_text('{"kayitlar": ["a"]}', encoding="utf-8")
+        (veri / "data" / "nitter_health.json").write_text("{}", encoding="utf-8")
+        onceki = _dizin_parmak_izi(veri)
+
+        def saglayici():
+            return ([{"title": "H", "link": "https://ex.com/1", "source_name": "AA"}],
+                    {"AA": {"status": "ok", "count": 1, "detail": "", "attempts": 1}})
+
+        with _no_network(), _forbid_imports():
+            kod, _metin = self._calistir(saglayici)
+        self.assertEqual(kod, 0)
+        self.assertEqual(_dizin_parmak_izi(veri), onceki,
+                         msg="/kontrol yayin gecmisi/kuyruk/yayin durumuna dokunmamali")
+
+    def test_kontrol_kilit_doluysa_mesgul_raporu_verir(self):
+        self._alarm_koru()
+        import fcntl
+        kilit = open(shadow_collector.LOCK_FILE, "a+")
+        fcntl.flock(kilit, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.addCleanup(kilit.close)
+
+        def saglayici():
+            raise AssertionError("kilit doluyken toplama yapilmamali")
+        kod, metin = self._calistir(saglayici)
+        self.assertEqual(kod, 0)
+        self.assertIn("SONUC: KONTROL_MESGUL", metin)
+
+    def test_kontrol_kendi_zaman_asimiyla_kontrollu_durur(self):
+        self._alarm_koru()
+        os.environ["KONTROL_ZAMAN_ASIMI"] = "1"
+        self.addCleanup(os.environ.pop, "KONTROL_ZAMAN_ASIMI", None)
+
+        def yavas():
+            time.sleep(4)
+            return [], {}
+        baslangic = time.monotonic()
+        kod, metin = self._calistir(yavas)
+        gecen = time.monotonic() - baslangic
+        self.assertEqual(kod, 124)
+        self.assertIn("SONUC: KONTROL_ZAMAN_ASIMI", metin)
+        self.assertLess(gecen, 3.5, msg="zaman asimi calismayi zamaninda durdurmalı")
+
+    def test_kontrol_toplama_hatasini_raporlar(self):
+        self._alarm_koru()
+
+        def hatali():
+            raise RuntimeError("tum feed'ler dustu")
+        kod, metin = self._calistir(hatali)
+        self.assertEqual(kod, 1)
+        self.assertIn("SONUC: KONTROL_HATA", metin)
+        self.assertIn("tum feed'ler dustu", metin)
+
+
+
+class KontrolAlanRaporu(unittest.TestCase):
+    """/kontrol 5 alan raporu: her alanin SONUCU AYRI AYRI uretilir.
+
+    Gereksinimler: haber cekimi gercek kaynaklardan denenir; icerik icin kucuk
+    yan etkisiz API kontrolu, gorsel icin YALNIZ YEREL uretim, Instagram icin
+    SALT OKUNUR API cagrisi, yayin onkosullari icin yerel varlik denetimi
+    yapilir. Yayinla dogrulanamayan hicbir kosul basarili gosterilmez; daima
+    "gercek yayinla dogrulanmadi" etiketiyle raporlanir. Yayin, kuyruk,
+    posted_news gecmisi ve yayin durumu DEGISMEZ; harici gorsel yuklenmez.
+    """
+
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        self.kok = Path(self.tmpdir.name)
+        for p in (patch.object(news_cache, "CACHE_FILE", str(self.kok / "news_cache.json")),
+                  patch.object(shadow_collector, "LOCK_FILE", str(self.kok / ".calisiyor.lock")),
+                  patch.object(shadow_metrics, "METRICS_FILE", str(self.kok / "shadow_metrics.json"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _alarm_koru(self):
+        import signal
+        eski = signal.getsignal(signal.SIGALRM)
+
+        def geri_yukle():
+            signal.signal(signal.SIGALRM, eski)
+        self.addCleanup(geri_yukle)
+
+    def _calistir(self, saglayici, alanlar=None):
+        """--kontrol calistirir. alanlar: {probe_fonk_adi: sahte_fonk}; verilmezse GERCEK probe'lar."""
+        yamalar = [patch.object(shadow_collector, "_default_fetch_articles", saglayici)]
+        for ad, fonk in (alanlar or {}).items():
+            yamalar.append(patch.object(kontrol_probes, ad, fonk))
+        for y in yamalar:
+            y.start()
+            self.addCleanup(y.stop)
+        cikti = io.StringIO()
+        with contextlib.redirect_stdout(cikti):
+            kod = shadow_collector.main(["--kontrol"])
+        return kod, cikti.getvalue()
+
+    def test_butun_alanlar_ayri_ayri_raporlanir(self):
+        self._alarm_koru()
+
+        def saglayici():
+            return ([{"title": "H", "link": "https://ex.com/1", "source_name": "AA"}],
+                    {"AA": {"status": "ok", "count": 1, "detail": "", "attempts": 1}})
+        alanlar = {
+            "alan_icerik_uretimi": lambda: ["\u2714 sahte-icerik"],
+            "alan_gorsel_uretimi": lambda: ["\u2714 sahte-gorsel"],
+            "alan_instagram": lambda: ["\u2714 sahte-ig"],
+            "alan_yayin_onkosullari": lambda: ["\u2714 sahte-yayin"],
+        }
+        kod, metin = self._calistir(saglayici, alanlar)
+        self.assertEqual(kod, 0)
+        self.assertIn("SONUC: KONTROL_TAMAM", metin)
+        for baslik in ("1/5 Haber kaynaklar", "2/5 \u0130\u00e7erik \u00fcretimi",
+                       "3/5 G\u00f6rsel \u00fcretimi", "4/5 Instagram",
+                       "5/5 Yay\u0131n \u00f6nko\u015fullar\u0131"):
+            self.assertIn(baslik, metin, msg=baslik)
+        for isaret in ("sahte-icerik", "sahte-gorsel", "sahte-ig", "sahte-yayin"):
+            self.assertIn(isaret, metin, msg=isaret)
+
+    def test_alanlar_bagimsizdir_biri_cokerse_digerleri_raporlanir(self):
+        self._alarm_koru()
+
+        def saglayici():
+            return ([], {})
+
+        def coken():
+            raise ValueError("beklenmeyen")
+        alanlar = {
+            "alan_icerik_uretimi": coken,
+            "alan_gorsel_uretimi": lambda: ["\u2714 sahte-gorsel"],
+            "alan_instagram": lambda: ["\u2714 sahte-ig"],
+            "alan_yayin_onkosullari": lambda: ["\u2714 sahte-yayin"],
+        }
+        kod, metin = self._calistir(saglayici, alanlar)
+        self.assertEqual(kod, 0)
+        self.assertIn("Kontrol \u00e7al\u0131\u015ft\u0131r\u0131lamad\u0131 (ValueError)", metin)
+        self.assertIn("sahte-gorsel", metin)
+        self.assertIn("sahte-ig", metin)
+        self.assertIn("sahte-yayin", metin)
+
+    def test_icerik_alani_kucuk_api_dener_ve_hatti_etiketler(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "sakla-anahtar"}, clear=False):
+            with patch("core.ai_client.ask_ai", return_value="TAMAM") as ai:
+                satirlar = kontrol_probes.alan_icerik_uretimi()
+        self.assertEqual(ai.call_count, 1)
+        self.assertEqual(ai.call_args.kwargs.get("max_tokens"), 8)
+        self.assertIn("TAMAM", ai.call_args.args[0])
+        govde = "\n".join(satirlar)
+        self.assertIn("K\u00fc\u00e7\u00fck API \u00e7a\u011fr\u0131s\u0131 yan\u0131t verdi", govde)
+        self.assertTrue(any(s.startswith("\u26a0") and "ger\u00e7ek yay\u0131nla do\u011frulanmad\u0131" in s
+                            for s in satirlar), msg=govde)
+
+    def test_icerik_alani_anahtar_yoksa_ve_yanitsizsa_hata_verir(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with patch("core.ai_client.ask_ai", side_effect=AssertionError("cagriLMAMALI")) as ai:
+                satirlar = kontrol_probes.alan_icerik_uretimi()
+        ai.assert_not_called()
+        self.assertTrue(any("hi\u00e7bir AI anahtar\u0131 yok" in s and s.startswith("\u2716")
+                            for s in satirlar), msg=str(satirlar))
+        with patch.dict(os.environ, {"GROQ_API_KEY": "sakla"}, clear=False):
+            with patch("core.ai_client.ask_ai", return_value=""):
+                satirlar = kontrol_probes.alan_icerik_uretimi()
+        self.assertTrue(any("yan\u0131ts\u0131z" in s and s.startswith("\u2716") for s in satirlar),
+                        msg=str(satirlar))
+
+    def test_gorsel_alani_yerel_uretim_ve_harici_yukleme_yok(self):
+        with _no_network():
+            satirlar = kontrol_probes.alan_gorsel_uretimi()
+        govde = "\n".join(satirlar)
+        self.assertIn("Yerel kart \u00fcretimi ba\u015far\u0131l\u0131", govde)
+        self.assertTrue(any(s.startswith("\u26a0") and "Harici g\u00f6rsel" in s for s in satirlar),
+                        msg=govde)
+
+    def test_instagram_alani_salt_okunur_get_yapar(self):
+        with patch.dict(os.environ, {"IG_USER_ID": "123", "IG_ACCESS_TOKEN": "sakla-token"}, clear=False):
+            with patch("requests.get") as get, \
+                 patch("requests.post", side_effect=AssertionError("POST yasak")):
+                get.return_value.status_code = 200
+                get.return_value.json.return_value = {"id": "123", "username": "otoxtra"}
+                satirlar = kontrol_probes.alan_instagram()
+        self.assertEqual(get.call_count, 1)
+        args, kwargs = get.call_args
+        self.assertIn("graph.instagram.com", args[0])
+        self.assertEqual(kwargs["params"]["fields"], "id,username")
+        self.assertEqual(kwargs["params"]["access_token"], "sakla-token")
+        govde = "\n".join(satirlar)
+        self.assertIn("hesap do\u011fruland\u0131 (username=otoxtra)", govde)
+        self.assertTrue(any(s.startswith("\u26a0") and "Payla\u015f\u0131m izni" in s for s in satirlar),
+                        msg=govde)
+
+    def test_instagram_alani_hata_durumlarinda_token_sizdirmaz(self):
+        ortam = {"IG_USER_ID": "123", "IG_ACCESS_TOKEN": "sakla-token"}
+        with patch.dict(os.environ, ortam, clear=False):
+            with patch("requests.get", side_effect=RuntimeError(
+                    "istek https://graph.instagram.com/me?access_token=sakla-token")):
+                satirlar = kontrol_probes.alan_instagram()
+        govde = "\n".join(satirlar)
+        self.assertNotIn("sakla-token", govde)
+        self.assertIn("ba\u011flant\u0131 hatas\u0131 (RuntimeError)", govde)
+        with patch.dict(os.environ, ortam, clear=False):
+            with patch("requests.get") as get:
+                get.return_value.status_code = 401
+                satirlar = kontrol_probes.alan_instagram()
+        self.assertTrue(any("HTTP 401" in s and s.startswith("\u2716") for s in satirlar),
+                        msg=str(satirlar))
+        with patch.dict(os.environ, {}, clear=True):
+            satirlar = kontrol_probes.alan_instagram()
+        self.assertTrue(any("eksik kimlik: IG_USER_ID, IG_ACCESS_TOKEN" in s for s in satirlar),
+                        msg=str(satirlar))
+
+    def test_yayin_onkosullari_alani_varlik_denetimi(self):
+        with patch.dict(os.environ, {}, clear=True):
+            satirlar = kontrol_probes.alan_yayin_onkosullari()
+        govde = "\n".join(satirlar)
+        self.assertIn("Yay\u0131n kimlikleri eksik: IG_USER_ID", govde)
+        self.assertIn("Bildirim kimlikleri eksik: TELEGRAM_BOT_TOKEN", govde)
+        dolu = {ad: "x" for ad in
+                kontrol_probes.YAYIN_KIMLIKLERI + kontrol_probes.BILDIRIM_KIMLIKLERI}
+        with patch.dict(os.environ, dolu, clear=False):
+            satirlar = kontrol_probes.alan_yayin_onkosullari()
+        govde = "\n".join(satirlar)
+        self.assertIn("Yay\u0131n kimlikleri mevcut (yaln\u0131z varl\u0131k denetimi)", govde)
+        self.assertIn("yay\u0131n yap\u0131lmad\u0131", govde)
+
+    def test_dogrulanamayan_hicbir_satir_basarili_gosterilmez(self):
+        with patch.dict(os.environ, {}, clear=True):
+            for fonk in (kontrol_probes.alan_icerik_uretimi,
+                         kontrol_probes.alan_gorsel_uretimi,
+                         kontrol_probes.alan_instagram,
+                         kontrol_probes.alan_yayin_onkosullari):
+                satirlar = fonk()
+                etiketli = [s for s in satirlar if "ger\u00e7ek yay\u0131nla do\u011frulanmad\u0131" in s]
+                self.assertTrue(etiketli, msg=fonk.__name__)
+                for s in etiketli:
+                    self.assertTrue(s.startswith("\u26a0"), msg=s)
+                    self.assertNotIn("\u2714", s)
+
+    def test_cikti_sirlari_maskeler(self):
+        """Anahtar/token degerleri /kontrol ciktisina HICBIR SEKILDE gecmez."""
+        self._alarm_koru()
+        gizli = "GIZLI_TOKEN_12345"
+        ortam = {"IG_ACCESS_TOKEN": gizli, "GEMINI_API_KEY": "GIZLI_ANAHTAR_987"}
+
+        def hatali():
+            raise RuntimeError("istek sirasinda " + gizli + " reddedildi")
+        alanlar = {
+            "alan_icerik_uretimi": lambda: ["\u2714 sahte-icerik"],
+            "alan_gorsel_uretimi": lambda: ["\u2714 sahte-gorsel"],
+            "alan_instagram": lambda: ["\u2714 sahte-ig"],
+            "alan_yayin_onkosullari": lambda: ["\u2714 sahte-yayin"],
+        }
+        with patch.dict(os.environ, ortam, clear=False):
+            kod, metin = self._calistir(hatali, alanlar)
+        self.assertEqual(kod, 1)
+        self.assertIn("SONUC: KONTROL_HATA", metin)
+        self.assertNotIn(gizli, metin, msg="sizinti: token ciktiya gecti")
+        self.assertNotIn("GIZLI_ANAHTAR_987", metin)
+        self.assertIn("Toplama hatas", metin)
+
+        from core.kontrol_probes import sirlari_maskele
+        with patch.dict(os.environ, {"IG_ACCESS_TOKEN": "KISA",
+                                     "GROQ_API_KEY": "GROQ_GIZLI_1"}, clear=False):
+            self.assertEqual(sirlari_maskele("x KISA y GROQ_GIZLI_1 z"),
+                             "x KISA y *** z", msg="kisa deger maskelenmez")
+
+    def test_probe_modulu_yayin_hattini_cagirmaz_ve_istek_atmaz(self):
+        """Statik kanit: probes yayin hattini import etmez, POST/yukleme yapmaz."""
+        kod = (DEPO / "core" / "kontrol_probes.py").read_text(encoding="utf-8").lower()
+        yasaklar = ["agent_", "orchestrator", "core.runner", "image_uploader",
+                    "image_search", "image_scraper", "requests.post", "upload",
+                    "post_story", "publish", "story_container"]
+        for yasak in yasaklar:
+            self.assertNotIn(yasak, kod,
+                             msg=f"kontrol_probes.py '{yasak}' tasimamali")
+
+    def test_gercek_denetimler_yayin_durumuna_dokunmaz(self):
+        self._alarm_koru()
+        veri = self.kok / "veri"
+        (veri / "data").mkdir(parents=True)
+        (veri / "queue").mkdir()
+        (veri / "data" / "posted_news.json").write_text('{"posts": ["eski"]}', encoding="utf-8")
+        (veri / "queue" / "pipeline.json").write_text('{"kayitlar": ["a"]}', encoding="utf-8")
+        (veri / "data" / "nitter_health.json").write_text("{}", encoding="utf-8")
+        onceki = _dizin_parmak_izi(veri)
+
+        def saglayici():
+            return ([{"title": "H", "link": "https://ex.com/1", "source_name": "AA"}],
+                    {"AA": {"status": "ok", "count": 1, "detail": "", "attempts": 1}})
+
+        with _no_network(), patch.dict(os.environ, {}, clear=True):
+            kod, metin = self._calistir(saglayici)  # gercek probe'lar (yalniz fetch yamali)
+        self.assertEqual(kod, 0)
+        self.assertEqual(_dizin_parmak_izi(veri), onceki,
+                         msg="gercek denetimler yayin gecmisi/kuyruk/yayin durumuna dokunmamali")
+        self.assertGreaterEqual(metin.count("ger\u00e7ek yay\u0131nla do\u011frulanmad\u0131"), 4,
+                                msg=metin)
 
 
 if __name__ == "__main__":

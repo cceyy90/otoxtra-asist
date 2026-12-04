@@ -8,6 +8,10 @@ Doğrulanan davranış:
   - Güncelleme/geri alma başarılıysa yeniden başlatma sinyali verir; "zaten güncel" vermez.
   - Yeniden başlatmadan sonra aynı toplu mesajdaki kalan komutlar iptal edilir ve bildirilir.
   - ops_bot kendi getUpdates çağrısını yapmaz; tek poll platforms.telegram.ops_poll_once'tır.
+  - /kontrol 5 alanı ayrı ayrı raporlar (gerçek haber çekimi, küçük AI denemesi,
+    yalnız yerel görsel üretimi, Instagram salt okunur, yerel yayın önkoşulü); yayın yapmaz,
+    harici görsel yüklemez, yayın geçmişi/kuyruk/yayın durumu değiştirmez. Doğrulanamayanlar
+    'gerçek yayınla doğrulanmadı' etiketiyle raporlanır.
 
 Ağ, gerçek Telegram ve gerçek betik çalıştırma yoktur: Telegram ve betik çağrıları sahtelenir.
 Gerçek Telegram davranışı için bkz. tests/test_telegram_tuketim.py (yerel taklit; gerçek değil).
@@ -42,6 +46,7 @@ class KomutCozumuTestleri(unittest.TestCase):
         self.assertEqual(ops_bot.komut_coz("/guncelle@OtoBot"), "guncelle")
         self.assertEqual(ops_bot.komut_coz("  /geri_al  "), "geri_al")
         self.assertEqual(ops_bot.komut_coz("/surum"), "surum")
+        self.assertEqual(ops_bot.komut_coz("/kontrol"), "kontrol")
         self.assertEqual(ops_bot.komut_coz("/yardim"), "yardim")
 
     def test_bilinmeyen_metin_komut_degildir(self):
@@ -114,19 +119,22 @@ class IsleTestleri(unittest.TestCase):
         self.assertTrue(yeniden)
         self.assertEqual(betik.call_count, 1)
         self.assertTrue(any("1 komut iptal" in m for m in bildirilen))
+        self.assertTrue(any("/kontrol" in m for m in bildirilen))
 
     def test_zaten_guncel_yeniden_baslatmaz(self):
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(0, "SONUC: ZATEN_GUNCEL\n")):
             yeniden = ops_bot.isle([_mesaj(30, "/guncelle")], CHAT, lambda m: None)
         self.assertFalse(yeniden)
 
-    def test_testler_basarisiz_eski_surumde_kalinir(self):
+    def test_paket_hatasi_eski_surumde_kalinir(self):
         bildirilen = []
-        cikti = "SONUC: TESTLER_BASARISIZ\n"
+        cikti = "SURUM: bbbbbbb -> aaaaaaa\nSONUC: PAKET_HATASI\n"
         with mock.patch.object(ops_bot, "_betik_calistir", return_value=(2, cikti)):
             yeniden = ops_bot.isle([_mesaj(50, "/guncelle")], CHAT, bildirilen.append)
         self.assertTrue(yeniden)
         self.assertTrue(any("ESKİ sürüme" in m for m in bildirilen))
+        self.assertTrue(any("Sürüm:" in m for m in bildirilen))
+        self.assertTrue(any("/kontrol" in m for m in bildirilen))
 
     def test_etiketsiz_kesintide_bekleyen_gunluk_servisi_yeniden_baslatir(self):
         state = self.gecici / 'update-state'
@@ -276,6 +284,94 @@ class BetikCiktisiTestleri(unittest.TestCase):
             yeniden = ops_bot.komutu_calistir("guncelle", bildirilen.append)
         self.assertTrue(yeniden)
         self.assertTrue(any("yarıda" in m for m in bildirilen))
+
+class KontrolKomutuTestleri(unittest.TestCase):
+    """/kontrol: 5 alanli kontrol komutu (golge altyapisi, yayin yapmaz)."""
+
+    def setUp(self):
+        self.gecici = Path(tempfile.mkdtemp(prefix="kontrol-kok-"))
+        self.addCleanup(shutil.rmtree, self.gecici, True)
+        (self.gecici / "data").mkdir()
+        patch = mock.patch.object(ops_bot, "_ROOT", self.gecici)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_kontrol_raporu_telegrama_gonderilir_yeniden_baslatma_yok(self):
+        bildirilen = []
+        cikti = ("Kaynaklar: toplam 2 \u2014 ba\u015far\u0131l\u0131 1, hatal\u0131 1\n"
+                 "- AA: ok (3 haber)\n"
+                 "SONUC: KONTROL_TAMAM\n")
+        with mock.patch.object(ops_bot, "_kontrol_calistir", return_value=(0, cikti)) as denetim:
+            yeniden = ops_bot.isle([_mesaj(70, "/kontrol")], CHAT, bildirilen.append)
+        self.assertFalse(yeniden)  # /kontrol servis yeniden baslatmaz
+        self.assertEqual(denetim.call_count, 1)
+        govde = "\n".join(bildirilen)
+        self.assertIn("Kontrol tamamland", govde)
+        self.assertIn("ger\u00e7ek yay\u0131nla do\u011frulanmad\u0131", govde)  # dogrulanamayanlar daima etiketli
+        self.assertIn("AA: ok (3 haber)", govde)
+        self.assertNotIn("SONUC:", govde)
+
+    def test_kontrol_mesgul_ve_hata_durumlari_aciklanir(self):
+        for cikti, beklenen in (
+            ("SONUC: KONTROL_MESGUL\n", "me\u015fgul"),
+            ("SONUC: KONTROL_ZAMAN_ASIMI\n", "zaman a\u015f\u0131m\u0131"),
+            ("SONUC: KONTROL_HATA\nBeklenmeyen hata: X\n", "tamamlanamad\u0131"),
+        ):
+            bildirilen = []
+            with mock.patch.object(ops_bot, "_kontrol_calistir", return_value=(1, cikti)):
+                yeniden = ops_bot.isle([_mesaj(71, "/kontrol")], CHAT, bildirilen.append)
+            self.assertFalse(yeniden)
+            self.assertTrue(any(beklenen in m for m in bildirilen), msg=cikti)
+
+    def test_kontrol_log_satirlari_mesaja_girmez(self):
+        cikti = ("[2026-12-04 10:00:00] [INFO] [SHADOW_COLLECT] Basladi\n"
+                 "- AA: ok (1 haber)\n"
+                 "SONUC: KONTROL_TAMAM\n")
+        bildirilen = []
+        with mock.patch.object(ops_bot, "_kontrol_calistir", return_value=(0, cikti)):
+            ops_bot.komutu_calistir("kontrol", bildirilen.append)
+        govde = "\n".join(bildirilen)
+        self.assertNotIn("SHADOW_COLLECT", govde)
+        self.assertIn("AA: ok", govde)
+
+    def test_kontrol_bildiri_sirlari_maskele(self):
+        cikti = "Toplama hatasi: GIZLI_TOKEN_777 kullanildi\nSONUC: KONTROL_HATA\n"
+        bildirilen = []
+        with mock.patch.object(ops_bot, "_kontrol_calistir", return_value=(1, cikti)):
+            with mock.patch.dict(os.environ, {"GROQ_API_KEY": "GIZLI_TOKEN_777"}):
+                ops_bot.komutu_calistir("kontrol", bildirilen.append)
+        govde = "\n".join(bildirilen)
+        self.assertNotIn("GIZLI_TOKEN_777", govde, msg="Telegram mesajina sirla sizdi")
+        self.assertIn("***", govde)
+
+    def test_kontrol_yetkisiz_sohbette_calismaz(self):
+        with mock.patch.object(ops_bot, "_kontrol_calistir") as denetim:
+            yeniden = ops_bot.isle([_mesaj(72, "/kontrol", chat="999")], CHAT, lambda m: None)
+        denetim.assert_not_called()
+        self.assertFalse(yeniden)
+
+    def test_kontrol_ayri_zaman_asimiyla_golge_modulunu_cagirir(self):
+        """Komut, kendi zaman asimiyla core.shadow_collector --kontrol calistirir."""
+        sahte = mock.Mock(returncode=0, stdout="SONUC: KONTROL_TAMAM\n", stderr="")
+        with mock.patch.object(ops_bot.subprocess, "run", return_value=sahte) as calistir:
+            kod, cikti = ops_bot._kontrol_calistir()
+        self.assertEqual(kod, 0)
+        self.assertIn("SONUC: KONTROL_TAMAM", cikti)
+        args = calistir.call_args.args[0]
+        from sunucu.islem_agaci import YURUTUCU
+        self.assertEqual(args[:3], ["/usr/bin/python3", "-c", YURUTUCU])
+        self.assertEqual(args[3], str(ops_bot.KONTROL_ZAMAN_ASIMI))
+        self.assertIn("core.shadow_collector", args)
+        self.assertIn("--kontrol", args)
+        self.assertNotIn("--kilit-yolu", args)  # kilidi golge altyapisi non-blocking alir
+
+    def test_guncelleme_bildirimi_kontrol_ipucunu_icerir(self):
+        bildirilen = []
+        with mock.patch.object(ops_bot, "_betik_calistir",
+                               return_value=(0, "SONUC: ZATEN_GUNCEL\n")):
+            ops_bot.komutu_calistir("guncelle", bildirilen.append)
+        self.assertTrue(any("/kontrol" in m for m in bildirilen))
+
 
 if __name__ == "__main__":
     unittest.main()
