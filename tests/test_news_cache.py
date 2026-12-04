@@ -149,7 +149,7 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
         self.assertIn("ts:feeda:ayni baslik", items)
         self.assertIn("ts:feedb:ayni baslik", items)
 
-    def test_default_fetch_articles_uses_fetch_all_feeds_and_suppresses_nitter_write(self):
+    def test_default_fetch_articles_uses_fetch_all_feeds_and_redirects_nitter_write(self):
         import sys
         import types
 
@@ -182,7 +182,9 @@ class TestNewsCacheAndShadowCollector(unittest.TestCase):
         # source_health artik atilmiyor: fetch_all_feeds'in kaynak saglik
         # ciktisi birebir tasinmali.
         self.assertEqual(source_health, {"ok": 1})
-        self.assertEqual(recorded_calls, [])
+        # Normal modul fonksiyonu ARTIK yamalanmaz (taklit modul oldugu gibi
+        # kalir); gercek fetcher'da kayit gölge backend'ine yonlendirilir
+        # (bkz. tests/test_shadow_nitter_health.py).
         self.assertIsNotNone(fake_af._record_nitter_instance_result)
 
 

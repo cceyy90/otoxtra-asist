@@ -2,6 +2,7 @@
 agents/fetcher_utils.py - Fetcher Yardımcı Fonksiyonları ve URL İşlemleri
 Tip dönüşümleri, URL doğrulama, Nitter/Twitter CDN çözümleme ve HTTP istekleri burada.
 """
+import contextvars
 import os
 import json
 import random
@@ -173,6 +174,69 @@ _NITTER_HEALTH_PATH = os.path.join(
 _ROTATION_MODES = ("sequential", "random", "sticky")
 _rotation_state: dict = {"cursor": -1, "logged_mode": ""}
 _nitter_health_cache: Optional[dict] = None
+
+# ── Bagimsiz Nitter saglik "backend" kancalari (contextvar) ──────────────────
+#
+# Normal akista hicbir sey ayarlanmaz: kancalar None'dir ve asagidaki iki
+# fonksiyon normal davranisa (nitter_health.json) AYNEN devam eder.
+# Golge toplayici gibi ayri bir tuketici, kendi saglik kaydini kullanmak
+# isterse yalnizca bu contextvar'lari kendi baglaminda (context) ayarlar;
+# modul fonksiyonlari hicbir zaman gecici olarak degistirilmez. Bu nedenle:
+#   * baska thread / lazy import / sonraki cagrilar normal kayda devam eder,
+#   * kanca cagrisi istisna firlatirsa sessizce normal davranisa donulur
+#     (diskten yazma hatasi toplamayi durdurmaz kuralinin aynisi).
+#   * backend ayarliyken normal saglik dosyasi OKUNMAZ da: ne diskten ne bellek
+#     onbelleginden (golge toplayici normal nitter_health.json'dan tamamen
+#     bagimsizdir; kendi kaydi yoksa hicbir instance elenmez/ertelenmez).
+_NITTER_RESULT_RECORDER: contextvars.ContextVar = contextvars.ContextVar(
+    "otoxtra_nitter_result_recorder", default=None
+)
+_NITTER_CANDIDATE_PROVIDER: contextvars.ContextVar = contextvars.ContextVar(
+    "otoxtra_nitter_candidate_provider", default=None
+)
+# Backend ayarliyken normal saglik durumu "kullanilmiyor" sayilir (blocked yok).
+_NITTER_HEALTH_READ_SUPPRESSED: contextvars.ContextVar = contextvars.ContextVar(
+    "otoxtra_nitter_health_read_suppressed", default=False
+)
+
+
+def _set_nitter_health_backend(recorder=None, candidate_provider=None):
+    """Nitter saglik kancalarini BU BAGLAM icin ayarlar; eski degerleri dondurur.
+
+    recorder(host, success, reason, status_code, blocked) -> durum metni | None
+    candidate_provider(feed_url, rotation_mode, max_candidates) -> aday listesi | None
+    Donen sozluk `**_reset_nitter_health_backend` ile geri yuklenir. Normal akis
+    bu fonksiyonu hic cagirmaz (varsayilan: kanca yok).
+    """
+    read_suppressed = None
+    if recorder is not None or candidate_provider is not None:
+        read_suppressed = _NITTER_HEALTH_READ_SUPPRESSED.set(True)
+    return {
+        "recorder": _NITTER_RESULT_RECORDER.set(recorder),
+        "candidates": _NITTER_CANDIDATE_PROVIDER.set(candidate_provider),
+        "read_suppressed": read_suppressed,
+    }
+
+
+def _reset_nitter_health_backend(tokens: Optional[dict]) -> None:
+    """`_set_nitter_health_backend` ile ayrilan token'lari geri yukler (guvenli)."""
+    if not isinstance(tokens, dict):
+        return
+    try:
+        if tokens.get("read_suppressed") is not None:
+            _NITTER_HEALTH_READ_SUPPRESSED.reset(tokens["read_suppressed"])
+    except Exception:
+        pass
+    try:
+        if tokens.get("recorder") is not None:
+            _NITTER_RESULT_RECORDER.reset(tokens["recorder"])
+    except Exception:
+        pass
+    try:
+        if tokens.get("candidates") is not None:
+            _NITTER_CANDIDATE_PROVIDER.reset(tokens["candidates"])
+    except Exception:
+        pass
 
 def _normalize_instance_host(raw: Any) -> str:
     """'https://Nitter.Kareem.one/' gibi bir degeri saf lowercase host'a indirger."""
@@ -353,8 +417,15 @@ def _empty_nitter_health() -> dict:
     return {"instances": {}, "updated_at": ""}
 
 def _load_nitter_health() -> dict:
-    """Instance saglik durumunu yukler (once bellek, sonra disk)."""
+    """Instance saglik durumunu yukler (once bellek, sonra disk).
+
+    Bagimsiz backend (golge toplayici) etkinken normal kayit HIC okunmaz:
+    ne disk ne bellek onbellegi. Cagiranlar bos durum gorur (bkz.
+    _set_nitter_health_backend).
+    """
     global _nitter_health_cache
+    if _NITTER_HEALTH_READ_SUPPRESSED.get():
+        return _empty_nitter_health()
     if isinstance(_nitter_health_cache, dict): return _nitter_health_cache
     data = _empty_nitter_health()
     if _nitter_health_state_enabled():
@@ -417,7 +488,16 @@ def _record_nitter_instance_result(host: str, success: bool, reason: str = "", s
 
     blocked=True (429/403/bot-challenge) -> instance NITTER_INSTANCE_BLOCK_MINUTES
     boyunca hic denenmez; boylece hem sure kaybi hem de ban riski azalir.
+
+    Bu baglamda bir saglik backend'i ayarlandiysa (bkz. _set_nitter_health_backend)
+    kayit ONA yonlendirilir; aksi halde davranis tamamen eskisi gibidir.
     """
+    backend = _NITTER_RESULT_RECORDER.get()
+    if backend is not None:
+        try:
+            return str(backend(host, success, reason, status_code, blocked))
+        except Exception as exc:
+            log(f"Nitter saglik backend'i hata verdi ({exc}); normal kayda devam ediliyor", "WARNING")
     normalized = _normalize_instance_host(host)
     if not normalized: return "ok"
     entry = _nitter_health_entry(normalized)
@@ -575,21 +655,49 @@ def _should_block_nitter_instance(reason: str) -> bool:
 def _nitter_candidate_urls(feed_url: str, rotation_mode: Optional[str] = None, max_candidates: Optional[int] = None) -> list:
     """Nitter URL'si icin denenecek instance aday URL'lerini uretir.
 
+    Bu baglamda bir aday saglayici ayarlandiysa (ornek: golge onceliklendirme)
+    siralama ONDAN alinir; saglayici bos/hata donerse normal uretim kullanilir.
+    Normal uretim `_nitter_candidate_urls_base` icindedir; saglayici da o
+    fonksiyonu kullanir (sonsuz ozyineleme olmaz).
+    """
+    provider = _NITTER_CANDIDATE_PROVIDER.get()
+    if provider is not None:
+        try:
+            candidates = provider(feed_url, rotation_mode, max_candidates)
+        except Exception as exc:
+            log(f"Nitter aday saglayicisi hata verdi ({exc}); normal adaylar kullaniliyor", "WARNING")
+            candidates = None
+        if candidates:
+            return list(candidates)
+    return _nitter_candidate_urls_base(feed_url, rotation_mode, max_candidates)
+
+
+def _nitter_candidate_urls_base(feed_url: str, rotation_mode: Optional[str] = None,
+                                max_candidates: Optional[int] = None,
+                                use_normal_health: bool = True) -> list:
+    """Normal (kancasiz) aday URL uretimi — davranis eskisiyle aynidir.
+
     Yol (/kullanici/rss, /kullanici/status/ID) korunur, host rotasyonla degisir.
     - Kaynak URL'si havuz DISI bir instance'a aitse (orn. self-host) ilk aday olur.
     - Kaynak host havuzdaysa veya emekliyse (nitter.cf, nitter.net, xcancel.com...)
       aday olarak EKLENMEZ; dogrudan dondurulmus havuz kullanilir.
     - 'blocked' instance'lar atlanir, 'degraded' olanlar sona atilir.
+
+    use_normal_health=False: normal saglik kaydi (data/nitter_health.json ve bellek
+    onbellegi) HIC okunmaz; yalnizca rotasyon uygulanir. Golge toplayici bunu
+    kullanir (kendi bagimsiz saglik kaydiyla siralama yapar).
     """
     parsed = urlparse(feed_url or "")
     if not parsed.scheme or not parsed.netloc or not parsed.path:
         return [feed_url] if feed_url else []
+
     path = parsed.path
     query = f"?{parsed.query}" if parsed.query else ""
     source_host = _normalize_instance_host(parsed.netloc)
 
     pool = _nitter_instance_hosts()
-    ordered = _order_nitter_hosts_by_health(_rotate_nitter_hosts(pool, rotation_mode))
+    rotated = _rotate_nitter_hosts(pool, rotation_mode)
+    ordered = _order_nitter_hosts_by_health(rotated) if use_normal_health else rotated
     limit = max_candidates if (max_candidates and max_candidates > 0) else _nitter_max_instances_per_feed()
 
     candidates: List[str] = []

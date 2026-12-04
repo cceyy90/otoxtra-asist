@@ -80,6 +80,7 @@ otoXtra-bot/
 │   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği (yeniden üretilebilir, 36 saat budanır)
 │   ├── shadow_metrics.json           ← Gölge toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
 │   ├── shadow_metrics.json.lock      ← Ölçüm yazma kilidi (flock; .calisiyor.lock'tan ayrı; --rapor modu dokunmaz)
+│   ├── shadow_nitter_health.json     ← Gölge toplayıcıya ÖZEL Nitter sağlık/öncelik kaydı (normal akışa etkisiz)
 │   ├── nitter_health.json            ← ⚠️ ELLE DOKUNMA — Nitter instance sağlık/ban durumu (run'lar arası)
 │   └── telegram_updates_state.json   ← ⚠️ ELLE DOKUNMA — Telegram güncelleme durumu
 │
@@ -455,6 +456,60 @@ GEMINI_MODELS = [
 - `get_weekly_stats(data, week_key)` → Haftalık istatistik özeti
 - `is_shared_variant_in_cooldown(article, data)` → Aynı konunun son X saatte paylaşılıp paylaşılmadığı
 ---
+### core/shadow_nitter_health.py — Gölge Nitter Sağlığı (bağımsız)
+**Amaç:** Gölge toplayıcı Nitter instance'larının performansını KENDİ toplama
+sonuçlarından ölçer ve sonraki çalışmalarda daha başarılı instance'ları öne alır.
+**Kapsam sınırı:** Yalnızca gölge toplayıcı kullanır. Normal yayın akışı bu
+modülü import etmez; normal `data/nitter_health.json` gölge çekimi sırasında
+NE OKUNUR ne yazılır (normal bellek önbelleği de dolmaz/kirlenmez). Bu, gölge
+çekiminde `agents/fetcher_utils.py` tarafındaki backend kancaları etkinken
+`_load_nitter_health()`'in boş durum döndürmesiyle garanti edilir; aday listesi
+`_nitter_candidate_urls_base(..., use_normal_health=False)` ile üretilir.
+**Kalıcı kayıt:** `data/shadow_nitter_health.json` (atomik yazma, bozuk dosya
+`.corrupt.<ts>` olarak karantinaya alınır, eksik/bozuk alanlar varsayılanla
+doldurulur, kayıt yazma hatası toplamayı durdurmaz).
+**Instance kaydı:** `successes`, `failures`, `consecutive_failures`,
+`last_success_at`, `last_failure_at`, `last_error_class`, `last_status_code`,
+`last_article_count`, `error_classes{}`, `state`, `cooldown_until`,
+`cooldown_reason` (başarı oranı = successes / (successes + failures)).
+**Hata sınıfları (ayrı değerlendirilir):** `http_403`, `http_404`, `http_429`,
+`http_other` (5xx), `connection_error`, `dns_error`, `ssl_error`, `timeout`,
+`bot_challenge`, `rate_limited`, `rss_disabled`, `empty_feed`, `unknown_error`.
+Genel `except` dalında gelen istisna ADI kaynaklı nedenler (`readtimeout`,
+`connecttimeouterror`, `connectionerror`, `proxyerror`, `sslerror`, `gaierror`)
+gerçek sınıfına eşlenir; geçici ağ hataları `unknown_error` (30 dk) yerine
+`timeout`/`connection_error` (10 dk), `dns_error` (15 dk), `ssl_error` (30 dk)
+bekletmesine düşer.
+**Bekletme:** 429/rate limit ~20 dk, zaman aşımı/bağlantı ~10 dk, 403/bot
+doğrulama ~60 dk, 404/RSS kapalı ~360 dk; tekrar ettikçe süre ikiye katlanır
+(üst sınır 720 dk). Süre dolunca instance yeniden denenir; instance silinmez,
+kalıcı devre dışı bırakılmaz. Havuzun tamamı bekletmedeyse liste yine denenir.
+**Öncelik kademeleri:** 0 = yakın zamanda başarılı, 1 = geçmişi olmayan/yeni,
+2 = eski/başarı oranı düşük ama çalışan, 3 = son denemeleri hatalı (sona atılır).
+Öncelik yalnızca bu kayıttan üretilir; rotasyon/failover ve tek instance'a
+yığmama davranışı korunur (normal aday listesi `_nitter_candidate_urls_base`
+ile üretilir, yalnızca sırası değişir; emekli instance/self-host/limit kuralları
+normal kodda kalır). URL'ler yeniden KURULMAZ: her host için normal üretimin
+verdiği orijinal aday URL'si korunur (özel port ve `http://` şeması kaybolmaz).
+Self-host (havuz dışı) instance, normal toplayıcıda olduğu gibi gölgede de
+sağlık puanından bağımsız olarak ilk aday kalır.
+**Entegrasyon (monkey-patch YOK):** Fetcher modülleri hiçbir zaman geçici olarak
+değiştirilmez. `agents/fetcher_utils.py` içindeki iki contextvar kancası
+(`_NITTER_RESULT_RECORDER`, `_NITTER_CANDIDATE_PROVIDER`) yalnızca gölge çekimi
+bağlamında `_ShadowNitterBackend` tarafından ayarlanır. Bu nedenle kayıtlar
+başka thread'lerde, `with` bloğundan sonra kullanılan referanslarda ve sonraki
+çalışmalarda normal `data/nitter_health.json` yoluna devam eder; kanca hata
+verirse normal davranışa düşülür (toplama durmaz).
+**İzolasyon:** `shadow_nitter_health.use_health_file(yol)` ile sağlık dosyası
+bağlama özel (contextvar) değiştirilebilir; testler gerçek `data/` dosyasına
+yazmaz.
+**Ölçüm:** `shadow_metrics.json` kayıtlarına `nitter` bloğu eklenir
+(`attempted_instances`, `successful_instances`, `failed_instances`,
+`articles_per_instance{}`, `error_counts{}`, `top_instance`, `selection_source`,
+`health_snapshot`). Eski kayıtlarda bu blok yoktur; okuyan taraf `.get("nitter")`
+ile kontrol eder. `--rapor` son çalışmanın nitter özetini de yazdırır.
+**ENV:** `SHADOW_NITTER_PRIORITY=false` → gölge önceliklendirmesini kapat;
+`SHADOW_NITTER_HEALTH_STATE=false` → sağlık dosyasına yazma.
 ### agents/ Modül Ailesi — FETCH (v8.0)
 **Ana Dosya:** `agent_fetcher.py` (Köprü)
 **Alt Modüller:** `fetcher_utils.py`, `fetcher_nitter.py`, `fetcher_scrape.py`
@@ -490,6 +545,8 @@ NITTER_INSTANCE_ROTATION        → sequential | random | sticky
 NITTER_MAX_INSTANCES_PER_FEED   → Feed başına maksimum instance denemesi
 NITTER_INSTANCE_BLOCK_MINUTES   → Rate-limit/challenge sonrası devre dışı süresi
 NITTER_HEALTH_STATE             → false = data/nitter_health.json'a yazma
+SHADOW_NITTER_PRIORITY          → false = gölge toplayıcıda bağımsız instance önceliğini kapat
+SHADOW_NITTER_HEALTH_STATE      → false = gölge nitter sağlık dosyasına (data/shadow_nitter_health.json) yazma
 NITTER_CANONICALIZE_LINKS       → false = linkleri x.com'a çevirme
 NITTER_FEED_DELAY_SECONDS       → Nitter feed öncesi bekleme
 NITTER_INSTANCE_DELAY_SECONDS   → Instance'lar arası bekleme
@@ -869,6 +926,7 @@ Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırla
 | Nitter kaynakları boş/error    | settings.json → posting.nitter_instances güncel mi? (status.d420.de) Log'da "Nitter instance havuzu" ve "sağlık durumu" satırlarına bak |
 | Nitter rate-limit/ban yiyor    | nitter_feed_delay_seconds / nitter_instance_delay_seconds artır, nitter_instance_rotation "random" yap |
 | Sürekli aynı instance deniyor  | data/nitter_health.json'a bak; NITTER_INSTANCE_ROTATION=sequential mi? |
+| Gölge toplama az haber getiriyor | data/shadow_nitter_health.json'a bak (bekleyen/başarısız instance'lar); python -m core.shadow_collector --rapor |
 | İngilizce metin geldi          | agent_writer.py v5.1 engelliyor, fallback devreye giriyor        |
 | Groq "quota exceeded"          | ai_client.py otomatik OpenRouter/HF'e geçiyor                    |
 | Gemini "thinking" metni geldi  | ai_client.py v5.3'te thinking_budget=0 ile düzeltildi            |
@@ -904,6 +962,7 @@ Threads carousel paylaşımı      : VAR (2-10 görsel)
 Threads 500 karakter limiti     : VAR (otomatik kesme, kelime ortasında kesmez)
 Telegram hata bildirimi         : VAR (çalışma başarısız olursa / zaman aşımında)
 Nitter görsel çekimi (FxTwitter): VAR (profil fotosu filtrelenir)
+Gölge Nitter önceliği          : VAR (bağımsız sağlık kaydı: data/shadow_nitter_health.json)
 Görsel duplikasyon kontrolü     : VAR (perceptual hash, threshold ayarlanabilir)
 Instagram Story paylaşımı       : VAR (kart üretimi, IMAGE_TEST_MODE)
 Twitter/X paylaşımı             : YOK
