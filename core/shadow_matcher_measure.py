@@ -11,6 +11,8 @@ Kurallar:
     data/shadow_matcher_measure.json).
   - Tekrar calistirilabilir: olcum dosyasi her calismada oldugu gibi atomik
     olarak YENIDEN YAZILIR; ayni haberler kontrolsuz cogalmaz.
+  - Cikti yolu --cache dosyasiyla ayniysa olcum DURDURULUR; cache'e hicbir
+    kosulda yazilmaz.
 
 Kullanim:
     python -m core.shadow_matcher_measure
@@ -33,6 +35,20 @@ _BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_OUTPUT_FILE = os.path.join(_BASE_DIR, "data", "shadow_matcher_measure.json")
 
 
+class CiktiCacheCakismasi(Exception):
+    """Cikti yolu cache dosyasiyla ayni; olcum durdurulur, cache'e yazilmaz."""
+
+
+def _ayni_dosya(sol: str, sag: str) -> bool:
+    """Iki yolun ayni dosyaya baktigini dogrular (symlink/hardlink dahil)."""
+    if os.path.realpath(sol) == os.path.realpath(sag):
+        return True
+    try:
+        return os.path.samefile(sol, sag)
+    except OSError:
+        return False
+
+
 def load_cache_readonly(cache_file: str) -> dict[str, Any]:
     """Cache'i salt okunur acar; bozuk dosyayi karantinaya ALMAZ."""
     with open(cache_file, "r", encoding="utf-8") as handle:
@@ -44,6 +60,13 @@ def load_cache_readonly(cache_file: str) -> dict[str, Any]:
 
 def measure(cache_file: str = CACHE_FILE, output_file: str = DEFAULT_OUTPUT_FILE) -> dict[str, Any]:
     """Havuzu eslestirir; HIGH/MEDIUM/LOW sonuclarini olcum dosyasina yazar."""
+    # Klasorsuz goreli ciktiler (orn. sonuc.json) atomik yazmada dirname("")
+    # hatasi vermesin diye mutlak yola cevrilir.
+    output_file = os.path.abspath(output_file)
+    if _ayni_dosya(cache_file, output_file):
+        raise CiktiCacheCakismasi(
+            f"Cikti yolu cache ile ayni olamaz, olcum durduruldu: {output_file}"
+        )
     cache = load_cache_readonly(cache_file)
     items = [item for item in cache["items"].values() if isinstance(item, dict)]
     result = shadow_matcher.match_articles(items)
@@ -100,6 +123,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     try:
         record = measure(args.cache, args.cikti)
+    except CiktiCacheCakismasi as exc:
+        log(f"[SHADOW_MATCH_MEASURE] {exc}", "ERROR")
+        return 1
     except FileNotFoundError:
         log(f"[SHADOW_MATCH_MEASURE] Haber onbellegi bulunamadi: {args.cache}", "ERROR")
         return 1
