@@ -9,7 +9,6 @@ from core import shadow_matcher as matcher
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 FIXTURE = FIXTURE_DIR / "o1-shadow-matcher-baseline.json"
-ORACLE = FIXTURE_DIR / "o1-shadow-matcher-baseline-expected.json"
 
 
 class TestShadowMatcherTargetedPriceEvidence(unittest.TestCase):

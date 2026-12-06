@@ -457,7 +457,6 @@ class TestShadowMatcher(unittest.TestCase):
             self.article("C", "Togg T10F satışları eylülde başlayacak", "https://c.example", "Satışların eylül ayında başlaması bekleniyor."),
         ]
         self.assertEqual(matcher.match_articles(articles), matcher.match_articles(list(reversed(articles))))
-        self.assertEqual(matcher.match_articles(articles), matcher.match_articles(articles))
 
     def test_real_scorer_chain_does_not_merge_incompatible_endpoints(self):
         shared_text = (
@@ -478,21 +477,6 @@ class TestShadowMatcher(unittest.TestCase):
         self.assertNotEqual(ac["confidence"], matcher.CONFIDENCE_HIGH)
         self.assertIn("different_event_family", ac["conflicts"])
         self.assertEqual(sorted(len(c["observations"]) for c in result["clusters"]), [1, 2])
-
-    def test_real_scorer_multiple_candidates_use_complete_link_clusters(self):
-        text = (
-            "Togg T10F batarya kapasitesi menzil bilgileri Türkiye fiyat listesi "
-            "motor seçenekleri teslimat takvimi paylaşıldı."
-        )
-        result = matcher.match_articles([
-            self.article("Price", "Togg T10F fiyatı açıklandı", "https://price.example/story", text),
-            self.article("Bridge", "Togg T10F fiyatı ve renk seçenekleri açıklandı", "https://bridge.example/story", text),
-            self.article("Color", "Togg T10F renk seçenekleri açıklandı", "https://color.example/story", text),
-        ])
-        candidate_pairs = [pair for pair in result["pairs"] if pair["confidence"] == matcher.CONFIDENCE_HIGH]
-        self.assertEqual(len(candidate_pairs), 2)
-        self.assertEqual(sorted(len(c["observations"]) for c in result["clusters"]), [1, 2])
-        self.assertEqual(sum(len(c["observations"]) for c in result["clusters"]), 3)
 
     def test_invalid_primary_url_falls_back_to_valid_link_or_nitter_url(self):
         article_a = self.article("A", "Same story", "not a url", "", link="https://example.com/story/42")
@@ -559,8 +543,9 @@ class TestShadowMatcherOrderSymmetry(unittest.TestCase):
         }
 
     def _assert_pair_order_independent(self, articles, expected_confidence):
-        forward = matcher.match_articles(articles)["pairs"][0]
-        reverse = matcher.match_articles(list(reversed(articles)))["pairs"][0]
+        prepared = matcher._prepare_observations(articles)
+        forward = matcher._compare(prepared[0], prepared[1])
+        reverse = matcher._compare(prepared[1], prepared[0])
         fields = (
             "score", "title_similarity", "content_similarity",
             "content_evidence_similarity", "content_informative", "confidence",

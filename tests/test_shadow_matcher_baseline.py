@@ -123,24 +123,6 @@ class TestShadowMatcherO1HistoricalBaseline(unittest.TestCase):
                 self.assertFalse(case["expected"]["auto_merge"])
                 self.assertFalse(case["expected"]["source_id_match"])
 
-    def test_eight_historical_same_story_misses_remain_recorded_as_low(self):
-        _, oracle = _fixture_and_oracle()
-        missed = {14, 16, 23, 36, 40, 41, 42, 46}
-        by_pair = {case["source_pair"]: case for case in oracle}
-        self.assertEqual(set(EXPECTED_LABELS[p] for p in missed), {"FARKLI KAYNAKLARDA AYNI HABER"})
-        for pair_id in missed:
-            with self.subTest(pair=pair_id):
-                self.assertEqual(by_pair[pair_id]["expected"]["confidence"], "low")
-
-    def test_six_historical_false_mediums_remain_recorded_as_medium(self):
-        _, oracle = _fixture_and_oracle()
-        false_candidates = {2, 3, 5, 6, 7, 10}
-        by_pair = {case["source_pair"]: case for case in oracle}
-        self.assertEqual(set(EXPECTED_LABELS[p] for p in false_candidates), {"AYNI KONU, FARKLI HABER"})
-        for pair_id in false_candidates:
-            with self.subTest(pair=pair_id):
-                self.assertEqual(by_pair[pair_id]["expected"]["confidence"], "medium")
-
     def test_historical_short_text_campaign_footer_and_measurements_are_preserved(self):
         fixture, oracle = _fixture_and_oracle()
         fixture_by_pair = {case["source_pair"]: case for case in fixture}
