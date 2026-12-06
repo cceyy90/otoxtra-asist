@@ -416,7 +416,14 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                     served_instance = _normalize_instance_host(urlparse(link).netloc) if _is_nitter_url(link) else ""
 
                     summary_raw = entry.get("summary", "") or entry.get("description", "") or ""
-                    summary = clean_html(summary_raw).strip()
+                    if is_nitter_feed:
+                        # Nitter alintilari blockquote'a koyar; ana metni/bağlantıları koru.
+                        summary_soup = BeautifulSoup(summary_raw, "html.parser")
+                        for quoted_post in summary_soup.find_all("blockquote"):
+                            quoted_post.decompose()
+                        summary = clean_html(str(summary_soup)).strip()
+                    else:
+                        summary = clean_html(summary_raw).strip()
                     if len(summary) < 10: summary = ""
 
                     rss_image_url = _extract_image_from_entry(entry)
