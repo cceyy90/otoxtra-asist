@@ -61,7 +61,7 @@ KALIPLAR = {
     # haftalik rapor
     "haftalik_rapor": re.compile(r"Haftalik rapor gonderildi"),
     # platform basarisi (pub)
-    "fb_paylasim_ok": re.compile(r"BASARIYLA PAYLASILDI \(FB/Threads/Story akislari tamamlandi\)"),
+    "fb_paylasim_ok": re.compile(r"BASARIYLA PAYLASILDI \(FB/Threads/Story akislari tamamlandi\)|\[PUBLISH\] Facebook ana gonderisi yayinlandi$"),
     "fb_paylasim_fail": re.compile(r"\[PUBLISH\] Facebook paylasimi basarisiz"),
     "threads_hata": re.compile(r"Threads paylasimi hata:"),
 }

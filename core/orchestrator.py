@@ -497,7 +497,7 @@ def main() -> None:
             _send_no_share_report(publish_skip_reason, action_no)
             return
 
-        log("Paylaşım yapıldı")
+        # Publisher reports the outcome from memory, even if its state write failed.
 
     except KeyboardInterrupt:
         log("Interrupted by user", "WARNING")

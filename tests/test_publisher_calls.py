@@ -49,6 +49,7 @@ class _PublisherTemel(unittest.TestCase):
             "story_card_subtitle": "",
         }
         self.kayit = CagriKaydi()
+        self._gercek_bildirim = publisher._send_telegram_notification
         self._yamalar = [
             mock.patch.object(publisher, "get_stage", side_effect=self._asama),
             mock.patch.object(publisher, "set_stage", side_effect=self._set_stage),
@@ -314,7 +315,7 @@ class CagriSirasiTestleri(_PublisherTemel):
 
         bildirim.assert_called_once()
         kwargs = bildirim.call_args.kwargs
-        self.assertTrue(kwargs["fb_ok"])
+        self.assertTrue(kwargs["platform_results"]["facebook"]["success"])
         self.assertEqual(kwargs["article"], self.article)
 
 
@@ -360,6 +361,7 @@ class StoryKosullariTestleri(_PublisherTemel):
         ayarlar["facebook"] = {"enabled": True}
         ayarlar["instagram"] = {"enabled": True}
         ig = mock.MagicMock()
+        ig.post_story.return_value = "ig-live"
 
         with mock.patch.dict(os.environ, {"SADECE_FACEBOOK_TEST": "true"}, clear=False), \
              mock.patch.object(publisher, "load_config", return_value=ayarlar), \
@@ -371,6 +373,11 @@ class StoryKosullariTestleri(_PublisherTemel):
         self.assertEqual(fb.post_photos.call_count, 0, "fb test modunda gercek paylasim yok")
         self.assertEqual(fb.post_story.call_count, 0)
         bildirim.assert_called_once()
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertIsNone(output["post_id"])
+        self.assertFalse(output["platform_results"]["facebook"]["attempted"])
+        self.assertEqual(output["platform_results"]["instagram_story"]["id"], "ig-live")
+        publisher._record_posted.assert_not_called()
 
     def test_story_karti_kosu_sonunda_silinir(self):
         fb = mock.MagicMock()
@@ -445,6 +452,95 @@ class KararKapilariTestleri(_PublisherTemel):
         son = self._stage_cagrilari()[-1][1]
         self.assertEqual(son[1], "done")
         self.assertEqual(son[2]["post_id"], "post-42")
+        self.assertEqual(son[2]["outcome"], "success")
+        publisher._record_posted.assert_called_once()
+        publisher._record_shared_variant_cooldowns.assert_called_once()
+
+    def test_gercek_id_yoksa_yayin_hatasi_ve_gecmis_yok(self):
+        for response in (None, "test_mode_skip"):
+            with self.subTest(response=response), mock.patch.object(
+                publisher, "_publish_to_facebook", return_value=response
+            ):
+                self.assertFalse(publisher.run())
+                _, status, output, _ = self._stage_cagrilari()[-1][1]
+                self.assertEqual(status, "error")
+                self.assertFalse(output["success"])
+                self.assertIsNone(output["post_id"])
+        publisher._record_posted.assert_not_called()
+        publisher._record_shared_variant_cooldowns.assert_not_called()
+
+    def test_tum_platformlar_test_modu_sahte_id_kaydetmez(self):
+        with mock.patch.dict(os.environ, {"TUM_PLATFORMLAR_TEST": "true"}), \
+             mock.patch.object(publisher, "_publish_to_facebook") as fb:
+            self.assertTrue(publisher.run())
+        fb.assert_not_called()
+        _, status, output, _ = self._stage_cagrilari()[-1][1]
+        self.assertEqual(status, "done")
+        self.assertEqual(output["outcome"], "test")
+        self.assertFalse(output["success"])
+        self.assertTrue(output["skipped"])
+        self.assertIsNone(output["post_id"])
+        publisher._record_posted.assert_not_called()
+        publisher._record_shared_variant_cooldowns.assert_not_called()
+
+    def test_platform_sonuclari_bagimsiz_ve_kismi_basari_idleri_korunur(self):
+        ayarlar = self._ayarlar()
+        for platform in ("facebook", "instagram", "threads"):
+            ayarlar[platform]["enabled"] = True
+        with mock.patch.object(publisher, "load_config", return_value=ayarlar), \
+             mock.patch.object(publisher, "_publish_to_facebook", side_effect=RuntimeError("FB hata")), \
+             self._fb() as fb, self._threads() as threads, self._ig() as ig:
+            fb.post_story.return_value = "story_success_no_id"
+            threads.post_text.return_value = "threads-42"
+            ig.post_story.return_value = "ig-42"
+            self.assertTrue(publisher.run())
+        _, status, output, _ = self._stage_cagrilari()[-1][1]
+        self.assertEqual(status, "done")
+        self.assertEqual(output["outcome"], "partial_success")
+        self.assertIsNone(output["post_id"])
+        results = output["platform_results"]
+        self.assertFalse(results["facebook"]["success"])
+        self.assertEqual(results["facebook_story"]["error"], "success_without_id")
+        self.assertEqual(results["facebook_story"]["id"], "")
+        self.assertEqual(results["threads"]["id"], "threads-42")
+        self.assertEqual(results["instagram_story"]["id"], "ig-42")
+        publisher._record_posted.assert_not_called()
+        publisher._record_shared_variant_cooldowns.assert_not_called()
+
+    def test_gercek_bildirim_sozlesmesi_ve_kayit_hatasi(self):
+        for fb_id, threads_id, saved, heading in (
+            ("fb-live-42", "threads-live-42", True, "Paylaşım yapıldı!"),
+            (None, "threads-live-42", True, "Kısmi yayın başarısı"),
+            (None, None, True, "Doğrulanmış yayın yok"),
+            ("fb-live-42", "threads-live-42", False, "Paylaşım yapıldı!"),
+        ):
+            with self.subTest(fb_id=fb_id, threads_id=threads_id, saved=saved):
+                ayarlar = self._ayarlar()
+                ayarlar["threads"]["enabled"] = True
+                with mock.patch.object(publisher, "set_stage", return_value=saved), \
+                     mock.patch.object(publisher, "load_config", return_value=ayarlar), \
+                     mock.patch.object(publisher, "_publish_to_facebook", return_value=fb_id) as fb, \
+                     self._threads() as threads, \
+                     mock.patch.object(publisher, "_send_telegram_notification", self._gercek_bildirim), \
+                     mock.patch.object(publisher.tg_platform, "send_message", return_value=True) as send, \
+                     mock.patch.object(publisher, "log") as log:
+                    threads.post_text.return_value = threads_id
+                    self.assertEqual(publisher.run(), bool(fb_id or threads_id))
+
+                fb.assert_called_once()
+                threads.post_text.assert_called_once()
+                send.assert_called_once()
+                message = send.call_args.args[0]
+                self.assertIn(heading, message)
+                self.assertEqual("pipeline.json dosyasına kaydedilemedi" in message, not saved)
+                for post_id in (fb_id, threads_id):
+                    if post_id:
+                        self.assertIn(post_id, message)
+                self.assertEqual(log.call_args_list.count(mock.call("[PUBLISH] Facebook ana gonderisi yayinlandi")), int(bool(fb_id)))
+                if not saved:
+                    errors = [call.args[0] for call in log.call_args_list if call.args[1:] == ("ERROR",)]
+                    self.assertTrue(any("kaydedilemedi" in line and fb_id in line and threads_id in line for line in errors))
+                    self.assertNotIn(mock.call("Paylaşım yapıldı"), log.call_args_list)
 
     def test_kritik_istisna_yakalanir_ve_hata_durumu_yazilir(self):
         with mock.patch.object(publisher, "load_config", side_effect=RuntimeError("config bozuk")):
