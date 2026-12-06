@@ -1,0 +1,342 @@
+{
+  "schema_version": 2,
+  "provenance": "Exact full records copied in independent-review A/B order from user-provided /tmp/arena-coding-uploads/o1-shadow-eval.json. Original record keys and values retained, including canonical_key and fetched_at because the matcher stable-sorts the complete dictionary. Independent labels copied from reports/o1-shadow-matcher-independent-review.md.",
+  "cases": [
+    {
+      "source_pair": 2,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu",
+          "title": "Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu",
+          "url": "https://www.log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu/",
+          "source": "Log",
+          "published_at": "2026-12-04T12:35:11+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535589+00:00",
+          "text": "1 milyon 600 bin TL’den başlayan yerli üretim Citroen Berlingo, 130 beygir güç üreten 1.5 BlueHDi dizel motor, 6 ileri manuel ya da 8 ileri tam otomatik şanzıman seçenekleriyle sunuluyor. Plus ve Max olmak üzere iki donanım seviyesiyle satışa çıkarılan model, 10 inç dijital gösterge paneli, 10 inç dokunmatik multimedya ekranı, kablosuz Apple CarPlay ve Android Auto bağlantısı ile gelişmiş sürüş destek sistemleriyle geliyor.  Berlingo’nun Türkiye’de üretime başlamasının marka için önemli bir dönüm noktası olduğunu ifade eden Citroen Marka Direktörü Bora Duran, “Citroen olarak Türkiye pazarına ve ülkemizin güçlü otomotiv üretim altyapısına duyduğumuz güveni somut adımlarla göstermeye devam ediyoruz. Jumpy ve SpaceTourer modellerimizle başladığımız yerli üretim yolculuğumuzda şimdi de hafif ticari araç ailemizin en önemli oyuncularından Berlingo’yu müşterilerimizle buluşturuyoruz. Üstelik bunu Berlingo’nun 30’uncu yılını kutladığımız çok özel bir dönemde gerçekleştiriyoruz. İlk kez 1996 yılında yollara çıkan ve kısa sürede hafif ticari araç dünyasının referans modellerinden biri haline gelen Berlingo, Türkiye’de […] Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/yerli-uretim-peugeot-rifter-resmi-olarak-satisa-sunuldu",
+          "title": "Yerli üretim Peugeot Rifter resmi olarak satışa sunuldu",
+          "url": "https://www.log.com.tr/yerli-uretim-peugeot-rifter-resmi-olarak-satisa-sunuldu/",
+          "source": "LogDergisi",
+          "published_at": "2026-12-04T16:10:01.949208+03:00",
+          "fetched_at": "2026-12-04T13:14:34.536254+00:00",
+          "text": "Yerli üretim Peugeot Rifter, bugün yapılan açıklamaya göre 1 milyon 690 bin TL başlangıç fiyatıyla satışa sunuldu. Şirketin paylaşımına göre i-Cockpit, dijital gösterge paneli, 10 inç dokunmatik multimedya ekranı ve gelişmiş sürüş destek sistemleriyle öne çıkan Rifter, 775 litrelik bagaj hacmiyle geliyor. Yerli üretim Rifter, 130 beygir güç üreten 1.5 BlueHDi dizel motoruyla, 6 ileri manuel ya da 8 ileri EAT8 otomatik şanzıman seçenekleriyle sunuluyor (Allure ve GT donanım seviyeleriyle). Şirketin Türkiye’deki büyüme stratejisinde yerli üretimin önemli bir rol üstlendiğini belirten Peugeot Marka Direktörü Gupse Kaplan, “Peugeot olarak Türkiye pazarına ve ülkemizin güçlü otomotiv üretim altyapısına olan güvenimizi somut adımlarla göstermeye devam ediyoruz. Expert Van ve Expert Traveller modellerimizle başladığımız yerli üretim yolculuğumuzda şimdi de hafif ticari araç ürün gamımızın kilit bir üyesi olan Rifter’ı müşterilerimizle buluşturuyoruz. Bu gelişme hem markamız hem müşterilerimiz hem de yetkili satıcılarımız açısından son derece önemli. Rifter, yıllardır Türkiye’de hem profesyonel kullanıcıların hem de ailelerin […] Yerli üretim Peugeot Rifter resmi olarak satışa sunuldu yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    },
+    {
+      "source_pair": 3,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/ds-aralik-2026-kampanyasi",
+          "title": "DS Aralık 2026 kampanyası: N°7 ve N°8’de yüzde 1,99 faiz",
+          "url": "https://otomobilkolik.com/ds-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-04T11:36:27+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535379+00:00",
+          "text": "DS Automobiles, aralık ayında premium ürün gamında avantajlı finansman seçenekleri açıkladı. DS Aralık 2026 kampanyası, yeni DS N°7… DS Aralık 2026 kampanyası: N°7 ve N°8’de yüzde 1,99 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://otomobilkolik.com/citroen-aralik-2026-kampanyasi",
+          "title": "Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz",
+          "url": "https://otomobilkolik.com/citroen-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-05T10:56:55+00:00",
+          "fetched_at": "2026-12-05T11:57:44.815149+00:00",
+          "text": "Citroën, aralık ayı için binek ve hafif ticari araç ailesinde avantajlı finansman seçenekleri açıkladı. Citroën Aralık 2026 kampanyası,… Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        }
+      ]
+    },
+    {
+      "source_pair": 5,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/citroen-aralik-2026-kampanyasi",
+          "title": "Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz",
+          "url": "https://otomobilkolik.com/citroen-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-05T10:56:55+00:00",
+          "fetched_at": "2026-12-05T11:57:44.815149+00:00",
+          "text": "Citroën, aralık ayı için binek ve hafif ticari araç ailesinde avantajlı finansman seçenekleri açıkladı. Citroën Aralık 2026 kampanyası,… Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://otomobilkolik.com/mg-aralik-2026-kampanyasi",
+          "title": "MG Aralık 2026 kampanyası: HS Premium’da 0 faiz",
+          "url": "https://otomobilkolik.com/mg-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-05T10:56:57+00:00",
+          "fetched_at": "2026-12-05T11:57:44.815114+00:00",
+          "text": "MG, aralık ayı için geniş ürün gamında avantajlı koşullar açıkladı. Markanın Türkiye temsilcisi Doğan Trend Otomotiv. MG Aralık… MG Aralık 2026 kampanyası: HS Premium’da 0 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        }
+      ]
+    },
+    {
+      "source_pair": 6,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/mercedes-benz-aralik-2026-kampanyasi-finansman",
+          "title": "Mercedes-Benz Aralık 2026 kampanyası: CLA’da %0,50 faiz",
+          "url": "https://otomobilkolik.com/mercedes-benz-aralik-2026-kampanyasi-finansman/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-04T15:27:46+00:00",
+          "fetched_at": "2026-12-04T15:54:59.287647+00:00",
+          "text": "Mercedes-Benz Otomotiv ve Mercedes-Benz Finansal Hizmetler, yeni otomobil ve hafif ticari araç alımları için aralık ayına özel finansman… Mercedes-Benz Aralık 2026 kampanyası: CLA’da %0,50 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://otomobilkolik.com/citroen-aralik-2026-kampanyasi",
+          "title": "Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz",
+          "url": "https://otomobilkolik.com/citroen-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-05T10:56:55+00:00",
+          "fetched_at": "2026-12-05T11:57:44.815149+00:00",
+          "text": "Citroën, aralık ayı için binek ve hafif ticari araç ailesinde avantajlı finansman seçenekleri açıkladı. Citroën Aralık 2026 kampanyası,… Citroën Aralık 2026 kampanyası: Ami’de yüzde 0 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        }
+      ]
+    },
+    {
+      "source_pair": 7,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/mercedes-benz-aralik-2026-kampanyasi-finansman",
+          "title": "Mercedes-Benz Aralık 2026 kampanyası: CLA’da %0,50 faiz",
+          "url": "https://otomobilkolik.com/mercedes-benz-aralik-2026-kampanyasi-finansman/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-04T15:27:46+00:00",
+          "fetched_at": "2026-12-04T15:54:59.287647+00:00",
+          "text": "Mercedes-Benz Otomotiv ve Mercedes-Benz Finansal Hizmetler, yeni otomobil ve hafif ticari araç alımları için aralık ayına özel finansman… Mercedes-Benz Aralık 2026 kampanyası: CLA’da %0,50 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://otomobilkolik.com/mg-aralik-2026-kampanyasi",
+          "title": "MG Aralık 2026 kampanyası: HS Premium’da 0 faiz",
+          "url": "https://otomobilkolik.com/mg-aralik-2026-kampanyasi/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-05T10:56:57+00:00",
+          "fetched_at": "2026-12-05T11:57:44.815114+00:00",
+          "text": "MG, aralık ayı için geniş ürün gamında avantajlı koşullar açıkladı. Markanın Türkiye temsilcisi Doğan Trend Otomotiv. MG Aralık… MG Aralık 2026 kampanyası: HS Premium’da 0 faiz yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        }
+      ]
+    },
+    {
+      "source_pair": 10,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://shiftdelete.net/yerli-uretim-citroen-berlingo-fiyati",
+          "title": "Yerli üretim Citroën Berlingo satışa çıktı",
+          "url": "https://shiftdelete.net/yerli-uretim-citroen-berlingo-fiyati",
+          "source": "ShiftDelete Otomobil",
+          "published_at": "2026-12-04T14:03:21+00:00",
+          "fetched_at": "2026-12-04T15:54:59.288018+00:00",
+          "text": "Bursa'daki Tofaş fabrikasında üretilen Citroën Berlingo, Plus ve Max donanımlarıyla satışa sunuldu. Model, Aralık ayına özel 1.600.000 TL'den başlayan fiyatla bayilerde yerini aldı."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/yerli-uretim-peugeot-rifter-resmi-olarak-satisa-sunuldu",
+          "title": "Yerli üretim Peugeot Rifter resmi olarak satışa sunuldu",
+          "url": "https://www.log.com.tr/yerli-uretim-peugeot-rifter-resmi-olarak-satisa-sunuldu/",
+          "source": "LogDergisi",
+          "published_at": "2026-12-04T16:10:01.949208+03:00",
+          "fetched_at": "2026-12-04T13:14:34.536254+00:00",
+          "text": "Yerli üretim Peugeot Rifter, bugün yapılan açıklamaya göre 1 milyon 690 bin TL başlangıç fiyatıyla satışa sunuldu. Şirketin paylaşımına göre i-Cockpit, dijital gösterge paneli, 10 inç dokunmatik multimedya ekranı ve gelişmiş sürüş destek sistemleriyle öne çıkan Rifter, 775 litrelik bagaj hacmiyle geliyor. Yerli üretim Rifter, 130 beygir güç üreten 1.5 BlueHDi dizel motoruyla, 6 ileri manuel ya da 8 ileri EAT8 otomatik şanzıman seçenekleriyle sunuluyor (Allure ve GT donanım seviyeleriyle). Şirketin Türkiye’deki büyüme stratejisinde yerli üretimin önemli bir rol üstlendiğini belirten Peugeot Marka Direktörü Gupse Kaplan, “Peugeot olarak Türkiye pazarına ve ülkemizin güçlü otomotiv üretim altyapısına olan güvenimizi somut adımlarla göstermeye devam ediyoruz. Expert Van ve Expert Traveller modellerimizle başladığımız yerli üretim yolculuğumuzda şimdi de hafif ticari araç ürün gamımızın kilit bir üyesi olan Rifter’ı müşterilerimizle buluşturuyoruz. Bu gelişme hem markamız hem müşterilerimiz hem de yetkili satıcılarımız açısından son derece önemli. Rifter, yıllardır Türkiye’de hem profesyonel kullanıcıların hem de ailelerin […] Yerli üretim Peugeot Rifter resmi olarak satışa sunuldu yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    },
+    {
+      "source_pair": 14,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu",
+          "title": "Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu",
+          "url": "https://www.log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu/",
+          "source": "Log",
+          "published_at": "2026-12-04T12:35:11+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535589+00:00",
+          "text": "1 milyon 600 bin TL’den başlayan yerli üretim Citroen Berlingo, 130 beygir güç üreten 1.5 BlueHDi dizel motor, 6 ileri manuel ya da 8 ileri tam otomatik şanzıman seçenekleriyle sunuluyor. Plus ve Max olmak üzere iki donanım seviyesiyle satışa çıkarılan model, 10 inç dijital gösterge paneli, 10 inç dokunmatik multimedya ekranı, kablosuz Apple CarPlay ve Android Auto bağlantısı ile gelişmiş sürüş destek sistemleriyle geliyor.  Berlingo’nun Türkiye’de üretime başlamasının marka için önemli bir dönüm noktası olduğunu ifade eden Citroen Marka Direktörü Bora Duran, “Citroen olarak Türkiye pazarına ve ülkemizin güçlü otomotiv üretim altyapısına duyduğumuz güveni somut adımlarla göstermeye devam ediyoruz. Jumpy ve SpaceTourer modellerimizle başladığımız yerli üretim yolculuğumuzda şimdi de hafif ticari araç ailemizin en önemli oyuncularından Berlingo’yu müşterilerimizle buluşturuyoruz. Üstelik bunu Berlingo’nun 30’uncu yılını kutladığımız çok özel bir dönemde gerçekleştiriyoruz. İlk kez 1996 yılında yollara çıkan ve kısa sürede hafif ticari araç dünyasının referans modellerinden biri haline gelen Berlingo, Türkiye’de […] Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        },
+        {
+          "canonical_key": "url:https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista",
+          "title": "Citroen'in yeni yerlisi Berlingo satışa sunuldu!",
+          "url": "https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista/",
+          "source": "Motor1 TR",
+          "published_at": "2026-12-05T09:00:00+00:00",
+          "fetched_at": "2026-12-05T09:57:15.038609+00:00",
+          "text": "1.6 milyon TL'den başlayan fiyatlarla satışta."
+        }
+      ]
+    },
+    {
+      "source_pair": 16,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://shiftdelete.net/yerli-uretim-citroen-berlingo-fiyati",
+          "title": "Yerli üretim Citroën Berlingo satışa çıktı",
+          "url": "https://shiftdelete.net/yerli-uretim-citroen-berlingo-fiyati",
+          "source": "ShiftDelete Otomobil",
+          "published_at": "2026-12-04T14:03:21+00:00",
+          "fetched_at": "2026-12-04T15:54:59.288018+00:00",
+          "text": "Bursa'daki Tofaş fabrikasında üretilen Citroën Berlingo, Plus ve Max donanımlarıyla satışa sunuldu. Model, Aralık ayına özel 1.600.000 TL'den başlayan fiyatla bayilerde yerini aldı."
+        },
+        {
+          "canonical_key": "url:https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista",
+          "title": "Citroen'in yeni yerlisi Berlingo satışa sunuldu!",
+          "url": "https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista/",
+          "source": "Motor1 TR",
+          "published_at": "2026-12-05T09:00:00+00:00",
+          "fetched_at": "2026-12-05T09:57:15.038609+00:00",
+          "text": "1.6 milyon TL'den başlayan fiyatlarla satışta."
+        }
+      ]
+    },
+    {
+      "source_pair": 23,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/yerli-uretim-citroen-berlingo-fiyat",
+          "title": "Yerli üretim Citroën Berlingo satışta: fiyatı 1.600.000 TL",
+          "url": "https://otomobilkolik.com/yerli-uretim-citroen-berlingo-fiyat/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-04T11:36:26+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535395+00:00",
+          "text": "Citroën, 30’uncu yılını kutlayan hafif ticari araç ailesi Berlingo’yu artık Türkiye’de üretiyor. Yerli üretim Citroën Berlingo, Bursa’daki Tofaş… Yerli üretim Citroën Berlingo satışta: fiyatı 1.600.000 TL yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista",
+          "title": "Citroen'in yeni yerlisi Berlingo satışa sunuldu!",
+          "url": "https://tr.motor1.com/news/817885/yerli-citroen-berlingo-resmen-satista/",
+          "source": "Motor1 TR",
+          "published_at": "2026-12-05T09:00:00+00:00",
+          "fetched_at": "2026-12-05T09:57:15.038609+00:00",
+          "text": "1.6 milyon TL'den başlayan fiyatlarla satışta."
+        }
+      ]
+    },
+    {
+      "source_pair": 36,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://tr.motor1.com/news/817837/zf-lifetec-isi-kemeri-uretim",
+          "title": "ZF, ısıtmalı emniyet kemerlerinin seri üretimine başladı!",
+          "url": "https://tr.motor1.com/news/817837/zf-lifetec-isi-kemeri-uretim/",
+          "source": "Motor1 TR",
+          "published_at": "2026-12-04T16:00:00+00:00",
+          "fetched_at": "2026-12-04T17:54:37.092722+00:00",
+          "text": "ZF Lifetec Isı Kemeri, 3 noktalı emniyet kemeri performansını koruyarak yolcuların üst vücudunu ısıtabiliyor."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/zf-lifetec-isitmali-emniyet-kemerini-seri-uretime-aldi",
+          "title": "ZF Lifetec, ısıtmalı emniyet kemerini seri üretime aldı",
+          "url": "https://www.log.com.tr/zf-lifetec-isitmali-emniyet-kemerini-seri-uretime-aldi/",
+          "source": "Log",
+          "published_at": "2026-12-05T08:36:28+00:00",
+          "fetched_at": "2026-12-05T09:57:15.038531+00:00",
+          "text": "ZF Lifetec, “Heat Belt” adını verdiği ısıtmalı emniyet kemerini seri üretime aldığını ve bir Avrupalı otomobil üreticisine göndermeye başladığını duyurdu. Şirketin açıklamasına göre kemer, sürücü aracı vitese aldıktan kısa süre sonra 36 ila 40 santigrat dereceye kadar ısınıyor. Isıtma elemanlarını özel bir dokuma tekniğiyle doğrudan kumaşın içine yerleştiren şirket, ısının vücuda doğrudan temas eden kemer üzerinden verilmesinin soğuk havalarda belirgin bir fark yarattığını, ayrıca klimanın daha düşük seviyede çalıştırılmasına imkan tanıyarak enerji / yakıt tasarrufu sağladığını belirtiyor. Yakında daha fazla araçta görmeyi beklediğimiz ısıtmalı emniyet kemeri, en son yılın başında tanıtılan yeni Mercedes-Benz S-Class’ta karşımıza çıkmıştı. ZF Lifetec, ısıtmalı emniyet kemerini seri üretime aldı yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    },
+    {
+      "source_pair": 40,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://otomobilkolik.com/yerli-uretim-citroen-berlingo-fiyat",
+          "title": "Yerli üretim Citroën Berlingo satışta: fiyatı 1.600.000 TL",
+          "url": "https://otomobilkolik.com/yerli-uretim-citroen-berlingo-fiyat/",
+          "source": "otomobilkolik",
+          "published_at": "2026-12-04T11:36:26+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535395+00:00",
+          "text": "Citroën, 30’uncu yılını kutlayan hafif ticari araç ailesi Berlingo’yu artık Türkiye’de üretiyor. Yerli üretim Citroën Berlingo, Bursa’daki Tofaş… Yerli üretim Citroën Berlingo satışta: fiyatı 1.600.000 TL yazısı ilk önce otomobilkolik üzerinde ortaya çıktı."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu",
+          "title": "Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu",
+          "url": "https://www.log.com.tr/yerli-uretim-citroen-berlingo-resmi-olarak-satisa-sunuldu/",
+          "source": "Log",
+          "published_at": "2026-12-04T12:35:11+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535589+00:00",
+          "text": "1 milyon 600 bin TL’den başlayan yerli üretim Citroen Berlingo, 130 beygir güç üreten 1.5 BlueHDi dizel motor, 6 ileri manuel ya da 8 ileri tam otomatik şanzıman seçenekleriyle sunuluyor. Plus ve Max olmak üzere iki donanım seviyesiyle satışa çıkarılan model, 10 inç dijital gösterge paneli, 10 inç dokunmatik multimedya ekranı, kablosuz Apple CarPlay ve Android Auto bağlantısı ile gelişmiş sürüş destek sistemleriyle geliyor.  Berlingo’nun Türkiye’de üretime başlamasının marka için önemli bir dönüm noktası olduğunu ifade eden Citroen Marka Direktörü Bora Duran, “Citroen olarak Türkiye pazarına ve ülkemizin güçlü otomotiv üretim altyapısına duyduğumuz güveni somut adımlarla göstermeye devam ediyoruz. Jumpy ve SpaceTourer modellerimizle başladığımız yerli üretim yolculuğumuzda şimdi de hafif ticari araç ailemizin en önemli oyuncularından Berlingo’yu müşterilerimizle buluşturuyoruz. Üstelik bunu Berlingo’nun 30’uncu yılını kutladığımız çok özel bir dönemde gerçekleştiriyoruz. İlk kez 1996 yılında yollara çıkan ve kısa sürede hafif ticari araç dünyasının referans modellerinden biri haline gelen Berlingo, Türkiye’de […] Yerli üretim Citroen Berlingo resmi olarak satışa sunuldu yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    },
+    {
+      "source_pair": 41,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://shiftdelete.net/tesla-model-y-fiyati-zamlandi",
+          "title": "Tesla Model Y fiyatı zamlandı",
+          "url": "https://shiftdelete.net/tesla-model-y-fiyati-zamlandi",
+          "source": "ShiftDelete Otomobil",
+          "published_at": "2026-12-05T07:48:59+00:00",
+          "fetched_at": "2026-12-05T07:58:29.086469+00:00",
+          "text": "Tesla, Türkiye'de Model Y fiyatlarını güncelledi. Giriş sürümü Model Y Arkadan Çekiş'in anahtar teslim fiyatı yapılandırıcıda 3,2 milyon TL'nin üzerine çıktı."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/tesla-model-y-standartin-turkiye-fiyatina-zam-geldi",
+          "title": "Tesla Model Y Standart’ın Türkiye fiyatına zam geldi",
+          "url": "https://www.log.com.tr/tesla-model-y-standartin-turkiye-fiyatina-zam-geldi/",
+          "source": "Log",
+          "published_at": "2026-12-05T09:10:22+00:00",
+          "fetched_at": "2026-12-05T09:57:15.038473+00:00",
+          "text": "Tesla Model Y’nin tek motorlu “Premium” versiyonu 2 Ekim’de 3 milyon 682 bin TL’den 3 milyon 906 bin TL’ye, çift motorlu dört çeker versiyonu 4 milyon 410 bin TL’den 4 milyon 620 bin TL’ye, “Performance” versiyonu ise 4 milyon 756 bin TL’den 4 milyon 996 bin TL’ye çıkarılmıştı. O tarihte standart Model Y’nin fiyatına dokunmayan Tesla Türkiye, bugün aracın fiyatını 2 milyon 474 bin TL’den 3 milyon 229 bin TL’ye (vergisiz fiyatta eşik aşılınca ÖTV dilimi %25’ten %55’e çıktı) yükseltti. Araç için paylaşılan güncel tahmini teslimat tarihinin “Nisan-Mayıs 2027” olduğunu belirtelim. Tesla Model Y Standart’ın Türkiye fiyatına zam geldi yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    },
+    {
+      "source_pair": 42,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://shiftdelete.net/dacia-striker-turkiye-fiyati",
+          "title": "Dacia Striker Türkiye fiyatı ve özellikleri",
+          "url": "https://shiftdelete.net/dacia-striker-turkiye-fiyati",
+          "source": "ShiftDelete Otomobil",
+          "published_at": "2026-12-04T06:33:23+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535900+00:00",
+          "text": "Bursa'da üretilen Dacia Striker, ilk 1.000 müşteriye 1.999.000 TL'den satışta. Model; Expression, Extreme ve Journey donanımları ile LPG'li, hibrit ve 4x4 hibrit motorlarla sunuluyor."
+        },
+        {
+          "canonical_key": "url:https://otomobil.com.tr/dacia-striker-fiyat-listesi",
+          "title": "Dacia Striker fiyat listesi",
+          "url": "https://www.otomobil.com.tr/dacia-striker-fiyat-listesi/",
+          "source": "Otomobilcom",
+          "published_at": "2026-12-04T19:04:45+00:00",
+          "fetched_at": "2026-12-04T19:55:50.461948+00:00",
+          "text": "Dacia Striker fiyat listesi. Yerli üretim Dacia Striker 1.999.000 TL’den başlayan fiyatlarla satışa sunuldu. Otomobilde ilk etapta 1.2 mild hybrid 140 HP benzin+LPG’li, 1.8 Hybrid 155 HP motorlar sunuluyor. Aralık sonunda 1.2 Hybrid 155 HP 4×4 versiyon model gamına eklenecek. 📌 Dacia Striker Öne Çıkanlar Yerli Üretim: Bursa Oyak Renault Fabrikası’nda üretilen ilk Dacia modeli […] Sonrası Dacia Striker fiyat listesi Otomobil ilk ortaya çıktı."
+        }
+      ]
+    },
+    {
+      "source_pair": 46,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "articles": [
+        {
+          "canonical_key": "url:https://shiftdelete.net/dacia-striker-turkiye-fiyati",
+          "title": "Dacia Striker Türkiye fiyatı ve özellikleri",
+          "url": "https://shiftdelete.net/dacia-striker-turkiye-fiyati",
+          "source": "ShiftDelete Otomobil",
+          "published_at": "2026-12-04T06:33:23+00:00",
+          "fetched_at": "2026-12-04T13:14:34.535900+00:00",
+          "text": "Bursa'da üretilen Dacia Striker, ilk 1.000 müşteriye 1.999.000 TL'den satışta. Model; Expression, Extreme ve Journey donanımları ile LPG'li, hibrit ve 4x4 hibrit motorlarla sunuluyor."
+        },
+        {
+          "canonical_key": "url:https://log.com.tr/bursada-uretilen-dacia-striker-icin-resmi-turkiye-fiyatlari-aciklandi",
+          "title": "Bursa’da üretilen Dacia Striker için resmi Türkiye fiyatları açıklandı",
+          "url": "https://www.log.com.tr/bursada-uretilen-dacia-striker-icin-resmi-turkiye-fiyatlari-aciklandi/",
+          "source": "LogDergisi",
+          "published_at": "2026-12-04T16:10:01.949208+03:00",
+          "fetched_at": "2026-12-04T13:14:34.536237+00:00",
+          "text": "Bursa Oyak Renault Otomobil Fabrikaları’nda üretilen Dacia Striker için Türkiye fiyatları bugün resmen açıklandı. Striker’ın Expression mild hybrid-G 140 auto (Benzin + LPG’li hafif hibrit) otomatik versiyonu 2.199.000 TL (ilk 1.000 müşteriye 1.999.000 TL), Journey mild hybrid-G 140 auto (Benzin + LPG’li hafif hibrit) otomatik versiyonu 2.299.000 TL (ilk 1.000 müşteriye 2.099.000 TL), Journey hybrid 155 (tam hibrit) versiyonu ise 2.449.000 TL (ilk 1.000 müşteriye 2.249.000 TL) fiyata sahip. Modelin Extreme donanım paketiyle sunulacak “4×4” 1.2 Hybrid versiyonu ise henüz açıklanmadı ancak büyük ihtimalle 3.100.000 TL civarında bir fiyatla satın alınabilecek. Araç hakkında yaptığı açıklamada, “Striker, ilk 1.000 müşteriye özel 1.999.000 TL’den başlayan fiyatlarla kullanıcılarıyla buluşuyor.” diyen şirket, tüm motor seçeneklerinde yüzde 40’ın üzerinde yerlilik oranına sahip olan modelin ÖTV muafiyetli alıma uygunluk sağladığını da belirtiyor. Araç, LPG’li hafif hibrit tarafta EDC 6 ileri çift kavramalı şanzıman sistemiyle sunuluyor. Hybrid 155 ise çok modlu otomatik şanzımanla geliyor. Maksimum hızı 180 […] Bursa’da üretilen Dacia Striker için resmi Türkiye fiyatları açıklandı yazısı ilk olarak Teknoloji haberleri - LOG üzerinde yayınlandı."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "provenance": "Frozen golden oracle independently recalculated offline from the exact full-source fixtures using the documented normalization, similarity, evidence gate, time weighting and threshold rules. It is not produced or recalculated by tests. SHA-256 is pinned in tests/test_shadow_matcher_baseline.py.",
+  "cases": [
+    {
+      "source_pair": 2,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.67125,
+        "content_similarity": 0.438369,
+        "content_evidence_similarity": 0.479094,
+        "content_informative": true,
+        "score": 0.636063,
+        "time_delta_hours": 0.581,
+        "conflicts": [
+          "different_product_marker"
+        ],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 3,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.50375,
+        "content_similarity": 0.560016,
+        "content_evidence_similarity": 0.604733,
+        "content_informative": true,
+        "score": 0.556301,
+        "time_delta_hours": 23.341,
+        "conflicts": [],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 5,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.505208,
+        "content_similarity": 0.46465,
+        "content_evidence_similarity": 0.400775,
+        "content_informative": true,
+        "score": 0.518134,
+        "time_delta_hours": 0.001,
+        "conflicts": [],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 6,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.490395,
+        "content_similarity": 0.508895,
+        "content_evidence_similarity": 0.50599,
+        "content_informative": true,
+        "score": 0.51975,
+        "time_delta_hours": 19.486,
+        "conflicts": [],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 7,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.547475,
+        "content_similarity": 0.382431,
+        "content_evidence_similarity": 0.386834,
+        "content_informative": true,
+        "score": 0.509439,
+        "time_delta_hours": 19.486,
+        "conflicts": [],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 10,
+      "independent_label": "AYNI KONU, FARKLI HABER",
+      "expected": {
+        "title_similarity": 0.372118,
+        "content_similarity": 0.05705,
+        "content_evidence_similarity": 0.0,
+        "content_informative": false,
+        "score": 0.466816,
+        "time_delta_hours": 0.889,
+        "conflicts": [
+          "different_product_marker"
+        ],
+        "confidence": "medium",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 14,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.445017,
+        "content_similarity": 0.048139,
+        "content_evidence_similarity": 0.0,
+        "content_informative": false,
+        "score": 0.486779,
+        "time_delta_hours": 20.414,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 16,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.383764,
+        "content_similarity": 0.184772,
+        "content_evidence_similarity": 0.0,
+        "content_informative": false,
+        "score": 0.438091,
+        "time_delta_hours": 18.944,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 23,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.254936,
+        "content_similarity": 0.110437,
+        "content_evidence_similarity": 0.0,
+        "content_informative": false,
+        "score": 0.32385,
+        "time_delta_hours": 21.393,
+        "conflicts": [
+          "different_event_family"
+        ],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 36,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.531776,
+        "content_similarity": 0.073437,
+        "content_evidence_similarity": 0.078173,
+        "content_informative": true,
+        "score": 0.396771,
+        "time_delta_hours": 16.608,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 40,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.419048,
+        "content_similarity": 0.140252,
+        "content_evidence_similarity": 0.149076,
+        "content_informative": true,
+        "score": 0.381293,
+        "time_delta_hours": 0.979,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 41,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.410606,
+        "content_similarity": 0.137325,
+        "content_evidence_similarity": 0.0,
+        "content_informative": false,
+        "score": 0.498385,
+        "time_delta_hours": 1.356,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 42,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.4025,
+        "content_similarity": 0.249073,
+        "content_evidence_similarity": 0.214137,
+        "content_informative": true,
+        "score": 0.37893,
+        "time_delta_hours": 12.523,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    },
+    {
+      "source_pair": 46,
+      "independent_label": "FARKLI KAYNAKLARDA AYNI HABER",
+      "expected": {
+        "title_similarity": 0.354425,
+        "content_similarity": 0.162171,
+        "content_evidence_similarity": 0.177931,
+        "content_informative": true,
+        "score": 0.348028,
+        "time_delta_hours": 6.611,
+        "conflicts": [],
+        "confidence": "low",
+        "source_id_match": false,
+        "auto_merge": false
+      }
+    }
+  ]
+}
