@@ -212,6 +212,11 @@ class LogKalipTestleri(unittest.TestCase):
             with self.subTest(kalp=ad):
                 self.assertIsNotNone(olcum.KALIPLAR[ad].search(satir), f"{ad} kalibi eslesmedi")
 
+    def test_facebook_sayaci_yeni_ana_gonderi_logunu_tanir(self):
+        kalip = olcum.KALIPLAR["fb_paylasim_ok"]
+        self.assertIsNotNone(kalip.search("[INFO] [PUBLISH] Facebook ana gonderisi yayinlandi"))
+        self.assertIsNone(kalip.search("[WARNING] Kısmi yayın başarısı; platform sonuçlarını kontrol edin"))
+
     def test_kaliplar_tam_metni_ister(self):
         """Kalip gevsetilirse (metnin bir kismi yeterli olursa) yakalanir."""
         eksik_metinler = {

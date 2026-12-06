@@ -297,6 +297,11 @@ def _record_shared_variant_cooldowns(article: dict) -> None:
         pass
 
 
+def _real_post_id(value) -> str:
+    post_id = str(value).strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
+    return "" if post_id.lower() in {"test_mode", "test_mode_skip", "story_success_no_id", "none", "null"} else post_id
+
+
 def _get_platform_emoji(status_dict: dict) -> str:
     """Platform durumuna göre emoji döndürür."""
     if not status_dict.get("enabled", True):
@@ -315,21 +320,32 @@ def _send_telegram_notification(
     health_report: str,
     image_source: str,
     image_count: int,
-    fb_ok: bool,
-    threads_ok: bool,
+    platform_results: dict,
+    outcome: str,
     story_status: dict,
+    result_saved: bool,
 ) -> bool:
     title = (article.get("title", "") or "").strip()
     link = (article.get("link", "") or "").strip()
     score = article.get("score", 0)
 
-    fb_feed_emoji = "✅" if fb_ok else "❌"
-    threads_emoji = "✅" if threads_ok else "❌"
+    fb_feed_emoji = _get_platform_emoji(platform_results["facebook"])
+    threads_emoji = _get_platform_emoji(platform_results["threads"])
     ig_story_emoji = _get_platform_emoji(story_status.get("instagram", {}))
     fb_story_emoji = _get_platform_emoji(story_status.get("facebook", {}))
 
-    # Testte operasyon bildirimi korunur; gercek yayin yapilmis gibi gosterilmez.
-    heading = "🧪 Test tamamlandı: gerçek yayın yapılmadı.\n\n" if _is_all_test_mode() else "🚀 Paylaşım Yapıldı!\n\n"
+    heading = {
+        "success": "🚀 Paylaşım yapıldı!",
+        "partial_success": "⚠️ Kısmi yayın başarısı.",
+        "failed": "❌ Doğrulanmış yayın yok.",
+        "test": "🧪 Test tamamlandı: gerçek yayın yapılmadı.",
+    }[outcome] + "\n\n"
+    if not result_saved:
+        heading += "⚠️ Yayın sonucu pipeline.json dosyasına kaydedilemedi.\n"
+        heading += "\n"
+    for platform, result in platform_results.items():
+        if result["id"]:
+            heading += f"{platform}: {result['id']}\n"
     message = (
         heading +
         f"📘 Facebook: {fb_feed_emoji}    "
@@ -429,17 +445,14 @@ def run() -> bool:
     if _is_image_test_mode():
         log("GORSEL TEST MODU AKTIF: Paylasim yapilmayacak.", "INFO")
         # Telegram yalnizca operasyonel bildirimler icindir; test gorseli gonderilmez.
-        set_stage("publish", "done", output={"skipped": True, "skip_reason": "image_test_mode"})
+        set_stage("publish", "done", output={"success": False, "outcome": "test", "skipped": True, "skip_reason": "image_test_mode"})
         return True
 
     manual_priority = bool(article.get("manual_priority", False))
     set_stage("publish", "running")
 
-    fb_success = False
-    threads_success = False
     final_image_source = image_source
     final_image_count = len(image_paths)
-    fb_post_id = None
 
     story_status = {
         "instagram": {"enabled": True, "attempted": False, "success": False, "id": "", "error": ""},
@@ -469,23 +482,29 @@ def run() -> bool:
                 set_stage("publish", "done", output={"skipped": True, "skip_reason": "score_based"})
                 return True
 
-        if all_test_mode or fb_test_mode:
-            fb_post_id = "test_mode_skip"
-            fb_success = True
-        else:
-            fb_post_id = _publish_to_facebook(article, post_text_content, image_paths)
-            if fb_post_id:
-                fb_success = True
+        fb_result = {"enabled": True, "attempted": False, "success": False, "id": "", "error": ""}
+        threads_cfg = settings.get("threads", {}) if isinstance(settings, dict) else {}
+        threads_result = dict(fb_result, enabled=bool(threads_cfg.get("enabled", False)))
+        if not all_test_mode and not fb_test_mode:
+            fb_result["attempted"] = True
+            try:
+                fb_result["id"] = _real_post_id(_publish_to_facebook(article, post_text_content, image_paths))
+            except Exception as exc:
+                fb_result["error"] = f"exception:{exc}"
+            if fb_result["id"]:
+                fb_result["success"] = True
+                log("[PUBLISH] Facebook ana gonderisi yayinlandi")
                 final_image_source = article.get("image_source", image_source)
                 final_image_count = len(image_paths)
-                _record_posted(article, fb_post_id, final_image_source, final_image_count, hook=_extract_hook(post_text_content))
+                _record_posted(article, fb_result["id"], final_image_source, final_image_count, hook=_extract_hook(post_text_content))
                 _record_shared_variant_cooldowns(article)
             else:
+                fb_result["error"] = fb_result["error"] or "publish_failed"
                 log("[PUBLISH] Facebook paylasimi basarisiz!", "ERROR")
 
         try:
-            threads_cfg = settings.get("threads", {}) if isinstance(settings, dict) else {}
-            if threads_cfg.get("enabled", False) and not all_test_mode and not threads_test_mode:
+            if threads_result["enabled"] and not all_test_mode and not threads_test_mode:
+                threads_result["attempted"] = True
                 mode = threads_cfg.get("mode", "text_only")
                 if image_paths and mode == "text_image_carousel" and len(image_paths) >= 2:
                     threads_post_id = threads_platform.post_carousel(post_text_content, image_paths, article=article)
@@ -494,23 +513,27 @@ def run() -> bool:
                 else:
                     threads_post_id = threads_platform.post_text(post_text_content)
 
-                if threads_post_id:
-                    threads_success = True
-            elif threads_cfg.get("enabled", False) and (all_test_mode or threads_test_mode):
-                threads_success = True
+                threads_result["id"] = _real_post_id(threads_post_id)
+                threads_result["success"] = bool(threads_result["id"])
+                if not threads_result["success"]:
+                    threads_result["error"] = "publish_failed"
         except Exception as exc:
+            threads_result["error"] = f"exception:{exc}"
             log(f"Threads paylasimi hata: {exc}", "WARNING")
 
         if image_paths and os.path.exists(image_paths[0]):
             log("Story card: olusturma basliyor...")
             if story_title:
                 log(f"Story card OZEL metin: başlık='{story_title[:50]}'")
-            story_card_path = _build_story_card(
-                post_text_content,
-                image_paths[0],
-                story_title=story_title,
-                story_subtitle=story_subtitle,
-            )
+            try:
+                story_card_path = _build_story_card(
+                    post_text_content,
+                    image_paths[0],
+                    story_title=story_title,
+                    story_subtitle=story_subtitle,
+                )
+            except Exception as exc:
+                log(f"Story card olusturulamadi: {exc}", "ERROR")
             if story_card_path:
                 log(f"Story card hazir: {story_card_path}")
             else:
@@ -531,7 +554,7 @@ def run() -> bool:
                     story_status["instagram"]["error"] = "credentials_missing"
                     log("IG Story: IG_USER_ID veya IG_ACCESS_TOKEN eksik.", "WARNING")
                 elif story_card_path and os.path.exists(story_card_path):
-                    ig_story_id = ig_platform.post_story(story_card_path)
+                    ig_story_id = _real_post_id(ig_platform.post_story(story_card_path))
                     if ig_story_id:
                         story_status["instagram"]["success"] = True
                         story_status["instagram"]["id"] = str(ig_story_id)
@@ -564,13 +587,16 @@ def run() -> bool:
                     story_status["facebook"]["error"] = "credentials_missing"
                     log("FB Story: FB_PAGE_ID veya FB_ACCESS_TOKEN eksik.", "WARNING")
                 elif story_card_path and os.path.exists(story_card_path):
-                    fb_story_id = fb_platform.post_story(story_card_path)
+                    fb_story_response = fb_platform.post_story(story_card_path)
+                    fb_story_id = _real_post_id(fb_story_response)
                     if fb_story_id:
                         story_status["facebook"]["success"] = True
                         story_status["facebook"]["id"] = str(fb_story_id)
                         log(f"FB Story paylasim basarili: {fb_story_id}")
                     else:
-                        story_status["facebook"]["error"] = "publish_failed"
+                        story_status["facebook"]["error"] = (
+                            "success_without_id" if fb_story_response == "story_success_no_id" else "publish_failed"
+                        )
                         log("FB Story: Paylasim basarisiz (post_story None).", "ERROR")
                 else:
                     story_status["facebook"]["error"] = "story_card_missing"
@@ -582,30 +608,57 @@ def run() -> bool:
             story_status["facebook"]["error"] = f"exception:{exc}"
             log(f"FB Story beklenmeyen hata: {exc}", "WARNING")
 
-        fresh_data = get_posted_news()
-        action_count = get_today_action_count(fresh_data)
-        share_count = get_today_post_count(fresh_data)
-        health_report = _build_health_report()
-
-        _send_telegram_notification(
-            article=article,
-            action_count=action_count,
-            share_count=share_count,
-            health_report=health_report,
-            image_source=final_image_source,
-            image_count=final_image_count,
-            fb_ok=fb_success,
-            threads_ok=threads_success,
-            story_status=story_status,
+        platform_results = {
+            "facebook": fb_result,
+            "threads": threads_result,
+            "facebook_story": story_status["facebook"],
+            "instagram_story": story_status["instagram"],
+        }
+        attempted = [result for result in platform_results.values() if result["attempted"]]
+        success = any(result["success"] for result in attempted)
+        partial = success and not all(result["success"] for result in attempted)
+        outcome = ("partial_success" if partial else "success") if success else ("failed" if attempted else "test")
+        output = {
+            "success": success,
+            "outcome": outcome,
+            "partial_success": partial,
+            "post_id": fb_result["id"] or None,
+            "story_status": story_status,
+            "platform_results": platform_results,
+        }
+        if outcome == "test":
+            output.update(skipped=True, skip_reason="publish_test_mode")
+        failed = outcome == "failed"
+        result_saved = set_stage(
+            "publish", "error" if failed else "done", output=output,
+            error="Denenen platformlarda gercek yayin ID'si alinamadi" if failed else None,
         )
+        if not result_saved:
+            publication_ids = {platform: result["id"] for platform, result in platform_results.items() if result["id"]}
+            log(f"Yayın sonucu pipeline.json dosyasına kaydedilemedi: outcome={outcome}, yayın ID’leri={publication_ids}", "ERROR")
+        elif partial:
+            log("Kısmi yayın başarısı; platform sonuçlarını kontrol edin", "WARNING")
+        elif success:
+            log("Paylaşım yapıldı")
 
-        if fb_post_id and fb_post_id != "test_mode_skip":
-            set_stage("publish", "done", output={"success": True, "post_id": fb_post_id, "story_status": story_status})
-            log("BASARIYLA PAYLASILDI (FB/Threads/Story akislari tamamlandi)")
-        else:
-            set_stage("publish", "done", output={"success": True, "post_id": "test_mode", "story_status": story_status})
-
-        return True
+        # A notification failure must not overwrite confirmed publication IDs.
+        try:
+            fresh_data = get_posted_news()
+            _send_telegram_notification(
+                article=article,
+                action_count=get_today_action_count(fresh_data),
+                share_count=get_today_post_count(fresh_data),
+                health_report=_build_health_report(),
+                image_source=final_image_source,
+                image_count=final_image_count,
+                story_status=story_status,
+                platform_results=platform_results,
+                outcome=outcome,
+                result_saved=result_saved,
+            )
+        except Exception as exc:
+            log(f"Yayin bildirimi gonderilemedi: {exc}", "WARNING")
+        return not failed
 
     except Exception as exc:
         log(f"agent_publisher kritik hata: {exc}", "ERROR")
