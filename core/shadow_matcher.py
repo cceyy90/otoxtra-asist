@@ -212,10 +212,6 @@ def _similarity_normalized(a: str, b: str, a_tokens: set[str], b_tokens: set[str
     return round(0.65 * jaccard + 0.35 * sequence, 6)
 
 
-def _similarity(left: Any, right: Any) -> float:
-    a, b = normalize_text(left), normalize_text(right)
-    return _similarity_normalized(a, b, set(a.split()), set(b.split()))
-
 
 def _published_value(article: dict[str, Any]) -> Any:
     """Return the first parseable publication date, not merely first nonempty field."""
@@ -261,12 +257,6 @@ def _parse_datetime(value: Any) -> Optional[datetime]:
         return None
 
 
-def _time_delta_hours(left: dict[str, Any], right: dict[str, Any]) -> Optional[float]:
-    a, b = _parse_datetime(_published_value(left)), _parse_datetime(_published_value(right))
-    if a is None or b is None:
-        return None
-    return round(abs((a - b).total_seconds()) / 3600, 3)
-
 
 def _content(article: dict[str, Any]) -> str:
     for key in ("text", "content", "summary", "description"):
@@ -292,9 +282,6 @@ def _product_markers_from_tokens(tokens: set[str]) -> set[str]:
         if parts.issubset(tokens)
     }
 
-
-def _product_markers(title: str) -> set[str]:
-    return _product_markers_from_tokens(_word_tokens(title))
 
 
 def _parse_localized_number(value: str) -> Decimal:
@@ -354,9 +341,6 @@ def _event_families_from_tokens(tokens: set[str]) -> set[str]:
     return {family for family, terms in _EVENT_TERMS.items() if tokens & terms}
 
 
-def _event_families(title: str) -> set[str]:
-    return _event_families_from_tokens(_word_tokens(title))
-
 
 def _software_update_phases(tokens: set[str]) -> set[str]:
     if "software_update" not in _event_families_from_tokens(tokens):
@@ -393,23 +377,6 @@ def _conflicts_from_features(left: dict[str, Any], right: dict[str, Any]) -> lis
             conflicts.append("different_version_marker")
     return conflicts
 
-
-def _title_conflicts(left: str, right: str) -> list[str]:
-    left_tokens, right_tokens = _word_tokens(left), _word_tokens(right)
-    return _conflicts_from_features(
-        {
-            "product_markers": _product_markers_from_tokens(left_tokens),
-            "event_families": _event_families_from_tokens(left_tokens),
-            "software_update_phases": _software_update_phases(left_tokens),
-            "version_markers": _version_markers(left),
-        },
-        {
-            "product_markers": _product_markers_from_tokens(right_tokens),
-            "event_families": _event_families_from_tokens(right_tokens),
-            "software_update_phases": _software_update_phases(right_tokens),
-            "version_markers": _version_markers(right),
-        },
-    )
 
 
 def _json_safe_for_stable_id(value: Any) -> Any:
@@ -500,7 +467,6 @@ def _build_features(article: dict[str, Any]) -> dict[str, Any]:
         "content_tokens": set(normalized_content.split()),
         "informative_content_tokens": informative_tokens,
         "normalized_informative_content": " ".join(sorted(informative_tokens)),
-        "content_informative": len(informative_tokens) >= 4,
         "identity_keys": _identity_keys(article),
         "source_id_key": _source_id_key(article),
         "published_at": _published_value(article),
@@ -565,7 +531,6 @@ def _identity_text_conflicts(
 
 
 def _compare(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
-    a, b = left["article"], right["article"]
     fa, fb = left["features"], right["features"]
     title_score = _similarity_normalized(
         fa["normalized_title"], fb["normalized_title"], fa["title_tokens"], fb["title_tokens"]
