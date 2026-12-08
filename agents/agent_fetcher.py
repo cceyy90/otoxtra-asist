@@ -651,6 +651,30 @@ def apply_shared_variant_cooldown_filter(articles: list[dict]) -> list[dict]:
     
     return passed
 
+def _collect_source_variants(group: list[dict], best: dict) -> list[dict]:
+    """Temsilci disinda kalan grup uyelerinin URL/baslik/kaynak bilgisini korur.
+
+    Ayni haber grubunda elenen kayitlarin URL'leri kaybolmasin diye temsilciye
+    JSON uyumlu bir liste olarak eklenir. Temsilcinin kendi URL'si ve tekrar
+    eden URL'ler listeye alinmaz; skor/dedup kararlari bu bilgiye bagli degildir.
+    """
+    best_url = (best.get("link") or best.get("url") or "").strip()
+    seen_urls = {best_url} if best_url else set()
+    variants = []
+    for article in group:
+        if article is best:
+            continue
+        link = (article.get("link") or article.get("url") or "").strip()
+        if not link or link in seen_urls:
+            continue
+        seen_urls.add(link)
+        variants.append({
+            "url": link,
+            "title": article.get("title", ""),
+            "source": article.get("source_name", ""),
+        })
+    return variants
+
 def remove_duplicates(articles: list[dict]) -> list[dict]:
     if len(articles) <= 1: return articles
     used = [False] * len(articles)
@@ -668,6 +692,9 @@ def remove_duplicates(articles: list[dict]) -> list[dict]:
     unique = []
     for group in groups:
         best = max(group, key=lambda a: _PRIORITY_ORDER.get(a.get("source_priority", "low"), 0))
+        variants = _collect_source_variants(group, best)
+        if variants:
+            best["source_variants"] = variants
         unique.append(best)
     return unique
 

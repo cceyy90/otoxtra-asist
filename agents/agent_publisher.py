@@ -140,6 +140,31 @@ def _extract_hook(post_text: str) -> str:
     return ""
 
 
+def _collect_post_variants(article: dict) -> list[dict]:
+    """Ayni haber grubundaki temsilci disi kaynaklari kayit bicimine cevirir.
+
+    Varyant yoksa bos liste doner; cagiran taraf alani yalnizca doluysa ekler.
+    """
+    variants: list[dict] = []
+    seen_urls: set[str] = set()
+    raw_variants = article.get("source_variants")
+    if not isinstance(raw_variants, list):
+        return variants
+    for variant in raw_variants:
+        if not isinstance(variant, dict):
+            continue
+        url = str(variant.get("url") or variant.get("link") or "").strip()
+        if not url or url in seen_urls:
+            continue
+        seen_urls.add(url)
+        variants.append({
+            "url": url,
+            "title": str(variant.get("title") or ""),
+            "source": str(variant.get("source") or variant.get("source_name") or ""),
+        })
+    return variants
+
+
 def _build_new_post_record(
     article: dict,
     post_id: str,
@@ -148,7 +173,7 @@ def _build_new_post_record(
     hook: str = "",
 ) -> dict:
     fingerprint = article.get("topic_fingerprint", "") or generate_topic_fingerprint(article.get("title", ""))
-    return {
+    record = {
         "title": article.get("title", "Baslik yok"),
         "url": article.get("link", ""),
         "topic_fingerprint": fingerprint,
@@ -161,6 +186,10 @@ def _build_new_post_record(
         "image_count": image_count,
         "hook": (hook or "")[:120] if isinstance(hook, str) else "",
     }
+    variants = _collect_post_variants(article)
+    if variants:
+        record["variants"] = variants
+    return record
 
 
 def _record_posted(article: dict, post_id: str, image_source: str, image_count: int, hook: str = "") -> None:
