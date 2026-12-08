@@ -466,6 +466,10 @@ def is_already_posted(url: str, title: str, posted_data: Dict[str, Any]) -> bool
     for post in posted_data.get("posts", []):
         posted_url = post.get("url", "") or post.get("original_url", "")
         if posted_url and url and posted_url == url: return True
+        for variant in post.get("variants") or []:
+            if not isinstance(variant, dict): continue
+            variant_url = variant.get("url", "")
+            if variant_url and url and variant_url == url: return True
         posted_title = post.get("title", "")
         if posted_title and is_similar_title(title, posted_title, threshold=title_threshold): return True
         posted_fp = post.get("topic_fingerprint", "")
