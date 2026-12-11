@@ -14,6 +14,10 @@ Kapsam (yalnizca haber havuzu / news_cache):
   9. Tuketici uyumlulugu: `unknown` gercek bir gorsel kaynagi gibi
      degerlendirilmez; `none`/bos/`unknown` davranislari tutarlidir ve
      yayinlama/olcum tuketicileri gorsel varligina gore karar verir.
+ 10. Eski kayit gorsel cifti: `image_url` dolu iken `image_source`
+     "none"/bos kalmis kayitlar birlestirme sonrasi tutarli hale gelir
+     (kayitli `rss_image_url`'den gercek `rss`/`article` kaynagi turetilir);
+     `no_image`/`fallback` EZILMEZ (yayinci text-only anlami korunur).
 
 Testler gercek ag/dosya sistemine dokunmaz: cache yolu gecici dizine yamalanir.
 """
@@ -691,6 +695,154 @@ class ZamanAlanlariTestleri(_GeciciCache):
         yayin = _iso(2)
         news_cache.upsert_articles([_full_article(published=yayin)])
         self.assertEqual(self._kayit()["published_at"], yayin)
+
+
+
+class EskiKayitGorselCiftiTestleri(_GeciciCache):
+    """Geriye donuk uyumluluk: eski kayitlarda gorsel cifti celiskisi.
+
+    Eski kayitlarda `image_url` dolu iken `image_source` "none"/bos kalmis
+    olabilir (alan hic yazilmamis veya birlestirme disi yazilmis). Boyle bir
+    kayit yeni gorselsiz kayitla birlestirilince celiski kalici hale
+    gelmemeli; `no_image`/`fallback` ise yayinci text-only anlamini korumali.
+    """
+
+    def _eski_kayit_yaz(self, **alanlar) -> str:
+        """Verilen alanlarla eski (dar) bir cache kaydi yazar; key dondurur."""
+        kayit = {
+            "canonical_key": "url:https://ornek.com/eski",
+            "title": "Eski kayit",
+            "url": "https://ornek.com/eski",
+            "source": "Eski Kaynak",
+            "published_at": _iso(3),
+            "fetched_at": _iso(2),
+            "text": "Eski metin",
+        }
+        kayit.update(alanlar)
+        veri = {"version": 1, "updated_at": kayit["fetched_at"],
+                "items": {kayit["canonical_key"]: kayit}}
+        Path(self.cache_path).write_text(json.dumps(veri, ensure_ascii=False), encoding="utf-8")
+        return kayit["canonical_key"]
+
+    @staticmethod
+    def _gorselsiz_gelen(link: str = "https://ornek.com/eski") -> dict:
+        """Ayni haber, yeni turda GORSELSIZ geliyor."""
+        return {
+            "title": "Eski kayit", "link": link, "source_name": "Eski Kaynak",
+            "published": _iso(3), "summary": "Eski metin",
+            "image_url": "", "image_source": "none", "image_candidates": [],
+        }
+
+    def _birlestir(self, key: str, gelen: dict) -> dict:
+        res = news_cache.upsert_articles([gelen])
+        self.assertEqual(res["added"], 0)
+        self.assertEqual(res["merged"], 1)
+        return news_cache.load_cache()["items"][key]
+
+    def test_eski_kayitta_image_url_dolu_image_source_none_iken_tutarli_olur(self):
+        # image_source "none" / bos / alan hic yok: ucu de ayni sonucu vermeli.
+        for kaynak in ("none", "", None):
+            with self.subTest(image_source=kaynak):
+                alanlar = {"image_url": "https://cdn.ornek.com/eski.jpg"}
+                if kaynak is not None:
+                    alanlar["image_source"] = kaynak
+                key = self._eski_kayit_yaz(**alanlar)
+
+                kayit = self._birlestir(key, self._gorselsiz_gelen())
+                self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/eski.jpg")
+                self.assertNotIn(
+                    kayit["image_source"], ("none", "", "no_image", "fallback"),
+                    msg="gorsel varken 'gorsel yok' degeri kalmamali",
+                )
+                self.assertEqual(kayit["image_source"], "unknown")
+
+    def test_eski_kayitta_no_image_ve_fallback_text_only_anlamini_korur(self):
+        """`image_url` dolu olsa bile bu degerler EZILMEZ (yayinci text-only karari)."""
+        from agents.agent_publisher import _prefer_text_only_on_fallback
+
+        for gorsel_yok in ("no_image", "fallback"):
+            with self.subTest(image_source=gorsel_yok):
+                link = f"https://ornek.com/eski-{gorsel_yok}"
+                key = self._eski_kayit_yaz(
+                    canonical_key=f"url:{link}", url=link,
+                    image_url="https://cdn.ornek.com/eski.jpg", image_source=gorsel_yok,
+                )
+                kayit = self._birlestir(key, self._gorselsiz_gelen(link))
+                # Yayinci karari korunur: gorsel yayinlanmaz (text-only).
+                self.assertEqual(kayit["image_source"], gorsel_yok)
+                self.assertEqual(
+                    _prefer_text_only_on_fallback(kayit["image_source"], ["g.jpg"]), [],
+                )
+                # Havuz verisi kaybolmaz: URL kayitta kalir (aday/teshis amacli).
+                self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/eski.jpg")
+
+    def test_gorsel_yokken_no_image_ve_fallback_anlami_korunur(self):
+        """Yayinci text-only karari bu degerlere bagli: bozulmamali."""
+        from agents.agent_publisher import _prefer_text_only_on_fallback
+
+        for gorsel_yok in ("no_image", "fallback"):
+            with self.subTest(image_source=gorsel_yok):
+                link = f"https://ornek.com/{gorsel_yok}"
+                key = self._eski_kayit_yaz(
+                    canonical_key=f"url:{link}", url=link,
+                    image_url="", image_source=gorsel_yok,
+                )
+                kayit = self._birlestir(key, self._gorselsiz_gelen(link))
+                self.assertEqual(kayit["image_source"], gorsel_yok)
+                self.assertEqual(kayit["image_url"], "")
+                self.assertEqual(
+                    _prefer_text_only_on_fallback(kayit["image_source"], ["g.jpg"]), [],
+                    msg="gorsel yok degeri text-only kararini korumali",
+                )
+
+    def test_eski_kayitta_rss_image_url_gercek_kaynagi_turetir(self):
+        # image_url == rss_image_url -> gercek kaynak `rss`
+        key = self._eski_kayit_yaz(
+            image_url="https://cdn.ornek.com/a.jpg",
+            rss_image_url="https://cdn.ornek.com/a.jpg",
+        )
+        kayit = self._birlestir(key, self._gorselsiz_gelen())
+        self.assertEqual(kayit["image_source"], "rss")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/a.jpg")
+
+        # image_url != rss_image_url -> gercek kaynak `article`
+        link2 = "https://ornek.com/eski-2"
+        key2 = self._eski_kayit_yaz(
+            canonical_key=f"url:{link2}", url=link2,
+            image_url="https://cdn.ornek.com/makale.jpg",
+            rss_image_url="https://cdn.ornek.com/rss.jpg",
+        )
+        kayit2 = self._birlestir(key2, self._gorselsiz_gelen(link2))
+        self.assertEqual(kayit2["image_source"], "article")
+        self.assertEqual(kayit2["image_url"], "https://cdn.ornek.com/makale.jpg")
+
+    def test_eski_kayitta_gercek_kaynak_varsa_korunur(self):
+        # Eski kayitta gercek kaynak + gelen gorselsiz: kaynak/URL degismemeli.
+        for gercek in ("rss", "article"):
+            with self.subTest(kaynak=gercek):
+                link = f"https://ornek.com/{gercek}"
+                key = self._eski_kayit_yaz(
+                    canonical_key=f"url:{link}", url=link,
+                    image_url="https://cdn.ornek.com/gercek.jpg", image_source=gercek,
+                    rss_image_url="https://cdn.ornek.com/gercek.jpg",
+                )
+                kayit = self._birlestir(key, self._gorselsiz_gelen(link))
+                self.assertEqual(kayit["image_source"], gercek)
+                self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gercek.jpg")
+
+    def test_eski_kayit_celiskisi_gelen_article_ile_duzelir(self):
+        # Eski kayit: URL var, kaynak "none". Gelen: daha iyi kaynak (article).
+        key = self._eski_kayit_yaz(
+            image_url="https://cdn.ornek.com/eski.jpg", image_source="none",
+        )
+        gelen = self._gorselsiz_gelen()
+        gelen.update({
+            "image_url": "https://cdn.ornek.com/makale.jpg",
+            "image_source": "article",
+        })
+        kayit = self._birlestir(key, gelen)
+        self.assertEqual(kayit["image_source"], "article")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/makale.jpg")
 
 
 class EskiKayitUyumluluguTestleri(_GeciciCache):

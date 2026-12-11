@@ -480,7 +480,8 @@ değerlendirilir; `image_source` ile `image_url` hiçbir zaman çelişmez. `none
 "görsel yok" değeridir, `unknown` kaynak bilgisinin eksik olduğunu gösterir;
 `no_image`/`fallback` ise yayınlama katmanının "görsel yok" değerleridir ve
 anlamları korunur (text-only kararı bunlara bağlıdır). Hepsi bilinen gerçek bir
-kaynak geldiğinde onunla değiştirilir. Görsel varken kaynak `none` olamaz. Tüketiciler (`agent_publisher._prefer_text_only_on_fallback`,
+kaynak geldiğinde onunla değiştirilir. Görsel varken kaynak `none` olamaz.
+Tüketiciler (`agent_publisher._prefer_text_only_on_fallback`,
 `agents/image_utils._SOURCE_SCORE_BONUS`, `agent_image`, `tools/olcum`) `unknown`
 değerini "görsel yok" saymaz; yalnızca `no_image`/`fallback` görseli attırır ve
 `unknown` kaynak bonusu almaz. Kalite sırası `article` > `rss` > `none`/boş/
@@ -490,6 +491,18 @@ kademesinde). Daha iyi kaynağın görseli geldiğinde URL ve kaynak birlikte
 güncellenir; daha zayıf/görselsiz gelen değer mevcut çifti ezmez. Görsel varken
 kaynak `none`/boş olamaz (`unknown` yazılır); görsel yoksa kaynak `none` olarak
 saklanır.
+**Eski kayıt uyumluluğu (görsel çifti):** birleştirme öncesinde mevcut kaydın
+çifti normalize edilir (`_normalize_existing_image_pair`), böylece `image_url`
+dolu iken `image_source` `"none"`/boş kalmış eski kayıtlar çelişkiyi
+kalıcılaştırmaz:
+- `image_source` boş/`none` + kayıtlı `rss_image_url` dolu → kaynak veriden
+  türetilir: `image_url` ile aynıysa `rss`, farklıysa `article` (URL korunur);
+  türetilemiyorsa `unknown` yazılır (görsel korunur).
+- `rss`/`article` gibi gerçek kaynaklar aynen korunur.
+- `no_image`/`fallback` **ezilmez** (yayıncının text-only kararı); `image_url`
+  kayıtta kalır ama görsel yayınlanmaz.
+- `unknown` türetime tabi tutulmaz; gelen gerçek kaynak onu normal şekilde
+  yükseltebilir.
 **Görsel adayı tekrarı:** `image_candidates` için haber URL kanonikleştirmesi
 UYGULANMAZ — sorgu parametreleri korunur (`?width=640` ile `?width=1280` farklı
 görsel sürümleridir). Aynı görselin gerçek tekrarı (şema/host büyük-küçük harf,

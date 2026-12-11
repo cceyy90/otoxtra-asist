@@ -339,6 +339,10 @@ _LIST_NORMALIZERS = {
 # "gorsel yok" degerleridir; `unknown` ise kaynak bilgisinin eksik oldugunu
 # gosterir. Ucu de kalite 0'dir ve dolu gercek kaynak karsisinda ezilir.
 _NO_IMAGE_SOURCES = frozenset({"none", "no_image", "fallback"})
+# Yayinci (agent_publisher) icin "gorsel yok" ANLAMI tasiyan degerler: text-only
+# karari bunlara baglidir. Birlestirmede bu degerler korunur; gorsel URL'si dolu
+# olsa bile gercek kaynak turetimi ile EZILMEZ (yanlislikla gorsel yayinlanmaz).
+_PUBLISHER_NO_IMAGE_SOURCES = frozenset({"no_image", "fallback"})
 # Gorsel kaynak kalitesi (yuksek = daha iyi). `article`: RSS girdisi disinda
 # makale sayfasindan gelen birincil gorsel; `rss`: feed'in verdigi gorsel.
 _IMAGE_SOURCE_QUALITY = {
@@ -389,6 +393,59 @@ def _normalize_primary_image(image_url: str, image_source: str) -> tuple[str, st
         # Kaynak bilgisi gorsel olmadan anlamsizdir (bos/unknown/bayat deger).
         return image_url, "none"
     return image_url, (image_source if source_is_real else "unknown")
+
+
+def _normalize_existing_image_pair(record: dict[str, Any]) -> tuple[str, str]:
+    """Mevcut (eski) kaydin gorsel ciftini birlestirme ONCESINDE tutarli hale getirir.
+
+    Birlesik kayitlarda `image_url` dolu iken `image_source` "none"/bos kalabiliyor
+    (alan hic yazilmamis veya birlestirme disi bir yazim). Boyle bir kayit yeni
+    gorselsiz kayitla birlestirilince celiski kalici hale gelirdi; bu yuzden
+    mevcut cift once normalize edilir.
+
+    Eski kayitta `image_source` bos veya `none` (gorsel var ama kaynak "yok"
+    diyor) ve `rss_image_url` dolu ise kaynak bilgisi kayitli veriden turetilir:
+      - `image_url`, `rss_image_url` ile ayni ise -> `rss` (Feed'in verdigi gorsel)
+      - farkli ise -> `article` (RSS disinda makale sayfasindan gelen gorsel)
+    Bu bir tahmin degil, kayitta yazan `rss_image_url` alanina dayanan cikarimdir;
+    boylece gercek `rss`/`article` kaynagi ve URL'si korunur.
+
+    Kapsam disi birakilanlar (bilincli):
+      - `rss`/`article` gibi gercek kaynaklar: aynen korunur.
+      - `no_image`/`fallback`: yayincinin text-only karari; EZILMEZ.
+      - `unknown`: yeni kodun "kaynak bilinmiyor" degeri; turetme yapilmaz ki
+        gelen gercek kaynak onu normal sekilde yukseltebilsin.
+    """
+    image_url = _as_text(record.get("image_url"))
+    image_source = _as_text(record.get("image_source"))
+    key = _normalized_text(image_source)
+
+    if not image_url:
+        return _normalize_primary_image(image_url, image_source)
+
+    if _image_source_quality(image_source) > 0:
+        # Kaynak zaten gercek (rss/article/...): oldugu gibi korunur.
+        return image_url, image_source
+
+    if key in _PUBLISHER_NO_IMAGE_SOURCES:
+        # Yayincinin text-only karari anlam tasir: bu deger EZILMEZ. (Gorsel URL'si
+        # kayitta kalir; yayinci text-only kararini korur, gorsel yayinlanmaz.)
+        return image_url, key
+
+    if key in _UNKNOWN_IMAGE_SOURCES:
+        # `unknown` yeni kodun "kaynak bilinmiyor" degeridir; turetme YAPILMAZ ki
+        # gelen gercek kaynak (`rss`/`article`) bunu normal sekilde yukseltebilsin.
+        return _normalize_primary_image(image_url, image_source)
+
+    # Eski kayitta kaynak hic yazilmamis/bos veya `none` (gorsel var ama kaynak
+    # "yok" diyor): kayitli `rss_image_url` verisinden gercek kaynak turetilir.
+    rss_image_url = _as_text(record.get("rss_image_url"))
+    if rss_image_url:
+        same = _image_candidate_marker(image_url) == _image_candidate_marker(rss_image_url)
+        return image_url, ("rss" if same else "article")
+
+    # Kayitli veriden turetilemiyor: kaynak bilinmiyor (gorsel korunur).
+    return image_url, "unknown"
 
 
 def _merge_image_pair(existing_url: str, existing_source: str,
@@ -571,9 +628,12 @@ def merge_item(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, 
     merged: dict[str, Any] = dict(existing)
 
     # Birincil gorsel cifti tek adimda, tutarli bicimde birlestirilir.
+    # Eski (mevcut) kayit once normalize edilir: `image_url` dolu iken
+    # `image_source` "none"/bos kalmis kayitlar celiskiyi kalicilastirmasin.
+    existing_image_url, existing_image_source = _normalize_existing_image_pair(existing)
     merged["image_url"], merged["image_source"] = _merge_image_pair(
-        _as_text(existing.get("image_url")),
-        _as_text(existing.get("image_source")),
+        existing_image_url,
+        existing_image_source,
         _as_text(incoming.get("image_url")),
         _as_text(incoming.get("image_source")),
     )
