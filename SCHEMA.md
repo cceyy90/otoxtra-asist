@@ -77,7 +77,7 @@ otoXtra-bot/
 │
 ├── data/
 │   ├── posted_news.json              ← ⚠️ ELLE DOKUNMA — Paylaşılan haberler + istatistikler
-│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği (yeniden üretilebilir, 36 saat budanır)
+│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği — tam haber nesnesi, zenginleştiren birleştirme (yeniden üretilebilir, 36 saat budanır)
 │   ├── shadow_metrics.json           ← Gölge toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
 │   ├── shadow_metrics.json.lock      ← Ölçüm yazma kilidi (flock; .calisiyor.lock'tan ayrı; --rapor modu dokunmaz)
 │   ├── shadow_nitter_health.json     ← Gölge toplayıcıya ÖZEL Nitter sağlık/öncelik kaydı (normal akışa etkisiz)
@@ -455,6 +455,66 @@ GEMINI_MODELS = [
 - `record_weekly_skip(data, reason)` → Haftalık atlama kaydı
 - `get_weekly_stats(data, week_key)` → Haftalık istatistik özeti
 - `is_shared_variant_in_cooldown(article, data)` → Aynı konunun son X saatte paylaşılıp paylaşılmadığı
+---
+### core/news_cache.py — Haber Havuzu (gölge önbellek, yeniden üretilebilir)
+**Görev:** Gölge toplayıcının çektiği ham haberleri `data/news_cache.json` içinde
+tek haber nesnesi olarak saklar. 36 saat budanır; `posted_news.json`'a dokunmaz.
+**Canonical key:** `url:<kanonik url>` → yoksa `id:<id>` → yoksa
+`ts:<kaynak>:<başlık>` (mevcut davranış korunur).
+**Kayıt alanları:** `canonical_key`, `title`, `url`, `source`, `published_at`
+(gerçek yayın zamanı), `fetched_at` (yeni alım zamanı), `text`, `summary`,
+`source_name`, `source_priority`, `source_instance`, `nitter_url`, `language`,
+`topic_fingerprint`, `image_url`, `rss_image_url`, `image_source`, `status_id`,
+`x_account`, `x_account_info{}`, `can_scrape_image`, `trend_count`, `trend_bonus`,
+`image_candidates[]`, `source_variants[{url,title,source}]`
+(tam şema: `news_cache.ITEM_FIELDS`).
+**Aynı key tekrar geldiğinde:** kayıt atılmaz, güvenli birleştirme yapılır —
+boş gelen değer dolu değeri ezmez; `text`/`summary` için daha zengin (uzun) değer
+korunur; kimlik alanlarında (`title`/`url`/`source`) dolu değer korunur; listeler
+birleştirilir ve tekrarsız tutulur (mevcut adaylar/varyantlar kaybolmaz);
+`trend_count`/`trend_bonus` en büyük değeri korur; `x_account_info` anahtar
+bazında birleşir; semada olmayan mevcut alanlar da saklanır.
+**Görsel kaynağı kuralı (`image_url` + `image_source`):** ikisi BİRLİKTE
+değerlendirilir; `image_source` ile `image_url` hiçbir zaman çelişmez. `none` ve
+`unknown` gerçek bir görsel kaynağı değildir (boş sayılır): `none` havuzun
+"görsel yok" değeridir, `unknown` kaynak bilgisinin eksik olduğunu gösterir;
+`no_image`/`fallback` ise yayınlama katmanının "görsel yok" değerleridir ve
+anlamları korunur (text-only kararı bunlara bağlıdır). Hepsi bilinen gerçek bir
+kaynak geldiğinde onunla değiştirilir. Görsel varken kaynak `none` olamaz.
+Tüketiciler (`agent_publisher._prefer_text_only_on_fallback`,
+`agents/image_utils._SOURCE_SCORE_BONUS`, `agent_image`, `tools/olcum`) `unknown`
+değerini "görsel yok" saymaz; yalnızca `no_image`/`fallback` görseli attırır ve
+`unknown` kaynak bonusu almaz. Kalite sırası `article` > `rss` > `none`/boş/
+`unknown`'dur (`smart_search` `rss` kademesinde, `ai_search`/`headline_card` ara
+kademelerde; bilinen kaynaklar dışındaki diğer gerçek kaynaklar `rss`
+kademesinde). Daha iyi kaynağın görseli geldiğinde URL ve kaynak birlikte
+güncellenir; daha zayıf/görselsiz gelen değer mevcut çifti ezmez. Görsel varken
+kaynak `none`/boş olamaz (`unknown` yazılır); görsel yoksa kaynak `none` olarak
+saklanır.
+**Eski kayıt uyumluluğu (görsel çifti):** birleştirme öncesinde mevcut kaydın
+çifti normalize edilir (`_normalize_existing_image_pair`), böylece `image_url`
+dolu iken `image_source` `"none"`/boş kalmış eski kayıtlar çelişkiyi
+kalıcılaştırmaz:
+- `image_source` boş/`none` + kayıtlı `rss_image_url` dolu → kaynak veriden
+  türetilir: `image_url` ile aynıysa `rss`, farklıysa `article` (URL korunur);
+  türetilemiyorsa `unknown` yazılır (görsel korunur).
+- `rss`/`article` gibi gerçek kaynaklar aynen korunur.
+- `no_image`/`fallback` **ezilmez** (yayıncının text-only kararı); `image_url`
+  kayıtta kalır ama görsel yayınlanmaz.
+- `unknown` türetime tabi tutulmaz; gelen gerçek kaynak onu normal şekilde
+  yükseltebilir.
+**Görsel adayı tekrarı:** `image_candidates` için haber URL kanonikleştirmesi
+UYGULANMAZ — sorgu parametreleri korunur (`?width=640` ile `?width=1280` farklı
+görsel sürümleridir). Aynı görselin gerçek tekrarı (şema/host büyük-küçük harf,
+`www.` öneki, varsayılan port, `#fragment` ve sondaki `/` farkı dışında birebir
+aynı URL) yine engellenir; ilk (öncelikli) biçim korunur.
+**Geriye dönük uyumluluk:** eski (dar) kayıtlar olduğu gibi okunur; zorunlu veri
+göçü veya dosya sıfırlama yoktur. Yeni alanlar yalnızca haber tekrar geldiğinde
+eklenir. `upsert_articles` dönüşü `added`/`skipped_duplicate`/`pruned`/
+`total_cached` alanlarını korur; `skipped_duplicate` artık "yeni kayıt
+oluşturulmadı, birleştirildi" anlamındadır ve `merged` alanı ayrıca raporlanır.
+**Yazma:** atomik + fsync; bozuk dosya `news_cache.json.corrupt.<ts>` olarak
+karantinaya alınır ve temiz başlanır.
 ---
 ### core/shadow_nitter_health.py — Gölge Nitter Sağlığı (bağımsız)
 **Amaç:** Gölge toplayıcı Nitter instance'larının performansını KENDİ toplama
