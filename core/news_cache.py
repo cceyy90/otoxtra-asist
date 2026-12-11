@@ -57,12 +57,14 @@ _IDENTITY_TEXT_FIELDS = (
     "nitter_url",
     "language",
     "topic_fingerprint",
-    "image_url",
     "rss_image_url",
-    "image_source",
     "status_id",
     "x_account",
 )
+
+# Birincil gorsel cifti: image_url + image_source BIRLIKTE ele alinir (bkz.
+# _merge_image_pair). `none` gercek bir gorsel kaynagi degildir.
+_IMAGE_PAIR_FIELDS = ("image_url", "image_source")
 
 # Icerik alanlari: iki taraf da doluysa daha zengin (uzun) deger korunur;
 # bos gelen deger dolu mevcut degeri asla ezmez.
@@ -73,10 +75,12 @@ _SCALAR_FIELDS = ("can_scrape_image",)       # bool: kaynak ayari (mevcut korunu
 _COUNT_FIELDS = ("trend_count",)             # int: en buyuk deger (zenginlik)
 _NUMBER_FIELDS = ("trend_bonus",)            # sayisal: en buyuk deger
 _DICT_FIELDS = ("x_account_info",)           # X hesap bilgisi (sozluk, anahtar bazinda)
-_URL_LIST_FIELDS = ("image_candidates",)     # URL listesi (tekrar: kanonik URL)
+_URL_LIST_FIELDS = ("image_candidates",)     # Gorsel URL listesi (tekrar: gorsel anahtari)
 _VARIANT_LIST_FIELDS = ("source_variants",)  # {url,title,source} listesi
 
-_TEXT_FIELDS = _CORE_FIELDS + _CONTENT_TEXT_FIELDS + _IDENTITY_TEXT_FIELDS
+_TEXT_FIELDS = (
+    _CORE_FIELDS + _CONTENT_TEXT_FIELDS + _IDENTITY_TEXT_FIELDS + _IMAGE_PAIR_FIELDS
+)
 _LIST_ITEM_FIELDS = _URL_LIST_FIELDS + _VARIANT_LIST_FIELDS
 # Tek haber nesnesinin tam semasi (yeni kayitlar bu alanlarla baslar).
 ITEM_FIELDS = (
@@ -251,13 +255,43 @@ def _dedupe_list(values: Any, key_fn=None) -> list:
 
 
 def _image_candidate_marker(value: Any) -> str:
-    """Gorsel adayi tekrar anahtari: URL'ler icin kanonik bicim."""
+    """Gorsel adayi tekrar anahtari.
+
+    Gorsel URL'leri haber URL'si gibi kanoniklestirilmez: sorgu parametreleri
+    (?width=640 / ?width=1280 gibi farkli gorsel surumleri) KORUNUR; yalnizca
+    sema/host buyuk-kucuk harf farki, "www." oneki, varsayilan port, fragment ve
+    sondaki "/" normalize edilir. Boylece ayni gorselin gercek tekrari (ayni sema/host/
+    yol/sorgu) engellenir, farkli surumleri korunur.
+    """
     if isinstance(value, dict):
         try:
             return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
         except (TypeError, ValueError):
             return repr(value)
-    return canonicalize_url(str(value or "")) or str(value or "").strip()
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = urlparse(raw)
+        scheme = (parsed.scheme or "").lower()
+        host = (parsed.hostname or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        if not scheme or not host:
+            # URL degil: yalnizca bosluk farklari normalize edilir.
+            return _normalized_text(raw)
+        try:
+            port = parsed.port  # bozuk/aralik disi portta ValueError
+        except ValueError:
+            return raw.lower()
+        default_port = {"http": 80, "https": 443}.get(scheme)
+        netloc = host if port in (None, default_port) else f"{host}:{port}"
+        # Yol buyuk-kucuk harfe duyarli olabilir: KORUNUR (yalnizca sondaki "/" atilir).
+        path = re.sub(r"/+$", "", parsed.path or "")
+        # Sorgu AYNEN korunur: gorsel surum parametreleri silinmez.
+        return urlunparse((scheme, netloc, path, "", parsed.query or "", ""))
+    except Exception:
+        return raw
 
 
 def _source_variant_marker(value: Any) -> str:
@@ -298,6 +332,69 @@ _LIST_NORMALIZERS = {
     "image_candidates": _normalize_image_candidates,
     "source_variants": _normalize_source_variants,
 }
+
+
+# `none` gercek bir gorsel kaynagi degildir; bos deger gibi ele alinir.
+_NO_IMAGE_SOURCES = frozenset({"none"})
+# Gorsel kaynak kalitesi (yuksek = daha iyi). `article`: RSS girdisi disinda
+# makale sayfasindan gelen birincil gorsel; `rss`: feed'in verdigi gorsel.
+_IMAGE_SOURCE_QUALITY = {
+    "article": 4,
+    "rss": 3,
+    "smart_search": 3,
+    "ai_search": 2,
+    "headline_card": 1,
+}
+# Gorsel saglayan (gorselle birlikte anlamli) bilinen kaynaklar disindaki
+# degerler `rss` ile ayni kademede degerlendirilir: bilinmeyen ama gercek bir
+# kaynak, `none`/bos'tan her zaman daha iyidir.
+_UNKNOWN_IMAGE_SOURCE_QUALITY = 3
+
+
+def _image_source_quality(source: str) -> int:
+    """Gorsel kaynagi kalitesi; `none`/bos (ve diger "gorsel yok" degerleri) 0."""
+    key = _normalized_text(source)
+    if not key or key in _NO_IMAGE_SOURCES:
+        return 0
+    if key in ("no_image", "fallback"):
+        return 0
+    return _IMAGE_SOURCE_QUALITY.get(key, _UNKNOWN_IMAGE_SOURCE_QUALITY)
+
+
+def _normalize_primary_image(image_url: str, image_source: str) -> tuple[str, str]:
+    """Birincil gorsel ciftini tutarli hale getirir: gorsel varsa kaynak `none` olamaz.
+
+    `none`/bos kaynak gercek bir gorsel kaynagi degildir. Gorsel URL'si dolu ama
+    kaynak `none`/bos ise kaynak "unknown" olarak isaretlenir; hic gorsel yoksa
+    kaynak `none` olarak tutulur (fetch katmaninin "gorsel yok" degeri).
+    """
+    has_image = bool(image_url)
+    source_is_real = _image_source_quality(image_source) > 0
+    if not has_image:
+        # Gorsel yok: kaynak bilgisi anlamsizdir, "none" olarak saklanir.
+        return image_url, "none"
+    return image_url, (image_source if source_is_real else "unknown")
+
+
+def _merge_image_pair(existing_url: str, existing_source: str,
+                      incoming_url: str, incoming_source: str) -> tuple[str, str]:
+    """image_url + image_source ciftini TUTARLI bicimde birlestirir.
+
+    Kurallar:
+      - `none` (ve bos) gercek gorsel kaynagi degildir: gorselsiz kayit gibi ele alinir.
+      - `article`, `rss`'den daha iyi bir kaynaktir.
+      - Ayni kaynakta dolu mevcut URL korunur (bos gelen URL ezmez).
+      - Daha iyi kaynagin gorseli varsa kaynak ve URL BIRLIKTE guncellenir; boylece
+        `image_source` ile `image_url` hicbir zaman celismez.
+      - Gelen daha zayif ya da gorselsizse mevcut cift aynen korunur.
+    """
+    old_q = _image_source_quality(existing_source) if existing_url else 0
+    new_q = _image_source_quality(incoming_source) if incoming_url else 0
+    if new_q > old_q:
+        # Daha iyi gorsel kaynagi: URL ve kaynak BIRLIKTE guncellenir.
+        return incoming_url, incoming_source
+    # Ayni/daha zayif ya da gorselsiz gelen deger: mevcut cift aynen korunur.
+    return existing_url, existing_source
 
 
 def _merge_text(existing: str, incoming: str) -> str:
@@ -375,6 +472,14 @@ def _normalize_incoming(article: dict[str, Any], key: str) -> dict[str, Any]:
         if text_value:
             incoming[field] = text_value
 
+    # Birincil gorsel cifti: gorsel URL'si ve kaynagi BIRLIKTE normalize edilir.
+    image_url, image_source = _normalize_primary_image(
+        _as_text(article.get("image_url")),
+        _as_text(article.get("image_source")),
+    )
+    incoming["image_url"] = image_url
+    incoming["image_source"] = image_source
+
     for field in _SCALAR_FIELDS:
         if field in article and article.get(field) is not None:
             incoming[field] = article.get(field)
@@ -450,8 +555,16 @@ def merge_item(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, 
     """
     merged: dict[str, Any] = dict(existing)
 
+    # Birincil gorsel cifti tek adimda, tutarli bicimde birlestirilir.
+    merged["image_url"], merged["image_source"] = _merge_image_pair(
+        _as_text(existing.get("image_url")),
+        _as_text(existing.get("image_source")),
+        _as_text(incoming.get("image_url")),
+        _as_text(incoming.get("image_source")),
+    )
+
     for field in _TEXT_FIELDS:
-        if field == "canonical_key":
+        if field == "canonical_key" or field in _IMAGE_PAIR_FIELDS:
             continue
         old_value = _as_text(existing.get(field))
         new_value = _as_text(incoming.get(field))

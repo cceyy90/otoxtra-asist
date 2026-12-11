@@ -7,6 +7,10 @@ Kapsam (yalnizca haber havuzu / news_cache):
   4. Eski (dar) cache kayitlari gucsuzce okunur; zorunlu goc/sifirlama yapilmaz.
   5. Canonical duplicate ve 36 saatlik budama davranisi korunur.
   6. Bozuk dosya karantinasi ve golge collector davranisi bozulmaz.
+  7. image_url + image_source cifti TUTARLI birlestirilir (`none` gorsel kaynagi
+     degildir; `article` > `rss` > `none`).
+  8. Gorsel URL'lerinin sorgu parametreleri silinmez; farkli gorsel surumleri
+     (?width=640 / ?width=1280) ayni sayilmaz, ayni gorselin tekrari engellenir.
 
 Testler gercek ag/dosya sistemine dokunmaz: cache yolu gecici dizine yamalanir.
 """
@@ -294,6 +298,180 @@ class BirlestirmeTestleri(_GeciciCache):
         self.assertNotIn(
             "https://www.ornek.com/haber-1/",
             [v["url"] for v in kayit["source_variants"]],
+        )
+
+
+
+class GorselKaynakCiftiTestleri(_GeciciCache):
+    """Duzeltme 1: image_url + image_source tutarli birlestirilir.
+
+    `none` gercek bir gorsel kaynagi degildir; `article` kaynagi `rss`'ten
+    daha iyidir ve gorsel URL'si ile kaynagi BIRLIKTE guncellenir.
+    """
+
+    def test_none_kaynagi_gercek_kaynak_gibi_ele_alinmaz(self):
+        # Ilk kayit: gorsel yok -> image_url bos, kaynak "none"
+        news_cache.upsert_articles([_full_article(
+            image_url="", rss_image_url="", image_source="none", image_candidates=[],
+        )])
+        ilk = self._kayit()
+        self.assertEqual(ilk["image_url"], "")
+        self.assertEqual(ilk["image_source"], "none")
+
+        # Ayni haber tekrar gelir: gorsel + kaynak "rss" -> CIFT birlikte guncellenir
+        res = news_cache.upsert_articles([_full_article(image_source="rss")])
+        self.assertEqual(res["merged"], 1)
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+        self.assertEqual(kayit["image_source"], "rss")
+
+    def test_article_kaynagi_rss_uzerine_yukseltilir(self):
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/rss.jpg",
+            image_source="rss",
+            image_candidates=["https://cdn.ornek.com/rss.jpg"],
+        )])
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/makale.jpg",
+            image_source="article",
+            image_candidates=[
+                "https://cdn.ornek.com/makale.jpg",
+                "https://cdn.ornek.com/rss.jpg",
+            ],
+        )])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_source"], "article")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/makale.jpg")
+
+    def test_daha_zayif_kaynak_daha_iyisini_ezmez(self):
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/makale.jpg", image_source="article",
+        )])
+        # Sonraki tur yalnizca RSS gorseli getirir (donusum/tutarsizlik senaryosu)
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/rss.jpg", image_source="rss",
+        )])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_source"], "article")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/makale.jpg")
+
+    def test_ayni_kaynakta_bos_url_dolu_urlu_ezmez(self):
+        news_cache.upsert_articles([_full_article(image_source="rss")])
+        news_cache.upsert_articles([_full_article(
+            image_url="", image_source="rss", image_candidates=[],
+        )])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+        self.assertEqual(kayit["image_source"], "rss")
+
+    def test_gorsel_varken_kaynak_none_olamaz(self):
+        # Tutarsiz girdi: gorsel var ama kaynak "none" / bos
+        for kaynak in ("none", ""):
+            with self.subTest(kaynak=kaynak):
+                news_cache.upsert_articles([_full_article(image_source=kaynak)])
+                kayit = self._kayit()
+                self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+                self.assertNotEqual(kayit["image_source"], "none")
+                self.assertEqual(kayit["image_source"], "unknown")
+
+    def test_gorsel_yokken_kaynak_none_kalir(self):
+        haber = _full_article(image_url="", image_source="rss", image_candidates=[],
+                             rss_image_url="")
+        news_cache.upsert_articles([haber])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_url"], "")
+        self.assertEqual(kayit["image_source"], "none")
+
+    def test_gorsel_kaynagi_kalite_sirasi(self):
+        # Acik kural: article > rss > none (bos)
+        self.assertGreater(
+            news_cache._image_source_quality("article"),
+            news_cache._image_source_quality("rss"),
+        )
+        self.assertGreater(news_cache._image_source_quality("rss"),
+                           news_cache._image_source_quality("none"))
+        self.assertEqual(news_cache._image_source_quality("none"), 0)
+        self.assertEqual(news_cache._image_source_quality(""), 0)
+
+
+class GorselAdayiTekrarTestleri(_GeciciCache):
+    """Duzeltme 2: gorsel URL'lerinde sorgu parametreleri silinmez."""
+
+    def test_farkli_width_surumleri_ayni_sayilmaz(self):
+        news_cache.upsert_articles([_full_article(image_candidates=[
+            "https://cdn.ornek.com/gorsel.jpg?width=640",
+            "https://cdn.ornek.com/gorsel.jpg?width=1280",
+        ])])
+        kayit = self._kayit()
+        self.assertEqual(
+            kayit["image_candidates"],
+            ["https://cdn.ornek.com/gorsel.jpg?width=640",
+             "https://cdn.ornek.com/gorsel.jpg?width=1280"],
+            msg="farkli gorsel surumleri korunmali",
+        )
+
+    def test_sorgu_parametreleri_birlestirmede_korunur(self):
+        news_cache.upsert_articles([_full_article(
+            image_candidates=["https://cdn.ornek.com/gorsel.jpg?width=640"],
+        )])
+        news_cache.upsert_articles([_full_article(
+            image_candidates=["https://cdn.ornek.com/gorsel.jpg?width=1280"],
+        )])
+        kayit = self._kayit()
+        self.assertEqual(
+            kayit["image_candidates"],
+            ["https://cdn.ornek.com/gorsel.jpg?width=640",
+             "https://cdn.ornek.com/gorsel.jpg?width=1280"],
+        )
+
+    def test_ayni_gorselin_gercek_tekrarlari_engellenir(self):
+        news_cache.upsert_articles([_full_article(image_candidates=[
+            "https://www.cdn.ornek.com/gorsel.jpg?width=640",
+            "https://cdn.ornek.com/gorsel.jpg?width=640",     # www farki: ayni gorsel
+            "https://cdn.ornek.com/gorsel.jpg?width=640#bolum",  # fragment: ayni gorsel
+            "https://cdn.ornek.com/gorsel.jpg?width=640",     # birebir tekrar
+        ])])
+        kayit = self._kayit()
+        self.assertEqual(len(kayit["image_candidates"]), 1)
+        self.assertEqual(
+            kayit["image_candidates"][0],
+            "https://www.cdn.ornek.com/gorsel.jpg?width=640",
+            msg="ilk (oncelikli) bicim korunur",
+        )
+
+    def test_mevcut_aday_yeniden_gelince_tekrar_eklenmez(self):
+        news_cache.upsert_articles([_full_article(image_candidates=[
+            "https://cdn.ornek.com/a.jpg", "https://cdn.ornek.com/b.jpg",
+        ])])
+        news_cache.upsert_articles([_full_article(image_candidates=[
+            "https://cdn.ornek.com/b.jpg",                    # zaten var
+            "https://cdn.ornek.com/b.jpg?width=1280",         # farkli surum: yeni
+        ])])
+        self.assertEqual(
+            self._kayit()["image_candidates"],
+            ["https://cdn.ornek.com/a.jpg", "https://cdn.ornek.com/b.jpg",
+             "https://cdn.ornek.com/b.jpg?width=1280"],
+        )
+
+    def test_haber_url_kanoniklestirmesi_gorsel_adaylarina_uygulanmaz(self):
+        # Haber URL'si icin sorgu atilir (mevcut davranis) ...
+        self.assertEqual(
+            news_cache.canonicalize_url("https://ornek.com/haber?utm_source=x"),
+            "https://ornek.com/haber",
+        )
+        # ... gorsel adayinda ise sorgu korunur.
+        self.assertEqual(
+            news_cache._image_candidate_marker("https://cdn.ornek.com/g.jpg?width=640&q=70"),
+            "https://cdn.ornek.com/g.jpg?width=640&q=70",
+        )
+        self.assertNotEqual(
+            news_cache._image_candidate_marker("https://cdn.ornek.com/g.jpg?width=640"),
+            news_cache._image_candidate_marker("https://cdn.ornek.com/g.jpg?width=1280"),
+        )
+        # Sema/host buyuk-kucuk harf ve varsayilan port farki normalize edilir.
+        self.assertEqual(
+            news_cache._image_candidate_marker("HTTPS://CDN.ornek.com:443/g.jpg?width=640"),
+            "https://cdn.ornek.com/g.jpg?width=640",
         )
 
 

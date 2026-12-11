@@ -474,6 +474,19 @@ korunur; kimlik alanlarında (`title`/`url`/`source`) dolu değer korunur; liste
 birleştirilir ve tekrarsız tutulur (mevcut adaylar/varyantlar kaybolmaz);
 `trend_count`/`trend_bonus` en büyük değeri korur; `x_account_info` anahtar
 bazında birleşir; semada olmayan mevcut alanlar da saklanır.
+**Görsel kaynağı kuralı (`image_url` + `image_source`):** ikisi BİRLİKTE
+değerlendirilir; `image_source` ile `image_url` hiçbir zaman çelişmez. `none`
+gerçek bir görsel kaynağı değildir (boş sayılır). Kalite sırası
+`article` > `rss` > `none`/boş'tur (`smart_search`/`ai_search`/`headline_card`
+ara kademelerde, bilinmeyen gerçek kaynak `rss` kademesinde). Daha iyi kaynağın
+görseli geldiğinde URL ve kaynak birlikte güncellenir; daha zayıf/görselsiz
+gelen değer mevcut çifti ezmez. Görsel varken kaynak `none`/boş olamaz
+(`unknown` yazılır); görsel yoksa kaynak `none` olarak saklanır.
+**Görsel adayı tekrarı:** `image_candidates` için haber URL kanonikleştirmesi
+UYGULANMAZ — sorgu parametreleri korunur (`?width=640` ile `?width=1280` farklı
+görsel sürümleridir). Aynı görselin gerçek tekrarı (şema/host büyük-küçük harf,
+`www.` öneki, varsayılan port, `#fragment` ve sondaki `/` farkı dışında birebir
+aynı URL) yine engellenir; ilk (öncelikli) biçim korunur.
 **Geriye dönük uyumluluk:** eski (dar) kayıtlar olduğu gibi okunur; zorunlu veri
 göçü veya dosya sıfırlama yoktur. Yeni alanlar yalnızca haber tekrar geldiğinde
 eklenir. `upsert_articles` dönüşü `added`/`skipped_duplicate`/`pruned`/
