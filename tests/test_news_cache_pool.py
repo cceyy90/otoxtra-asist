@@ -11,6 +11,9 @@ Kapsam (yalnizca haber havuzu / news_cache):
      degildir; `article` > `rss` > `none`).
   8. Gorsel URL'lerinin sorgu parametreleri silinmez; farkli gorsel surumleri
      (?width=640 / ?width=1280) ayni sayilmaz, ayni gorselin tekrari engellenir.
+  9. Tuketici uyumlulugu: `unknown` gercek bir gorsel kaynagi gibi
+     degerlendirilmez; `none`/bos/`unknown` davranislari tutarlidir ve
+     yayinlama/olcum tuketicileri gorsel varligina gore karar verir.
 
 Testler gercek ag/dosya sistemine dokunmaz: cache yolu gecici dizine yamalanir.
 """
@@ -472,6 +475,184 @@ class GorselAdayiTekrarTestleri(_GeciciCache):
         self.assertEqual(
             news_cache._image_candidate_marker("HTTPS://CDN.ornek.com:443/g.jpg?width=640"),
             "https://cdn.ornek.com/g.jpg?width=640",
+        )
+
+
+
+class TuketiciUyumluluguTestleri(_GeciciCache):
+    """Denetim: `unknown` gercek gorsel kaynagi degildir; none/bos/unknown tutarli.
+
+    Tuketiciler (agents/agent_publisher._prefer_text_only_on_fallback,
+    agents/image_utils._SOURCE_SCORE_BONUS, agents/agent_image, tools/olcum)
+    yalnizca `no_image`/`fallback` degerlerinde gorseli atar; kaynak bilgisi
+    eksik oldugunda (`unknown`) gorsel yine kullanilir. Bu testler haber
+    havuzunun bu sozlesmeyi bozmadigini dogrular.
+    """
+
+    def test_unknown_gercek_kaynak_gibi_degerlendirilmez(self):
+        # `unknown` kaynak bilgisinin eksik oldugunu gosterir: kalite 0 (none/bos gibi).
+        self.assertEqual(news_cache._image_source_quality("unknown"), 0)
+        self.assertEqual(news_cache._image_source_quality("UNKNOWN"), 0)
+        self.assertEqual(news_cache._image_source_quality("none"), 0)
+        self.assertEqual(news_cache._image_source_quality(""), 0)
+        # Bilinen gercek kaynaklar `unknown`'dan kesinlikle daha iyidir.
+        self.assertGreater(news_cache._image_source_quality("rss"),
+                           news_cache._image_source_quality("unknown"))
+        self.assertGreater(news_cache._image_source_quality("article"),
+                           news_cache._image_source_quality("unknown"))
+
+    def test_unknown_kaynagi_rss_ile_zenginlesir(self):
+        # Kaynak bilinmiyor (unknown) -> bos/none gibi ele alinir, gorsel korunur.
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/bilinmeyen.jpg", image_source="unknown",
+        )])
+        ilk = self._kayit()
+        self.assertEqual(ilk["image_url"], "https://cdn.ornek.com/bilinmeyen.jpg")
+        self.assertEqual(ilk["image_source"], "unknown")
+
+        # Gercek kaynak bilgisi gelince cift birlikte guncellenir (mevcut cod'ta
+        # unknown "rss" kademesinde oldugu icin bu guncelleme YAPILMIYORDU).
+        news_cache.upsert_articles([_full_article(image_source="rss")])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_source"], "rss")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+
+    def test_none_bos_unknown_karsilastirmasi(self):
+        # none (gorsel yok) / bos / unknown ayni sekilde "gercek kaynak yok" demektir
+        # ve gelen gercek kaynak karsisinda ezilir. Her durum ayri haberde test
+        # edilir ki kayitlar birbirini etkilemesin.
+        durumlar = (
+            ("none", "", "https://ornek.com/a", "none"),
+            ("", "", "https://ornek.com/b", "none"),          # gorsel yok -> "none"
+            ("unknown", "https://cdn.ornek.com/x.jpg", "https://ornek.com/c", "unknown"),
+        )
+        for kaynak, url, link, beklenen_kaynak in durumlar:
+            with self.subTest(kaynak=kaynak, url=url):
+                news_cache.upsert_articles([_full_article(
+                    link=link, image_url=url, image_source=kaynak,
+                    image_candidates=[], rss_image_url="",
+                )])
+                kayit = news_cache.load_cache()["items"][news_cache.make_canonical_key({"link": link})]
+                self.assertEqual(kayit["image_source"], beklenen_kaynak)
+
+                # Gercek kaynak + gorsel gelince cift birlikte guncellenir.
+                news_cache.upsert_articles([_full_article(link=link, image_source="rss")])
+                kayit = news_cache.load_cache()["items"][news_cache.make_canonical_key({"link": link})]
+                self.assertEqual(kayit["image_source"], "rss")
+                self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+
+    def test_gercek_kaynak_unknown_ile_ezilmez(self):
+        news_cache.upsert_articles([_full_article(image_source="rss")])
+        # Sonraki tur kaynak bilgisi kaybolur (unknown) ve farkli gorsel gelir:
+        # dolu/gercek kaynak korunur, cift celismez.
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/baska.jpg", image_source="unknown",
+        )])
+        kayit = self._kayit()
+        self.assertEqual(kayit["image_source"], "rss")
+        self.assertEqual(kayit["image_url"], "https://cdn.ornek.com/gorsel-1.jpg")
+
+    def test_gorsel_yok_degerleri_anlamini_korur(self):
+        """`no_image`/`fallback` yayinlama kararini tasir; havuz bunlari 'none'a cevirmez."""
+        from agents.agent_publisher import _prefer_text_only_on_fallback
+
+        for gorsel_yok in ("no_image", "fallback"):
+            with self.subTest(kaynak=gorsel_yok):
+                haber = _full_article(
+                    link=f"https://ornek.com/{gorsel_yok}",
+                    image_url="", image_source=gorsel_yok,
+                    image_candidates=[], rss_image_url="",
+                )
+                news_cache.upsert_articles([haber])
+                kayit = list(news_cache.load_cache()["items"].values())[-1]
+                self.assertEqual(kayit["image_source"], gorsel_yok)
+                self.assertEqual(kayit["image_url"], "")
+                # Havuz kaydi yayinlamada text-only kararini korur.
+                self.assertEqual(
+                    _prefer_text_only_on_fallback(kayit["image_source"], ["gorsel.jpg"]), [],
+                )
+
+        # `none` (havuzun "gorsel yok" degeri) yayinlamayi kilitlemez.
+        news_cache.upsert_articles([_full_article(
+            link="https://ornek.com/none", image_url="", image_source="none",
+            image_candidates=[], rss_image_url="",
+        )])
+        none_kayit = list(news_cache.load_cache()["items"].values())[-1]
+        self.assertEqual(none_kayit["image_source"], "none")
+        self.assertEqual(
+            _prefer_text_only_on_fallback(none_kayit["image_source"], ["gorsel.jpg"]),
+            ["gorsel.jpg"],
+        )
+
+    def test_unknown_gorseli_yayinlama_tuketicisinde_engellenmez(self):
+        """Haber havuzu kaydinin `image_source`'u yayin tuketicisini kilitlememeli."""
+        from agents.agent_publisher import _prefer_text_only_on_fallback
+
+        news_cache.upsert_articles([_full_article(
+            image_url="https://cdn.ornek.com/gorsel-1.jpg", image_source="unknown",
+        )])
+        kayit = self._kayit()
+        # Yayinlama yalnizca gercek "gorsel yok" degerlerinde gorseli atar.
+        self.assertEqual(
+            _prefer_text_only_on_fallback(kayit["image_source"], ["gorsel.jpg"]),
+            ["gorsel.jpg"],
+        )
+        for gorsel_yok in ("no_image", "fallback"):
+            self.assertEqual(_prefer_text_only_on_fallback(gorsel_yok, ["gorsel.jpg"]), [])
+
+    def test_unknown_gorsel_puanlamasinda_kaynak_bonusu_almaz(self):
+        """Gorsel puanlama `source_type` bazlidir; `unknown` bonus 0'dir (gercek kaynak degil)."""
+        from agents.image_utils import _score_image_quality
+
+        baz, baz_detay = _score_image_quality(1200, 800, 300, "unknown", 1.5)
+        bos, _ = _score_image_quality(1200, 800, 300, "", 1.5)
+        gercek, gercek_detay = _score_image_quality(1200, 800, 300, "rss_field", 1.5)
+        self.assertEqual(baz, bos, msg="unknown ile bos kaynak ayni puanlanmali")
+        self.assertLess(baz, gercek, msg="gercek kaynak bonus almali")
+        self.assertIn("src_bonus=0.0", baz_detay)
+        self.assertNotIn("src_bonus=0.0", gercek_detay)
+
+    def test_olcum_kaynagi_ayri_raporlar(self):
+        """tools/olcum image_source degerlerini ayri sayar (unknown/none ayrimi kaybolmaz)."""
+        from tools import olcum
+
+        loglar = [
+            "Image summary: source=unknown, count=1, primary=/tmp/a.jpg",
+            "Image summary: source=none, count=0, primary=",
+            "Image summary: source=rss, count=2, primary=/tmp/b.jpg",
+        ]
+        metrik = olcum._image_source_dagilimi(loglar)
+        self.assertEqual(
+            metrik.deger, {"unknown": 1, "none": 1, "rss": 1},
+            msg="unknown ile none ayni kovaya dusmemeli",
+        )
+
+    def test_gorsel_adaylari_tuketiciye_aynen_gecer(self):
+        """Havuzdaki gorsel adaylari/URL'leri agent_image'e kayipsiz gecer."""
+        from agents.image_scraper import _collect_article_candidates
+
+        news_cache.upsert_articles([_full_article(
+            image_candidates=[
+                "https://cdn.ornek.com/gorsel.jpg?width=640",
+                "https://cdn.ornek.com/gorsel.jpg?width=1280",
+            ],
+        )])
+        kayit = self._kayit()
+        self.assertEqual(len(kayit["image_candidates"]), 2)
+        self.assertEqual(kayit["image_candidates"][0], "https://cdn.ornek.com/gorsel.jpg?width=640")
+
+        # agent_image tarafi bu kayittan aday uretir; ilk (oncelikli) aday korunur.
+        article = {
+            "link": kayit["url"],
+            "image_candidates": kayit["image_candidates"],
+            "image_url": kayit["image_url"],
+            "rss_image_url": kayit["rss_image_url"],
+        }
+        adaylar = _collect_article_candidates(article, 20)
+        self.assertTrue(adaylar, msg="havuz kaydi gorsel adayi uretmeli")
+        self.assertIn(
+            "https://cdn.ornek.com/gorsel.jpg?width=640",
+            [a["url"] for a in adaylar],
         )
 
 

@@ -475,13 +475,21 @@ birleştirilir ve tekrarsız tutulur (mevcut adaylar/varyantlar kaybolmaz);
 `trend_count`/`trend_bonus` en büyük değeri korur; `x_account_info` anahtar
 bazında birleşir; semada olmayan mevcut alanlar da saklanır.
 **Görsel kaynağı kuralı (`image_url` + `image_source`):** ikisi BİRLİKTE
-değerlendirilir; `image_source` ile `image_url` hiçbir zaman çelişmez. `none`
-gerçek bir görsel kaynağı değildir (boş sayılır). Kalite sırası
-`article` > `rss` > `none`/boş'tur (`smart_search`/`ai_search`/`headline_card`
-ara kademelerde, bilinmeyen gerçek kaynak `rss` kademesinde). Daha iyi kaynağın
-görseli geldiğinde URL ve kaynak birlikte güncellenir; daha zayıf/görselsiz
-gelen değer mevcut çifti ezmez. Görsel varken kaynak `none`/boş olamaz
-(`unknown` yazılır); görsel yoksa kaynak `none` olarak saklanır.
+değerlendirilir; `image_source` ile `image_url` hiçbir zaman çelişmez. `none` ve
+`unknown` gerçek bir görsel kaynağı değildir (boş sayılır): `none` havuzun
+"görsel yok" değeridir, `unknown` kaynak bilgisinin eksik olduğunu gösterir;
+`no_image`/`fallback` ise yayınlama katmanının "görsel yok" değerleridir ve
+anlamları korunur (text-only kararı bunlara bağlıdır). Hepsi bilinen gerçek bir
+kaynak geldiğinde onunla değiştirilir. Görsel varken kaynak `none` olamaz. Tüketiciler (`agent_publisher._prefer_text_only_on_fallback`,
+`agents/image_utils._SOURCE_SCORE_BONUS`, `agent_image`, `tools/olcum`) `unknown`
+değerini "görsel yok" saymaz; yalnızca `no_image`/`fallback` görseli attırır ve
+`unknown` kaynak bonusu almaz. Kalite sırası `article` > `rss` > `none`/boş/
+`unknown`'dur (`smart_search` `rss` kademesinde, `ai_search`/`headline_card` ara
+kademelerde; bilinen kaynaklar dışındaki diğer gerçek kaynaklar `rss`
+kademesinde). Daha iyi kaynağın görseli geldiğinde URL ve kaynak birlikte
+güncellenir; daha zayıf/görselsiz gelen değer mevcut çifti ezmez. Görsel varken
+kaynak `none`/boş olamaz (`unknown` yazılır); görsel yoksa kaynak `none` olarak
+saklanır.
 **Görsel adayı tekrarı:** `image_candidates` için haber URL kanonikleştirmesi
 UYGULANMAZ — sorgu parametreleri korunur (`?width=640` ile `?width=1280` farklı
 görsel sürümleridir). Aynı görselin gerçek tekrarı (şema/host büyük-küçük harf,

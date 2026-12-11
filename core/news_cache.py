@@ -334,8 +334,11 @@ _LIST_NORMALIZERS = {
 }
 
 
-# `none` gercek bir gorsel kaynagi degildir; bos deger gibi ele alinir.
-_NO_IMAGE_SOURCES = frozenset({"none"})
+# Gercek gorsel kaynagi OLMAYAN degerler. `none` havuzun "gorsel yok" degeridir;
+# `no_image`/`fallback` yayinlama tuketicisinin text-only kararini tetikleyen
+# "gorsel yok" degerleridir; `unknown` ise kaynak bilgisinin eksik oldugunu
+# gosterir. Ucu de kalite 0'dir ve dolu gercek kaynak karsisinda ezilir.
+_NO_IMAGE_SOURCES = frozenset({"none", "no_image", "fallback"})
 # Gorsel kaynak kalitesi (yuksek = daha iyi). `article`: RSS girdisi disinda
 # makale sayfasindan gelen birincil gorsel; `rss`: feed'in verdigi gorsel.
 _IMAGE_SOURCE_QUALITY = {
@@ -345,33 +348,45 @@ _IMAGE_SOURCE_QUALITY = {
     "ai_search": 2,
     "headline_card": 1,
 }
-# Gorsel saglayan (gorselle birlikte anlamli) bilinen kaynaklar disindaki
-# degerler `rss` ile ayni kademede degerlendirilir: bilinmeyen ama gercek bir
-# kaynak, `none`/bos'tan her zaman daha iyidir.
-_UNKNOWN_IMAGE_SOURCE_QUALITY = 3
+# `unknown` gercek bir gorsel kaynagi DEGILDIR: kaynak bilgisinin eksik oldugunu
+# gosterir (gorsel hazirlama asamasinin "kaynak bilinmiyor" degeri). Bu yuzden
+# `none`/bos gibi en dusuk kademede ele alinir; bilinen gercek bir kaynak
+# (`rss`, `article`, ...) geldiginde mevcut cift ezilmeden guncellenir.
+_UNKNOWN_IMAGE_SOURCES = frozenset({"unknown"})
+# Bilinen kaynaklar disindaki diger degerler gercek kaynak kabul edilir ve `rss`
+# ile ayni kademede degerlendirilir; yine de `none`/bos/`unknown`'dan iyidir.
+_OTHER_IMAGE_SOURCE_QUALITY = 3
 
 
 def _image_source_quality(source: str) -> int:
-    """Gorsel kaynagi kalitesi; `none`/bos (ve diger "gorsel yok" degerleri) 0."""
+    """Gorsel kaynagi kalitesi.
+
+    `none`/bos ve `unknown` 0'dir (gercek kaynak bilgisi yok); `no_image` ve
+    `fallback` da gorselsiz sayilir. Bilinen kaynaklar kademelidir, diger
+    (bilinmeyen ama gercek) kaynaklar `rss` kademesindedir.
+    """
     key = _normalized_text(source)
-    if not key or key in _NO_IMAGE_SOURCES:
+    if not key or key in _NO_IMAGE_SOURCES or key in _UNKNOWN_IMAGE_SOURCES:
         return 0
-    if key in ("no_image", "fallback"):
-        return 0
-    return _IMAGE_SOURCE_QUALITY.get(key, _UNKNOWN_IMAGE_SOURCE_QUALITY)
+    return _IMAGE_SOURCE_QUALITY.get(key, _OTHER_IMAGE_SOURCE_QUALITY)
 
 
 def _normalize_primary_image(image_url: str, image_source: str) -> tuple[str, str]:
     """Birincil gorsel ciftini tutarli hale getirir: gorsel varsa kaynak `none` olamaz.
 
-    `none`/bos kaynak gercek bir gorsel kaynagi degildir. Gorsel URL'si dolu ama
-    kaynak `none`/bos ise kaynak "unknown" olarak isaretlenir; hic gorsel yoksa
-    kaynak `none` olarak tutulur (fetch katmaninin "gorsel yok" degeri).
+    `none`/`no_image`/`fallback`/`unknown`/bos gercek bir gorsel kaynagi degildir.
+    Gorsel URL'si dolu ama kaynak bunlardan biriyse kaynak "unknown" olarak
+    isaretlenir (gorsel varken "gorsel yok" denemez); hic gorsel yoksa
+    `no_image`/`fallback` anlami korunur, digerleri "none" olur.
     """
-    has_image = bool(image_url)
+    key = _normalized_text(image_source)
     source_is_real = _image_source_quality(image_source) > 0
-    if not has_image:
-        # Gorsel yok: kaynak bilgisi anlamsizdir, "none" olarak saklanir.
+    if not image_url:
+        if key in _NO_IMAGE_SOURCES:
+            # "Gorsel yok" degerleri anlam tasir (yayinlama text-only karari):
+            # korunur, uydurulmaz.
+            return image_url, key
+        # Kaynak bilgisi gorsel olmadan anlamsizdir (bos/unknown/bayat deger).
         return image_url, "none"
     return image_url, (image_source if source_is_real else "unknown")
 
