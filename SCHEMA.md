@@ -77,7 +77,7 @@ otoXtra-bot/
 │
 ├── data/
 │   ├── posted_news.json              ← ⚠️ ELLE DOKUNMA — Paylaşılan haberler + istatistikler
-│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği (yeniden üretilebilir, 36 saat budanır)
+│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği — tam haber nesnesi, zenginleştiren birleştirme (yeniden üretilebilir, 36 saat budanır)
 │   ├── shadow_metrics.json           ← Gölge toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
 │   ├── shadow_metrics.json.lock      ← Ölçüm yazma kilidi (flock; .calisiyor.lock'tan ayrı; --rapor modu dokunmaz)
 │   ├── shadow_nitter_health.json     ← Gölge toplayıcıya ÖZEL Nitter sağlık/öncelik kaydı (normal akışa etkisiz)
@@ -455,6 +455,32 @@ GEMINI_MODELS = [
 - `record_weekly_skip(data, reason)` → Haftalık atlama kaydı
 - `get_weekly_stats(data, week_key)` → Haftalık istatistik özeti
 - `is_shared_variant_in_cooldown(article, data)` → Aynı konunun son X saatte paylaşılıp paylaşılmadığı
+---
+### core/news_cache.py — Haber Havuzu (gölge önbellek, yeniden üretilebilir)
+**Görev:** Gölge toplayıcının çektiği ham haberleri `data/news_cache.json` içinde
+tek haber nesnesi olarak saklar. 36 saat budanır; `posted_news.json`'a dokunmaz.
+**Canonical key:** `url:<kanonik url>` → yoksa `id:<id>` → yoksa
+`ts:<kaynak>:<başlık>` (mevcut davranış korunur).
+**Kayıt alanları:** `canonical_key`, `title`, `url`, `source`, `published_at`
+(gerçek yayın zamanı), `fetched_at` (yeni alım zamanı), `text`, `summary`,
+`source_name`, `source_priority`, `source_instance`, `nitter_url`, `language`,
+`topic_fingerprint`, `image_url`, `rss_image_url`, `image_source`, `status_id`,
+`x_account`, `x_account_info{}`, `can_scrape_image`, `trend_count`, `trend_bonus`,
+`image_candidates[]`, `source_variants[{url,title,source}]`
+(tam şema: `news_cache.ITEM_FIELDS`).
+**Aynı key tekrar geldiğinde:** kayıt atılmaz, güvenli birleştirme yapılır —
+boş gelen değer dolu değeri ezmez; `text`/`summary` için daha zengin (uzun) değer
+korunur; kimlik alanlarında (`title`/`url`/`source`) dolu değer korunur; listeler
+birleştirilir ve tekrarsız tutulur (mevcut adaylar/varyantlar kaybolmaz);
+`trend_count`/`trend_bonus` en büyük değeri korur; `x_account_info` anahtar
+bazında birleşir; semada olmayan mevcut alanlar da saklanır.
+**Geriye dönük uyumluluk:** eski (dar) kayıtlar olduğu gibi okunur; zorunlu veri
+göçü veya dosya sıfırlama yoktur. Yeni alanlar yalnızca haber tekrar geldiğinde
+eklenir. `upsert_articles` dönüşü `added`/`skipped_duplicate`/`pruned`/
+`total_cached` alanlarını korur; `skipped_duplicate` artık "yeni kayıt
+oluşturulmadı, birleştirildi" anlamındadır ve `merged` alanı ayrıca raporlanır.
+**Yazma:** atomik + fsync; bozuk dosya `news_cache.json.corrupt.<ts>` olarak
+karantinaya alınır ve temiz başlanır.
 ---
 ### core/shadow_nitter_health.py — Gölge Nitter Sağlığı (bağımsız)
 **Amaç:** Gölge toplayıcı Nitter instance'larının performansını KENDİ toplama

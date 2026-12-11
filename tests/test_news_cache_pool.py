@@ -1,0 +1,533 @@
+"""O1 - Haber havuzunun uretime hazirlanmasi: haber nesnesi + guvenli birlestirme.
+
+Kapsam (yalnizca haber havuzu / news_cache):
+  1. Tekrar gelen haber kaydi atilmaz; bos alanlar dolu alanlari ezmeden zenginlesir.
+  2. Gorsel adaylari ve kaynak varyantlari birlestirmede kaybolmaz/tekrarlanmaz.
+  3. fetched_at yeni alim zamanini, published_at gercek yayin zamanini temsil eder.
+  4. Eski (dar) cache kayitlari gucsuzce okunur; zorunlu goc/sifirlama yapilmaz.
+  5. Canonical duplicate ve 36 saatlik budama davranisi korunur.
+  6. Bozuk dosya karantinasi ve golge collector davranisi bozulmaz.
+
+Testler gercek ag/dosya sistemine dokunmaz: cache yolu gecici dizine yamalanir.
+"""
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+try:
+    from netguard import no_network as _no_network
+except ModuleNotFoundError:  # `python -m unittest tests.test_x` (kokten) cagrisi
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from netguard import no_network as _no_network
+
+from core import news_cache, shadow_collector, shadow_metrics
+
+
+def _iso(hours_ago: float = 0) -> str:
+    return (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).isoformat()
+
+
+def _full_article(**overrides) -> dict:
+    """agent_fetcher.fetch_all_feeds ciktisiyla ayni sekilde tam haber nesnesi."""
+    article = {
+        "title": "Yeni Elektrikli Model Turkiye'de satisa sunuldu",
+        "link": "https://www.ornek.com/haber-1/",
+        "nitter_url": "",
+        "source_instance": "",
+        "published": _iso(1),
+        "summary": "Uretici yeni modelin fiyatini ve menzilini acikladi.",
+        "image_url": "https://cdn.ornek.com/gorsel-1.jpg",
+        "rss_image_url": "https://cdn.ornek.com/gorsel-1.jpg",
+        "image_candidates": [
+            "https://cdn.ornek.com/gorsel-1.jpg",
+            "https://cdn.ornek.com/gorsel-1.jpg",  # ayni URL tekrar
+        ],
+        "image_source": "rss",
+        "source_name": "Ornek Kaynak",
+        "source_priority": "high",
+        "language": "tr",
+        "can_scrape_image": True,
+        "trend_count": 3,
+        "trend_bonus": 12,
+        "topic_fingerprint": "yeni elektrikli model turkiyede satisa sunuldu",
+    }
+    article.update(overrides)
+    return article
+
+
+class _GeciciCache(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmpdir.cleanup)
+        kok = Path(self.tmpdir.name)
+        self.cache_path = str(kok / "news_cache.json")
+        self.metrics_path = str(kok / "shadow_metrics.json")
+        stack = [
+            patch.object(news_cache, "CACHE_FILE", self.cache_path),
+            patch.object(shadow_collector, "LOCK_FILE", str(kok / ".calisiyor.lock")),
+            patch.object(shadow_metrics, "METRICS_FILE", self.metrics_path),
+        ]
+        for enter in stack:
+            enter.start()
+            self.addCleanup(enter.stop)
+
+    def _kayit(self) -> dict:
+        items = news_cache.load_cache()["items"]
+        self.assertEqual(len(items), 1, msg=f"beklenen tek kayit: {list(items)}")
+        return next(iter(items.values()))
+
+
+class TamNesneSaklamaTestleri(_GeciciCache):
+    """Gereksinim 2: haber nesnesindeki alanlar kaybolmadan saklanir."""
+
+    def test_yeni_kayit_tum_gerekli_alanlari_saklar(self):
+        haber = _full_article(
+            status_id="1876543210123456789",
+            x_account="OrnekXHesabi",
+            source_instance="nitter.ornek.example",
+            nitter_url="https://nitter.ornek.example/OrnekXHesabi/status/1876543210123456789",
+        )
+        haber["source_variants"] = [
+            {"url": "https://baska.ornek.com/haber-1", "title": haber["title"], "source": "Baska Kaynak"},
+        ]
+        res = news_cache.upsert_articles([haber])
+        self.assertEqual(res["added"], 1)
+
+        kayit = self._kayit()
+        # Cekirdek alanlar (eski sozlesme) aynen durur
+        self.assertEqual(kayit["title"], haber["title"])
+        self.assertEqual(kayit["url"], "https://www.ornek.com/haber-1/")
+        self.assertEqual(kayit["source"], "Ornek Kaynak")
+        self.assertEqual(kayit["text"], haber["summary"])
+        self.assertEqual(kayit["source_name"], "Ornek Kaynak")
+        # Zengin alanlar
+        self.assertEqual(kayit["image_url"], haber["image_url"])
+        self.assertEqual(kayit["rss_image_url"], haber["rss_image_url"])
+        self.assertEqual(kayit["image_source"], "rss")
+        self.assertEqual(kayit["source_priority"], "high")
+        self.assertEqual(kayit["source_instance"], "nitter.ornek.example")
+        self.assertEqual(kayit["nitter_url"], haber["nitter_url"])
+        self.assertEqual(kayit["language"], "tr")
+        self.assertTrue(kayit["can_scrape_image"])
+        self.assertEqual(kayit["trend_count"], 3)
+        self.assertEqual(kayit["trend_bonus"], 12)
+        self.assertEqual(kayit["topic_fingerprint"], haber["topic_fingerprint"])
+        self.assertEqual(kayit["status_id"], "1876543210123456789")
+        self.assertEqual(kayit["x_account"], "OrnekXHesabi")
+        self.assertEqual(kayit["published_at"], haber["published"])
+        # Liste alanlari tekrarsiz saklanir
+        self.assertEqual(kayit["image_candidates"], ["https://cdn.ornek.com/gorsel-1.jpg"])
+        self.assertEqual(len(kayit["source_variants"]), 1)
+        self.assertEqual(kayit["source_variants"][0]["source"], "Baska Kaynak")
+
+    def test_alan_sozlesmesi_eski_cekirdegi_korur(self):
+        # Eski kayit bicimi (ve diger modullerin okudugu) alanlar semada kalici.
+        for alan in ("canonical_key", "title", "url", "source", "published_at", "fetched_at", "text"):
+            self.assertIn(alan, news_cache.ITEM_FIELDS)
+        self.assertEqual(
+            news_cache.ITEM_FIELDS[:7],
+            ("canonical_key", "title", "url", "source", "published_at", "fetched_at", "text"),
+        )
+
+
+class BirlestirmeTestleri(_GeciciCache):
+    """Gereksinim 3-5: tekrar gelen haber atilmaz, guvenli birlestirme yapilir."""
+
+    def test_tekrar_gelen_haber_zenginlesir_ve_atilmaz(self):
+        ilk = _full_article()
+        res1 = news_cache.upsert_articles([ilk])
+        self.assertEqual(res1["added"], 1)
+        onceki = self._kayit()
+
+        # Ikinci tur: ayni URL (canonical), bazi alanlar bos, bazi alanlar yeni
+        ikinci = _full_article(
+            title="Yeni Elektrikli Model Turkiye'de satisa sunuldu (guncellendi)",
+            summary="",                       # bos -> dolu text ezilmemeli
+            image_url="",                     # bos -> dolu gorsel ezilmemeli
+            source_instance="nitter.b.example",
+            status_id="1876543210123456789",
+            x_account="OrnekXHesabi",
+            trend_count=7,
+            language="",                      # bos
+            source_priority="",               # bos
+            published="",
+        )
+        ikinci["link"] = "https://ornek.com/haber-1"  # www/sondaki slash farki
+        res2 = news_cache.upsert_articles([ikinci])
+
+        self.assertEqual(res2["added"], 0)
+        self.assertEqual(res2["merged"], 1)
+        self.assertEqual(res2["skipped_duplicate"], 1)
+        self.assertEqual(res2["total_cached"], 1)
+
+        kayit = self._kayit()
+        # Dolu alanlar korunur
+        self.assertEqual(kayit["text"], onceki["text"])
+        self.assertEqual(kayit["image_url"], onceki["image_url"])
+        self.assertEqual(kayit["language"], "tr")
+        self.assertEqual(kayit["source_priority"], "high")
+        self.assertEqual(kayit["published_at"], onceki["published_at"])
+        # Yeni dolu alanlar eklenir
+        self.assertEqual(kayit["source_instance"], "nitter.b.example")
+        self.assertEqual(kayit["status_id"], "1876543210123456789")
+        self.assertEqual(kayit["x_account"], "OrnekXHesabi")
+        # Zenginlik: trend_count en buyuk deger
+        self.assertEqual(kayit["trend_count"], 7)
+        # Baslik kimlik alanidir: dolu mevcut deger korunur (bos ise doldurulur)
+        self.assertEqual(kayit["title"], onceki["title"])
+
+    def test_bos_alan_dolu_alani_ezmez(self):
+        news_cache.upsert_articles([_full_article()])
+        onceki = self._kayit()
+
+        bos_haber = {
+            "title": "",
+            "link": "https://ornek.com/haber-1",
+            "summary": "   ",
+            "source_name": "",
+            "source_priority": "",
+            "language": "",
+            "image_url": "",
+            "rss_image_url": None,
+            "image_candidates": [],
+            "source_variants": [],
+            "topic_fingerprint": "",
+            "nitter_url": "",
+            "published": "",
+            "trend_count": 0,
+        }
+        news_cache.upsert_articles([bos_haber])
+        kayit = self._kayit()
+
+        for alan in ("title", "text", "source", "source_name", "source_priority", "language",
+                     "image_url", "rss_image_url", "topic_fingerprint", "published_at",
+                     "image_candidates"):
+            with self.subTest(alan=alan):
+                self.assertEqual(kayit[alan], onceki[alan])
+        # can_scrape_image politika bayragi: bool oldugu icin korunur
+        self.assertTrue(kayit["can_scrape_image"])
+        # trend_count: 0 daha zengin degil, mevcut deger korunur
+        self.assertEqual(kayit["trend_count"], onceki["trend_count"])
+
+    def test_icerik_daha_zengin_gelen_degerle_guncellenir(self):
+        haber = _full_article(summary="Kisa ozet.")
+        news_cache.upsert_articles([haber])
+        self.assertEqual(self._kayit()["text"], "Kisa ozet.")
+
+        # Gelen icerik daha uzun/zengin: text ve summary guncellenir.
+        uzun = ("Uretici yeni modelin fiyatini, menzilini ve satis tarihini acikladi. "
+                "Ayrica batarya garantisi ve sarj sureleri de paylasildi.")
+        news_cache.upsert_articles([_full_article(summary=uzun)])
+        kayit = self._kayit()
+        self.assertEqual(kayit["text"], uzun)
+        self.assertEqual(kayit["summary"], uzun)
+
+        # Daha kisa gelen icerik mevcut zengin degeri ezmez.
+        news_cache.upsert_articles([_full_article(summary="Kisa.")])
+        self.assertEqual(self._kayit()["text"], uzun)
+
+    def test_yapisal_alanlar_ve_x_hesap_bilgisi_korunur(self):
+        ilk = _full_article(can_scrape_image=False)
+        ilk["x_account_info"] = {"handle": "OrnekX", "followers": 1000}
+        news_cache.upsert_articles([ilk])
+
+        ikinci = _full_article(can_scrape_image=True)  # ayar farkli gelse de ezilmez
+        ikinci["x_account_info"] = {"handle": "OrnekX", "verified": True}
+        news_cache.upsert_articles([ikinci])
+
+        kayit = self._kayit()
+        self.assertFalse(kayit["can_scrape_image"], msg="kaynak ayari korunmali")
+        self.assertEqual(
+            kayit["x_account_info"],
+            {"handle": "OrnekX", "verified": True, "followers": 1000},
+        )
+
+    def test_liste_birlestirme_tekrarsiz_ve_kayipsiz(self):
+        ilk = _full_article(image_candidates=[
+            "https://cdn.ornek.com/a.jpg",
+            "https://cdn.ornek.com/b.jpg",
+        ])
+        ilk["source_variants"] = [
+            {"url": "https://kaynak-b.example/haber", "title": ilk["title"], "source": "Kaynak B"},
+        ]
+        news_cache.upsert_articles([ilk])
+
+        ikinci = _full_article(image_candidates=[
+            "https://cdn.ornek.com/b.jpg",        # mevcut aday tekrar
+            "https://cdn.ornek.com/c.jpg",        # yeni aday
+            "https://cdn.ornek.com/c.jpg",        # ayni turda tekrar
+        ])
+        ikinci["source_variants"] = [
+            {"url": "https://kaynak-b.example/haber", "title": ilk["title"], "source": "Kaynak B"},
+            {"url": "https://kaynak-c.example/haber", "title": ilk["title"], "source": "Kaynak C"},
+        ]
+        news_cache.upsert_articles([ikinci])
+        kayit = self._kayit()
+
+        self.assertEqual(
+            kayit["image_candidates"],
+            ["https://cdn.ornek.com/a.jpg", "https://cdn.ornek.com/b.jpg", "https://cdn.ornek.com/c.jpg"],
+            msg="mevcut adaylar oncelik sirasiyla korunur, yeni adaylar sona eklenir",
+        )
+        self.assertEqual(
+            [v["url"] for v in kayit["source_variants"]],
+            ["https://kaynak-b.example/haber", "https://kaynak-c.example/haber"],
+        )
+        self.assertTrue(
+            all(set(v) == {"url", "title", "source"} for v in kayit["source_variants"]),
+            msg="varyant sozlesmesi (url/title/source) korunmali",
+        )
+
+    def test_source_variants_fetch_sozlesmesiyle_uyumlu(self):
+        ilk = _full_article()
+        # agent_fetcher.remove_duplicates cikitisi: temsilcinin kendi URL'si
+        # varyant listesinde yer almaz.
+        ilk["source_variants"] = [
+            {"url": "https://kaynak-b.example/haber", "title": ilk["title"], "source": "Kaynak B"},
+        ]
+        news_cache.upsert_articles([ilk])
+        kayit = self._kayit()
+        self.assertNotIn(
+            "https://www.ornek.com/haber-1/",
+            [v["url"] for v in kayit["source_variants"]],
+        )
+
+
+class ZamanAlanlariTestleri(_GeciciCache):
+    """Gereksinim 6: fetched_at yeni alim, published_at gercek yayin zamani."""
+
+    def test_fetched_at_yeni_alim_published_at_yayin_zamani(self):
+        yayin = _iso(9)
+        news_cache.upsert_articles([_full_article(published=yayin)])
+        onceki = self._kayit()
+        self.assertEqual(onceki["published_at"], yayin)
+        ilk_fetch = news_cache._parse_iso(onceki["fetched_at"])
+        self.assertIsNotNone(ilk_fetch)
+
+        news_cache.upsert_articles([_full_article(published=yayin)])
+        kayit = self._kayit()
+
+        self.assertEqual(kayit["published_at"], yayin, msg="yayin zamani degismemeli")
+        yeni_fetch = news_cache._parse_iso(kayit["fetched_at"])
+        self.assertIsNotNone(yeni_fetch)
+        self.assertGreaterEqual(yeni_fetch, ilk_fetch)
+        # Iki farkli islem degeri temsil eder: yayin > 8 saat once, alim simdiye yakin
+        self.assertLess((datetime.now(timezone.utc) - yeni_fetch).total_seconds(), 120)
+
+    def test_bos_yayin_tarihi_mevcut_degeri_silmez(self):
+        yayin = _iso(5)
+        news_cache.upsert_articles([_full_article(published=yayin)])
+        news_cache.upsert_articles([_full_article(published="no-date")])
+        self.assertEqual(self._kayit()["published_at"], yayin)
+
+    def test_yayin_tarihi_yoksa_yenisi_yazilir(self):
+        haber = _full_article()
+        haber.pop("published")
+        news_cache.upsert_articles([haber])
+        self.assertEqual(self._kayit()["published_at"], "")
+        yayin = _iso(2)
+        news_cache.upsert_articles([_full_article(published=yayin)])
+        self.assertEqual(self._kayit()["published_at"], yayin)
+
+
+class EskiKayitUyumluluguTestleri(_GeciciCache):
+    """Gereksinim 7: eski kayitlar okunur, zorunlu goc/sifirlama yapilmaz."""
+
+    def _eski_cache_yaz(self) -> dict:
+        eski_kayit = {
+            "canonical_key": "url:https://ornek.com/haber-1",
+            "title": "Eski kayit basligi",
+            "url": "https://ornek.com/haber-1",
+            "source": "Eski Kaynak",
+            "published_at": _iso(3),
+            "fetched_at": _iso(2),
+            "text": "Eski ozet metni uzun ve dolu.",
+        }
+        veri = {
+            "version": 1,
+            "updated_at": _iso(2),
+            "items": {"url:https://ornek.com/haber-1": eski_kayit},
+        }
+        Path(self.cache_path).write_text(json.dumps(veri, ensure_ascii=False), encoding="utf-8")
+        return veri
+
+    def test_eski_kayitlar_okunur_ve_dosya_kendiliginden_yeniden_yazilmaz(self):
+        veri = self._eski_cache_yaz()
+        onceki_icerik = Path(self.cache_path).read_text(encoding="utf-8")
+
+        okunan = news_cache.load_cache()
+        self.assertEqual(okunan["items"], veri["items"])
+        self.assertEqual(
+            Path(self.cache_path).read_text(encoding="utf-8"), onceki_icerik,
+            msg="okuma dosyayi yeniden yazmamali (zorunlu goc yok)",
+        )
+        self.assertEqual(
+            list(Path(self.tmpdir.name).glob("news_cache.json.corrupt.*")), [],
+            msg="gecerli eski dosya karantinaya alinmamali",
+        )
+
+    def test_eski_kayit_tekrar_geldiginde_goc_eder_ve_veri_kaybi_olmaz(self):
+        self._eski_cache_yaz()
+        res = news_cache.upsert_articles([_full_article(
+            link="https://ornek.com/haber-1",
+            summary="",                       # bos: eski text korunmali
+            title="Eski kayit basligi",       # ayni baslik
+            published=_iso(3),
+            status_id="999",
+        )])
+        self.assertEqual(res["added"], 0)
+        kayit = self._kayit()
+        # Eski veri korunur
+        self.assertEqual(kayit["text"], "Eski ozet metni uzun ve dolu.")
+        self.assertEqual(kayit["source"], "Eski Kaynak")
+        # Yeni alanlar kademeli eklenir (tek yonlu, kayipsiz goc)
+        self.assertEqual(kayit["status_id"], "999")
+        self.assertEqual(kayit["image_url"], _full_article()["image_url"])
+
+    def test_bilinmeyen_eski_alanlar_korunur(self):
+        veri = self._eski_cache_yaz()
+        kayit = veri["items"]["url:https://ornek.com/haber-1"]
+        kayit["gelecek_alani"] = {"k": [1, 2]}
+        Path(self.cache_path).write_text(json.dumps(veri, ensure_ascii=False), encoding="utf-8")
+
+        news_cache.upsert_articles([_full_article(link="https://ornek.com/haber-1", published=_iso(3))])
+        self.assertEqual(self._kayit()["gelecek_alani"], {"k": [1, 2]})
+
+
+class CanonicalVeBudamaTestleri(_GeciciCache):
+    """Gereksinim 1, 5: canonical duplicate + 36 saat budama korunur."""
+
+    def test_canonical_duplicate_tek_kayit_ve_birlestirme(self):
+        res = news_cache.upsert_articles([
+            _full_article(link="https://www.ornek.com/haber-1/"),
+            _full_article(link="https://ornek.com/haber-1"),
+            _full_article(link="https://ornEK.com/haber-1/"),   # host buyuk/kucuk harf
+            _full_article(link="https://ornek.com/baska-haber"),
+        ])
+        self.assertEqual(res["added"], 2)
+        self.assertEqual(res["merged"], 2)
+        self.assertEqual(res["total_cached"], 2)
+        self.assertEqual(
+            set(news_cache.load_cache()["items"]),
+            {"url:https://ornek.com/haber-1", "url:https://ornek.com/baska-haber"},
+        )
+
+    def test_sema_farki_mevcut_davranista_ayri_anahtar_uretir(self):
+        # Mevcut canonical key davranisi korunur: sema (http/https) kanonik
+        # URL'ye dahil edilmez, dolayisiyla farkli semalar ayri kayittir.
+        self.assertEqual(
+            news_cache.make_canonical_key({"link": "http://www.ornek.com/x/"}),
+            "url:http://ornek.com/x",
+        )
+        self.assertNotEqual(
+            news_cache.make_canonical_key({"link": "http://ornek.com/x"}),
+            news_cache.make_canonical_key({"link": "https://ornek.com/x"}),
+        )
+
+    def test_canonical_key_eski_davranisi_korur(self):
+        self.assertEqual(
+            news_cache.make_canonical_key({"link": "https://www.ornek.com/x/"}),
+            "url:https://ornek.com/x",
+        )
+        self.assertEqual(news_cache.make_canonical_key({"id": "abc"}), "id:abc")
+        self.assertEqual(
+            news_cache.make_canonical_key({"title": "Ayni  Baslik", "feed_name": "FeedA"}),
+            "ts:feeda:ayni baslik",
+        )
+        self.assertEqual(news_cache.make_canonical_key({"title": "", "summary": "x"}), "ts::")
+
+    def test_36_saat_budama_ve_yenilenen_haber_kalir(self):
+        res = news_cache.upsert_articles([
+            _full_article(link="https://ornek.com/eski", published=_iso(40)),
+            _full_article(link="https://ornek.com/yeni", published=_iso(2)),
+        ])
+        # `added` mevcut sozlesmede budama oncesi yeni kayit sayisidir.
+        self.assertEqual(res["added"], 2)
+        self.assertEqual(res["pruned"], 1)
+        self.assertEqual(res["total_cached"], 1)
+
+        # 36 saatten eski kayit, yeniden gelse bile budanir (yayin tarihi eski).
+        res2 = news_cache.upsert_articles([
+            _full_article(link="https://ornek.com/eski", published=_iso(40)),
+        ])
+        self.assertEqual(res2["pruned"], 1)
+        self.assertEqual(res2["total_cached"], 1)
+
+    def test_budama_36_saat_disinda_calismaz(self):
+        news_cache.upsert_articles([
+            _full_article(link="https://ornek.com/eski", published=_iso(40)),
+        ], max_age_hours=10 ** 6)
+        self.assertEqual(news_cache.upsert_articles([])["pruned"], 1, msg="varsayilan 36 saat uygulanir")
+
+    def test_okunamayan_kayit_budamayi_cokertmez(self):
+        veri = {
+            "version": 1,
+            "updated_at": _iso(1),
+            "items": {
+                "url:https://ornek.com/bozuk": "duz-metin-kayit",
+                "url:https://ornek.com/saglam": {
+                    "canonical_key": "url:https://ornek.com/saglam",
+                    "title": "Saglam",
+                    "url": "https://ornek.com/saglam",
+                    "published_at": _iso(1),
+                },
+            },
+        }
+        Path(self.cache_path).write_text(json.dumps(veri), encoding="utf-8")
+        res = news_cache.upsert_articles([])
+        self.assertEqual(res["pruned"], 1)
+        self.assertEqual(res["total_cached"], 1)
+
+
+class BozukDosyaVeGolgeTestleri(_GeciciCache):
+    """Gereksinim 8: atomik yazma, karantina ve golge collector davranisi."""
+
+    def test_bozuk_dosya_karantinaya_alinir_ve_temiz_baslanir(self):
+        Path(self.cache_path).write_text("{bozuk", encoding="utf-8")
+        self.assertEqual(news_cache.load_cache()["items"], {})
+        karantina = list(Path(self.tmpdir.name).glob("news_cache.json.corrupt.*"))
+        self.assertEqual(len(karantina), 1)
+        self.assertEqual(karantina[0].read_text(encoding="utf-8"), "{bozuk")
+
+    def test_atomik_yazma_gecici_dosya_birakmaz(self):
+        news_cache.upsert_articles([_full_article()])
+        self.assertEqual(list(Path(self.tmpdir.name).glob("*.tmp.*")), [])
+        json.loads(Path(self.cache_path).read_text(encoding="utf-8"))
+
+    def test_golge_toplama_tekrar_gelen_haberi_zenginlestirir(self):
+        with _no_network():
+            ilk = shadow_collector.run_shadow_collect(
+                articles_provider=lambda: ([_full_article()], {"S": {"status": "ok", "count": 1}})
+            )
+            self.assertEqual(ilk["added"], 1)
+
+            ikinci = shadow_collector.run_shadow_collect(
+                articles_provider=lambda: ([_full_article(
+                    status_id="1234567890",
+                    source_instance="nitter.c.example",
+                    summary="",
+                )], {"S": {"status": "ok", "count": 1}})
+            )
+
+        self.assertEqual(ikinci["status"], "ok")
+        self.assertEqual(ikinci["fetched"], 1)
+        self.assertEqual(ikinci["added"], 0)
+        self.assertEqual(ikinci["skipped_duplicate"], 1)
+        self.assertEqual(ikinci["merged"], 1)
+        self.assertEqual(ikinci["total_cached"], 1)
+        kayit = self._kayit()
+        self.assertEqual(kayit["status_id"], "1234567890")
+        self.assertEqual(kayit["source_instance"], "nitter.c.example")
+        self.assertEqual(kayit["text"], _full_article()["summary"])
+        # Olcum kaydi birlestirmeyi ayri sayac olarak tutmaz (sozlesme korunur)
+        metrics = shadow_metrics.load_metrics()
+        self.assertEqual(metrics["totals"]["added_total"], 1)
+        self.assertEqual(metrics["totals"]["skipped_duplicate_total"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
