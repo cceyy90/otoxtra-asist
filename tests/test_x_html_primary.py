@@ -17,9 +17,20 @@ Kapsam:
   9. Mevcut haber nesnesi ve görsel alanlarının korunması.
  10. Handle çıkarımı, tek istek/çalışma kuralı ve X_HTML_PRIMARY kill-switch.
 
+  11. Gerçek X HTML biçimi: __typename=="Tweet"/rest_id, details.created_at_ms
+      (milisaniye -> UTC ISO), details.full_text, media_entities2 (fotoğraf
+      expanded_url sahiplik eşleşmesi) ve result:"$R" / value referanslı
+      payload; 35 gönderi/37 fotoğraf sayılı yapı doğrulaması, tırnaksız
+      (gevşek) referans çözümü, __INITIAL_STATE__ önekinin zorunlu olmaması,
+      video/foto ayrımı, başka hesap/alıntı gönderilerinin bağımsız haber
+      olmaması, yazarı doğrulanamayan gönderinin fallback'e düşmesi,
+      bozuk gerçek payload -> Nitter fallback + Telegram uyarısı ve
+      boş timeline ayrımı.
+
 Not: Orijinal /tmp/otoxtra_x_live_parser.py ve 7 hesaba ait kayıtlı HTML
-örnekleri bu ortamda mevcut değildir; örnekler parser sözleşmesine uygun
-olarak yeniden kurulmuş sentetik HTML'lerdir (bilinen sınır: PR açıklaması).
+örnekleri bu ortamda mevcut değildir; gerçek biçim fixture'ları incelemede
+verilen alan tanımına (details/media_entities2/$R) göre kurulmuştur
+(bilinen sınır: PR açıklaması).
 """
 import json
 import os
@@ -159,6 +170,95 @@ ACCESS_WALL_HTML = (
     "<body>Checking your browser before accessing X. "
     "Making sure you're not a bot!</body></html>"
 )
+
+
+# ── Gerçek X HTML biçimi örnekleri (önceden doğrulanmış alan yapısı) ─────────
+# Önceki doğrulanmış parser'ın ayrıştırdığı biçim: __typename=="Tweet" +
+# rest_id, details.created_at_ms, details.full_text, media_entities2
+# (expanded_url /<handle>/status/<id>/photo/ sahiplik eşleşmesi) ve
+# result:"$R" / value referanslı payload.
+
+_REAL_MS_BASE = 1796983200000  # 2026-12-11T10:00:00+00:00
+
+
+def _real_tweet(rest_id, text, created_at_ms, screen_name=_HANDLE, photos=None, quoted=None):
+    """Gerçek biçim tweet nesnesi (details / media_entities2)."""
+    node = {
+        "__typename": "Tweet",
+        "rest_id": str(rest_id),
+        "core": {"user_results": {"result": {
+            "__typename": "User",
+            "rest_id": "234567890",
+            "core": {"screen_name": screen_name, "name": screen_name},
+        }}},
+        "details": {"created_at_ms": created_at_ms, "full_text": text},
+    }
+    if photos is not None:
+        node["media_entities2"] = [
+            {
+                "type": "photo",
+                "media_url_https": url,
+                "expanded_url": f"https://x.com/{screen_name}/status/{rest_id}/photo/{idx + 1}",
+            }
+            for idx, url in enumerate(photos)
+        ]
+    if quoted is not None:
+        node["quoted_status_result"] = {"result": quoted}
+    return node
+
+
+def _real_timeline_payload(tweets):
+    """$R referanslı gerçek payload: result:"$R" + value: yapısı."""
+    refs = {}
+    entries = []
+    for idx, tweet in enumerate(tweets, start=1):
+        key = f"$R{idx}"
+        refs[key] = tweet
+        entries.append({
+            "entryId": f"tweet-{tweet['rest_id']}",
+            "content": {"itemContent": {"tweet_results": {"result": key}}},
+        })
+    payload = dict(refs)
+    payload["timeline"] = {"instructions": [{"type": "TimelineAddEntries", "entries": entries}]}
+    if refs:
+        # value: anahtarı da referans taşır (inceleme maddesi: result:$R / value:)
+        payload["pinned"] = {"value": next(iter(refs))}
+    return payload
+
+
+def _real_html(payload, script_prefix="window.__INITIAL_STATE__ = "):
+    return (
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>X</title>"
+        f"<script>{script_prefix}{json.dumps(payload)};</script>"
+        "</head><body><div>profile timeline</div></body></html>"
+    )
+
+
+def _own_real_tweets(count):
+    """Kendi hesabına ait gerçek biçim gönderileri.
+
+    35 gönderide ilk 2'si 2'şer, kalanları 1'er fotoğraf -> toplam 37 fotoğraf
+    (önceki canlı doğrulamanın 35/35 gönderi + 37 fotoğraf karşılığı).
+    """
+    tweets = []
+    for i in range(count):
+        n_photos = 2 if i < 2 else 1
+        photos = [
+            f"https://pbs.twimg.com/media/REAL{i:03d}_{p}.jpg?format=jpg&name=large"
+            for p in range(n_photos)
+        ]
+        tweets.append(_real_tweet(
+            str(2105226000000000000 + i),
+            f"Gerçek biçim gönderi {i + 1}: fabrika turu &amp; yeni model",
+            _REAL_MS_BASE - i * 60000,
+            photos=photos,
+        ))
+    return tweets
+
+
+# 35 gönderi / 37 fotoğraf — önceki canlı doğrulamanın sayısal karşılığı.
+REAL_35_HTML = _real_html(_real_timeline_payload(_own_real_tweets(35)))
+
 
 
 # ── Yardımcılar ──────────────────────────────────────────────────────────────
@@ -410,6 +510,16 @@ class FetchSonucTestleri(unittest.TestCase):
         outcome = self._fetch_with(mock.Mock(status_code=200, encoding="utf-8", text=BROKEN_JSON_HTML))
         self.assertEqual(outcome.status, "structure_suspected")
         self.assertEqual(outcome.detail, "json_unparsable")
+
+    def test_erisim_engeli_fetch_katmaninda_network_error_sayilir(self):
+        # Fetch katmanı da parser'ın network_error sınıfını korumalı:
+        # erişim engeli "ok + boş liste" gibi sunulmamalı (Nitter'a da düşmez,
+        # yapı alarmı da üretmez).
+        outcome = self._fetch_with(mock.Mock(status_code=200, encoding="utf-8", text=ACCESS_WALL_HTML))
+        self.assertEqual(outcome.status, "network_error")
+        self.assertEqual(outcome.detail, "access_wall")
+        self.assertFalse(outcome.structure_suspected)
+        self.assertEqual(outcome.tweets, [])
 
 
 # ── 4. fetch_all_feeds entegrasyonu ──────────────────────────────────────────
@@ -751,6 +861,234 @@ class OrchestratorBaglantiTestleri(unittest.TestCase):
              mock.patch("agents.fetcher_x_html.dispatch_structure_alerts") as dispatch:
             orchestrator._send_x_html_alerts()
         dispatch.assert_not_called()
+
+
+class GercekFormatTestleri(unittest.TestCase):
+    """İncelenen gerçek alan yapısının ($R / details / media_entities2) ayrıştırılması."""
+
+    def _parse(self, html):
+        return parse_x_timeline_html(html, _HANDLE)
+
+    def _parse_broken_json(self, json_text):
+        html = ("<html><head><script>window.__INITIAL_STATE__ = "
+                + json_text + ";</script></head><body>timeline</body></html>")
+        return self._parse(html)
+
+    def _health_for(self, parsed):
+        """Parser sonucunu kaynak sağlığı biçimine çevirir (uyarı testleri için)."""
+        return {"Kaynak1": {
+            "status": "ok", "count": len(parsed.tweets), "detail": "", "attempts": 1,
+            "html": {"status": parsed.status, "detail": parsed.detail,
+                     "handle": f"@{_HANDLE}", "fallback": "nitter_ok"},
+        }}
+
+    def test_35_gonderi_alan_yapisi_dogrulanir(self):
+        parsed = self._parse(REAL_35_HTML)
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(35, len(parsed.tweets))
+        ids = [t["status_id"] for t in parsed.tweets]
+        self.assertEqual(35, len(set(ids)))
+        # 37 fotoğraf (ilk iki gönderide 2'şer) — canlı doğrulamanın sayısal karşılığı
+        self.assertEqual(37, sum(len(t["photos"]) for t in parsed.tweets))
+        for tweet in parsed.tweets:
+            self.assertTrue(tweet["url"].startswith("https://x.com/eozpeynirci/status/"))
+            self.assertEqual("2026-12-11", tweet["published"][:10])
+            self.assertTrue(tweet["text"].startswith("Gerçek biçim gönderi"))
+            self.assertTrue(tweet["photos"])
+
+    def test_created_at_ms_utc_iso_donusumu(self):
+        payload = _real_timeline_payload(
+            [_real_tweet("2105999999999990001", "Tek gönderi", _REAL_MS_BASE)])
+        parsed = self._parse(_real_html(payload))
+        self.assertEqual("2026-12-11T10:00:00+00:00", parsed.tweets[0]["published"])
+
+    def test_saniye_cinsinden_eski_zaman_damgasi_de_doner(self):
+        payload = _real_timeline_payload(
+            [_real_tweet("2105999999999990002", "Saniye birimi", _REAL_MS_BASE // 1000)])
+        parsed = self._parse(_real_html(payload))
+        self.assertEqual("2026-12-11T10:00:00+00:00", parsed.tweets[0]["published"])
+
+    def test_ayni_gonderiye_ait_olmayan_fotograflar_el(self):
+        tweet = _real_tweet("2105999999999990003", "Fotoğraflı", _REAL_MS_BASE, photos=[
+            "https://pbs.twimg.com/media/DOGRU.jpg?format=jpg&name=large",
+            "https://pbs.twimg.com/media/BASKASI.jpg?format=jpg&name=large",
+            "https://pbs.twimg.com/media/YABANCI.jpg?format=jpg&name=large",
+        ])
+        # İkincisi başka hesabın aynı-ID'li gönderisine, üçüncüsü başka hesaba ait
+        tweet["media_entities2"][1]["expanded_url"] = \
+            f"https://x.com/baskasi/status/{tweet['rest_id']}/photo/2"
+        tweet["media_entities2"][2]["expanded_url"] = \
+            "https://x.com/baska_hesap/status/999999999999999999/photo/1"
+        parsed = self._parse(_real_html(_real_timeline_payload([tweet])))
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(1, len(parsed.tweets))
+        self.assertEqual(1, len(parsed.tweets[0]["photos"]))
+        self.assertIn("DOGRU.jpg", parsed.tweets[0]["photos"][0])
+
+    def test_video_fotograf_olarak_alinmaz(self):
+        tweet = _real_tweet("2105999999999990004", "Video", _REAL_MS_BASE, photos=[])
+        tweet["media_entities2"] = [
+            {"type": "video", "media_url_https": "https://pbs.twimg.com/thumb/V.jpg",
+             "expanded_url": f"https://x.com/{_HANDLE}/status/2105999999999990004/video/1"},
+            {"type": "photo", "media_url_https": "https://pbs.twimg.com/media/F.jpg?format=jpg&name=large",
+             "expanded_url": f"https://x.com/{_HANDLE}/status/2105999999999990004/photo/1"},
+        ]
+        parsed = self._parse(_real_html(_real_timeline_payload([tweet])))
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(1, len(parsed.tweets[0]["photos"]))
+        self.assertIn("F.jpg", parsed.tweets[0]["photos"][0])
+
+    def test_baska_hesabin_gonderisi_ayri_haber_olmaz(self):
+        own = _real_tweet("2105999999999990005", "Benim gönderim", _REAL_MS_BASE)
+        foreign = _real_tweet("2105999999999990006", "Başkasının gönderisi",
+                              _REAL_MS_BASE, screen_name="baskasi")
+        parsed = self._parse(_real_html(_real_timeline_payload([own, foreign])))
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(["2105999999999990005"], [t["status_id"] for t in parsed.tweets])
+
+    def test_yalnizca_baska_hesap_basariyla_ayristirilir_ve_bos_liste_doner(self):
+        foreign = _real_tweet("2105999999999990007", "Yabancı zaman çizgisi",
+                              _REAL_MS_BASE, screen_name="baskasi")
+        parsed = self._parse(_real_html(_real_timeline_payload([foreign])))
+        self.assertEqual("ok", parsed.status)  # yapı sağlam, sadece sahiplik yok
+        self.assertEqual([], parsed.tweets)
+
+    def test_alintili_gonderi_bagimsiz_haber_olmaz(self):
+        quoted = _real_tweet("2105999999999990008", "Alıntı kaynağı",
+                             _REAL_MS_BASE, screen_name="baskasi")
+        own = _real_tweet("2105999999999990009", "Alıntılı gönderim",
+                          _REAL_MS_BASE, quoted=quoted)
+        parsed = self._parse(_real_html(_real_timeline_payload([own])))
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(["2105999999999990009"], [t["status_id"] for t in parsed.tweets])
+
+    def test_yazar_dogrulanamayan_gonderiler_sessizce_kabul_edilmez(self):
+        tweet = _real_tweet("2105999999999990010", "Yazarsız gönderi", _REAL_MS_BASE)
+        del tweet["core"]
+        parsed = self._parse(_real_html(_real_timeline_payload([tweet])))
+        self.assertEqual("structure_suspected", parsed.status)
+        self.assertEqual("author_unverified", parsed.detail)
+
+    def test_kismen_dogrulanmis_zaman_cizgisi_sadece_kendi_gonderilerini_tutar(self):
+        unverified = _real_tweet("2105999999999990011", "Yazarsız", _REAL_MS_BASE)
+        del unverified["core"]
+        own = _real_tweet("2105999999999990012", "Kendi gönderim", _REAL_MS_BASE)
+        parsed = self._parse(_real_html(_real_timeline_payload([unverified, own])))
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(["2105999999999990012"], [t["status_id"] for t in parsed.tweets])
+
+    def test_initial_state_on_eki_zorunlu_degil(self):
+        payload = _real_timeline_payload(_own_real_tweets(2))
+        # (a) bare JSON script (hiçbir önek yok)
+        bare = ("<html><head><script type=\"application/json\">"
+                + json.dumps(payload) + "</script></head><body></body></html>")
+        self.assertEqual("ok", self._parse(bare).status)
+        # (b) __INITIAL_STATE__ olmayan farklı bir atama öneki
+        self.assertEqual("ok", self._parse(_real_html(payload, script_prefix="let initialData = ")).status)
+
+    def test_tirnaksiz_result_dollar_r_referansi_cozulur(self):
+        payload = _real_timeline_payload(
+            [_real_tweet("2105999999999990013", "Gevşek JSON", _REAL_MS_BASE)])
+        broken = json.dumps(payload).replace('"result": "$R1"', '"result":$R1')
+        self.assertIn('"result":$R1', broken)  # önkoşul: gerçekten tırnaksız
+        parsed = self._parse_broken_json(broken)
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual("2105999999999990013", parsed.tweets[0]["status_id"])
+
+    def test_bos_timeline_ile_parser_hatasi_ayrimi(self):
+        empty = self._parse(_real_html({"timeline": {"instructions": []}}))
+        self.assertEqual("ok", empty.status)
+        self.assertEqual([], empty.tweets)
+
+        payload = _real_timeline_payload(
+            [_real_tweet("2105999999999990014", "Gönderi", _REAL_MS_BASE)])
+        broken = json.dumps(payload).replace('"result": "$R1"', '"result": "$KAYIP1"')
+        corrupt = self._parse_broken_json(broken)
+        self.assertEqual("structure_suspected", corrupt.status)
+        self.assertEqual("json_unparsable", corrupt.detail)
+
+        # Telegram tarafı ayrımı: boş timeline alarm üretmez, bozuk payload üretir
+        self.assertEqual([], collect_structure_alerts(self._health_for(empty)))
+        self.assertEqual(1, len(collect_structure_alerts(self._health_for(corrupt))))
+
+
+class GercekPayloadEntegrasyonTestleri(_FetchBase):
+    """Bozuk gerçek payload -> Nitter fallback + Telegram uyarısı; boş timeline alarm üretmez."""
+
+    FEED = f"https://nitter.kareem.one/{_HANDLE}/rss"
+    NITTER_OK = f"https://nitter.kareem.one/{_HANDLE}/status/42"
+
+    def test_bozuk_gercek_payload_nitter_faller_ve_telegram_uyarisi(self):
+        payload = _real_timeline_payload(
+            [_real_tweet("2105999999999990020", "SırlıGonderiMetni", _REAL_MS_BASE)])
+        broken = json.dumps(payload).replace('"result": "$R1"', '"result": "$KAYIP1"')
+        html = ("<html><head><script>window.__INITIAL_STATE__ = "
+                + broken + ";</script></head><body>timeline</body></html>")
+        articles, health = self._run_fetch(
+            [self.FEED], html_response=html,
+            nitter_response=_rss_response(self.NITTER_OK))
+        self.assertEqual(1, len(articles))  # yapı hatalı -> Nitter fallback
+        self.assertEqual(1, len(self._nitter_calls))
+        entry = health["Kaynak1"]
+        self.assertEqual("structure_suspected", entry["html"]["status"])
+        self.assertEqual("json_unparsable", entry["html"]["detail"])
+        self.assertEqual("nitter_ok", entry["html"]["fallback"])  # fallback sağlıklı
+
+        messages = []
+        count = dispatch_structure_alerts(
+            health, send_func=lambda text: messages.append(text) or True, now_epoch=1000.0)
+        self.assertEqual(1, count)
+        self.assertIn("@eozpeynirci", messages[0])
+        self.assertIn("json_unparsable", messages[0])
+        self.assertIn("Nitter", messages[0])
+        self.assertNotIn("SırlıGonderiMetni", messages[0])  # HTML içerik sızdırmaz
+
+    def test_bos_gercek_timeline_nitter_cagirmaz_ve_alarm_uretmez(self):
+        html = _real_html({"timeline": {"instructions": []}})
+        articles, health = self._run_fetch([self.FEED], html_response=html)
+        self.assertEqual([], articles)
+        self.assertEqual([], self._nitter_calls)  # Nitter çağrısı yok
+        entry = health["Kaynak1"]
+        self.assertEqual("ok", entry["html"]["status"])
+        self.assertEqual("no_entries", entry["status"])
+        self.assertEqual([], collect_structure_alerts(health))
+        # Telegram tarafı da sessiz
+        sent = []
+        count = dispatch_structure_alerts(
+            health, send_func=lambda text: sent.append(text) or True, now_epoch=1000.0)
+        self.assertEqual(0, count)
+        self.assertEqual([], sent)
+
+    def test_yazari_dogrulanamayan_gercek_payload_faller_yapar_ve_uyarir(self):
+        tweet = _real_tweet("2105999999999990030", "Yazarsız gerçek gönderi", _REAL_MS_BASE)
+        del tweet["core"]
+        html = _real_html(_real_timeline_payload([tweet]))
+        articles, health = self._run_fetch(
+            [self.FEED], html_response=html,
+            nitter_response=_rss_response(self.NITTER_OK))
+        self.assertEqual(1, len(articles))
+        entry = health["Kaynak1"]
+        self.assertEqual("structure_suspected", entry["html"]["status"])
+        self.assertEqual("author_unverified", entry["html"]["detail"])
+        self.assertEqual("nitter_ok", entry["html"]["fallback"])
+
+        messages = []
+        count = dispatch_structure_alerts(
+            health, send_func=lambda text: messages.append(text) or True, now_epoch=1000.0)
+        self.assertEqual(1, count)
+        self.assertIn("dogrulanamadi", messages[0])
+
+    def test_baska_hesap_zaman_cizgisi_nitter_fallersiz_bos_kalir(self):
+        foreign = _real_tweet("2105999999999990040", "Yabancı gönderi",
+                              _REAL_MS_BASE, screen_name="baskasi")
+        html = _real_html(_real_timeline_payload([foreign]))
+        articles, health = self._run_fetch([self.FEED], html_response=html)
+        # Yapı sağlıklı ve sahiplik net -> boş liste "yeni gönderi yok" sayılır,
+        # Nitter çağrılmaz, alarm üretilmez.
+        self.assertEqual([], articles)
+        self.assertEqual([], self._nitter_calls)
+        self.assertEqual("no_entries", health["Kaynak1"]["status"])
+        self.assertEqual([], collect_structure_alerts(health))
 
 
 if __name__ == "__main__":

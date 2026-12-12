@@ -1,16 +1,36 @@
 """
-agents/fetcher_x_html.py — X (Twitter) profil HTML birincil toplayıcı (PR #23)
+agents/fetcher_x_html.py — X (Twitter) profil HTML birincil toplayici (PR #23)
 
 Kural: Nitter feed kaynaklari icin HTML BIRINCIL kaynaktir; HTML guvenilir
 sonuc uretemediginde mevcut Nitter RSS failover sistemi aynen devreye girer.
 
+Desteklenen gomulu JSON bicimleri (onceden dogrulanmis parser'a sadik):
+  * Gercek X HTML bicimi: __typename=="Tweet" + rest_id,
+    details.created_at_ms (milisaniye -> UTC ISO), details.full_text,
+    media_entities2 (fotoğraf; expanded_url /<handle>/status/<id>/photo/
+    eslesmesiyle sahiplik dogrulanir), result:"$R" / value referanslari
+    (payload genelindeki anahtar tablosuna cozulur; window.__INITIAL_STATE__
+    on eki haricinde bare JSON / farkli atama bicimleri de taranir).
+  * Eski GraphQL/legacy bicimi: legacy.created_at, legacy.full_text,
+    extended_entities/entities media, core.user_results screen_name.
+
 Siniflandirma (HTTP 200 tek basina basari sayilmaz):
   * network_error          — ag/timeout/403/429/erisim engeli (yapi alarmi DEGIL)
       detail: http_<kod> | timeout | connection | access_wall | unexpected:<Tip>
-  * structure_suspected    — yapi degisikligi suphesi (Telegram uyarisi uretir)
-      detail: missing_markers | json_unparsable | missing_fields
+  * structure_suspected    — yapi/sahiplik suphesi (Telegram uyarisi uretir)
+      detail: missing_markers | json_unparsable | missing_fields | author_unverified
   * ok                     — gonderiler ayrustirildi; bos liste "yeni gonderi
                              yok" anlamindadir ve alarm URETMEZ
+
+Sahiplik kurallari (madde 2):
+  * Yalnizca hesabin kendi timeline gonderileri alinir (yazar dogrulamasi).
+  * Yazar bilgisi olmayan gonderi sessizce KABUL EDILMEZ; guvenilir ayrim
+    yapilamiyorsa (hic dogrulanmis kendi gonderi yok) sonuc
+    structure_suspected/author_unverified olur -> Nitter fallback.
+  * Alintilanmis gonderi bagimsiz haber olarak CIKARILMAZ (tweet govdesine
+    inilmez; disari kalan yabanci yazarlar elenir).
+  * Fotograf, expanded_url ile ayni status_id + ayni handle ile eslesmiyorsa
+    elenir; video cikarilmez.
 
 Akis (agent_fetcher.fetch_all_feeds icinde):
   1. sources.json'daki nitter feed'inden hesap adi (handle) guvenli cikarilir.
@@ -75,12 +95,17 @@ _ACCESS_WALL_MARKERS = (
     "__goaway_challenge",
 )
 
-# Gomulu JSON adayi: json-is + zaman cizgisi ipucu birlikte olmali.
+# Gomulu JSON adayi: json-is + zaman cizgisi/tweet ipucu birlikte olmali.
+# Gercek X HTML'indeki details/media_entities2/rest_id anahtarlari da ipucudur.
 _JSON_MARKER_HINTS = (
     "__initial_state__",
     "timeline",
     "tweet_results",
     "instructions",
+    "rest_id",
+    "__typename",
+    "media_entities2",
+    "created_at_ms",
 )
 # Aday disinda, ham HTML'de aranan yapilandirma anahtarlari (bozuk script
 # icin de olsa "isaret var ama cozumlenemiyor" ayrimini kurar).
@@ -88,10 +113,26 @@ _RAW_STRUCTURE_MARKERS = (
     "__initial_state__",
     "tweet_results",
     "timelineaddentries",
+    "media_entities2",
+    "rest_id",
 )
 
 _MAX_WALK_NODES = 500_000
 _MAX_WALK_DEPTH = 40
+_MAX_REF_CHAIN = 12
+
+# result:"$R" / value:"$R" referans dizgisi (harf ile baslar; "$5" gibi
+# metinler referans sayilmaz).
+_REF_STR_RE = re.compile(r"^\$[A-Za-z][A-Za-z0-9_]*$")
+# Gecersiz JSON'da tirnaksiz kalan $R / anahtar bicimleri icin on-isleme.
+_BARE_REF_SUB_RE = re.compile(r'([{\[,:]\s*)(\$[A-Za-z][A-Za-z0-9_]*)(\s*[}\],:])')
+_BARE_KEY_SUB_RE = re.compile(r'([{\[,:]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)')
+
+# expanded_url sahiplik dogrulamasi: https://x.com/<handle>/status/<id>/photo/<n>
+_EXPANDED_STATUS_RE = re.compile(
+    r"^https?://(?:www\.)?(?:x|twitter)\.com/([A-Za-z0-9_]{1,15})/status/(\d+)(?:[/?#].*)?$",
+    re.IGNORECASE,
+)
 
 
 def x_html_primary_enabled() -> bool:
@@ -140,9 +181,9 @@ def canonical_status_url(handle: str, status_id: str) -> str:
 # ── Ayrıştırma sonucu ────────────────────────────────────────────────────────
 
 class XHtmlParseResult(NamedTuple):
-    status: str   # "ok" | "structure_suspected"
-    detail: str   # "" | missing_markers | json_unparsable | missing_fields
-    tweets: list  # [{status_id, url, text, published, photos, author}]
+    status: str   # "ok" | "structure_suspected" | "network_error" (erisim engeli)
+    detail: str   # "" | missing_markers | json_unparsable | missing_fields | author_unverified | access_wall
+    tweets: list  # [{status_id, url, text, published, photos, author, ownership}]
 
     @property
     def structure_suspected(self) -> bool:
@@ -164,7 +205,7 @@ class XHtmlOutcome(NamedTuple):
         return self.status == "ok"
 
 
-# ── JSON payload adaylari ────────────────────────────────────────────────────
+# ── Payload bulma ve JSON cozme (gerçek X HTML bicimleri) ────────────────────
 
 def _looks_like_json_payload(text: str) -> bool:
     stripped = (text or "").strip()
@@ -172,8 +213,11 @@ def _looks_like_json_payload(text: str) -> bool:
         return False
     if stripped[:1] in ("{", "["):
         return True
-    # window.__INITIAL_STATE__ = {...}  /  __INITIAL_STATE__=[...]
-    return bool(re.match(r"^(?:window\.)?[A-Za-z_$][\w$]*\s*=\s*[\{\[]", stripped))
+    # window.__INITIAL_STATE__ = {...} / herhangi bir ad = {...} on eki
+    if re.match(r"^(?:window\.)?[A-Za-z_$][\w$]*\s*=\s*[\{\[]", stripped):
+        return True
+    # Govde basinda olmayan atama (script etiketi/one ek farkliliklari)
+    return bool(re.search(r"=\s*[\{\[]", stripped[:300]))
 
 
 def _extract_json_payload(text: str) -> str:
@@ -188,6 +232,97 @@ def _extract_json_payload(text: str) -> str:
         return ""
     payload = match.group(1).strip()
     return payload.rstrip(";").strip()
+
+
+def _sanitize_loose_json(payload: str) -> str:
+    """Gecersiz JSON'da tirnaksiz $R referanslarini ve anahtarlari duzeltir.
+
+    Yalnizca json.loads basarisiz oldugunda uygulanir (dar kapsamli son cabay).
+    """
+    fixed = _BARE_REF_SUB_RE.sub(r'\1"\2"\3', payload)
+    fixed = _BARE_KEY_SUB_RE.sub(r'\1"\2"\3', fixed)
+    return fixed
+
+
+def _build_key_index(node: Any, index: dict, depth: int = 0) -> None:
+    """Tum string anahtarlari -> deger eslemesi (referans tablosu)."""
+    if depth > _MAX_WALK_DEPTH:
+        return
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if isinstance(key, str) and key not in index:
+                index[key] = value
+            if isinstance(value, (dict, list)):
+                _build_key_index(value, index, depth + 1)
+    elif isinstance(node, list):
+        for item in node:
+            if isinstance(item, (dict, list)):
+                _build_key_index(item, index, depth + 1)
+
+
+def _lookup_ref(index: dict, name: str) -> Any:
+    if name in index:
+        return index[name]
+    if name.startswith("$") and name[1:] in index:
+        return index[name[1:]]
+    if not name.startswith("$") and f"${name}" in index:
+        return index[f"${name}"]
+    return None
+
+
+def _resolve_value(node: Any, index: dict, depth: int = 0) -> Any:
+    """result:"$R" / value:"$R" referanslarini gercek nesnelere cozer."""
+    if depth > _MAX_REF_CHAIN + _MAX_WALK_DEPTH:
+        return node
+    if isinstance(node, str):
+        if _REF_STR_RE.match(node):
+            target = _lookup_ref(index, node)
+            if target is not None and target is not node:
+                return _resolve_value(target, index, depth + 1)
+        return node
+    if isinstance(node, dict):
+        return {key: _resolve_value(value, index, depth + 1) for key, value in node.items()}
+    if isinstance(node, list):
+        return [_resolve_value(item, index, depth + 1) for item in node]
+    return node
+
+
+def _count_unresolved_refs(node: Any, depth: int = 0) -> int:
+    """result/value anahtarinda hala cozulmemis $R benzeri deger sayisi."""
+    if depth > _MAX_WALK_DEPTH:
+        return 0
+    count = 0
+    if isinstance(node, dict):
+        for key in ("result", "value"):
+            value = node.get(key)
+            if isinstance(value, str) and _REF_STR_RE.match(value):
+                count += 1
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                count += _count_unresolved_refs(value, depth + 1)
+    elif isinstance(node, list):
+        for item in node:
+            if isinstance(item, (dict, list)):
+                count += _count_unresolved_refs(item, depth + 1)
+    return count
+
+
+def _loads_payload(payload: str) -> Optional[dict]:
+    """JSON stringini doku haline getirir (gerekirse gevsek JSON temizligi).
+
+    Referans cozumu ayri asamada yapilir; boylece birden fazla script'te
+    dagilan "$R" referanslari birlesik tablodan cozulebilir.
+    """
+    try:
+        doc = json.loads(payload)
+    except (json.JSONDecodeError, ValueError):
+        try:
+            doc = json.loads(_sanitize_loose_json(payload))
+        except (json.JSONDecodeError, ValueError):
+            return None
+    if not isinstance(doc, (dict, list)):
+        return None
+    return doc
 
 
 def _has_json_marker(text: str) -> bool:
@@ -227,73 +362,148 @@ def _parse_created(value: str) -> str:
     return dt.astimezone(timezone.utc).isoformat()
 
 
-def _tweet_author(node: dict, legacy: Optional[dict]) -> str:
+def _parse_created_ms(value: Any) -> str:
+    """details.created_at_ms (milisaniye) -> UTC ISO tarih."""
+    try:
+        epoch = int(float(value))
+    except (TypeError, ValueError):
+        return ""
+    if epoch <= 0:
+        return ""
+    # Alan adi ms; 10^12 altindaki deger saniye gibi gorunur (tweet cagi
+    # 2006+ oldugundan gercek ms degeri her zaman >= ~1.15e12'dir).
+    if epoch < 1_000_000_000_000:
+        epoch *= 1000
+    try:
+        dt = datetime.fromtimestamp(epoch / 1000.0, tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return ""
+    return dt.isoformat()
+
+
+def _tweet_author(node: dict, legacy: Optional[dict], details: Optional[dict]) -> str:
+    """Yazar screen_name'i; eski/gerçek User bicimlerinin tamami desteklenir."""
     core = node.get("core")
     if isinstance(core, dict):
         user_results = core.get("user_results")
         if isinstance(user_results, dict):
             result = user_results.get("result")
             if isinstance(result, dict):
-                screen_name = result.get("screen_name")
-                if isinstance(screen_name, str) and screen_name:
-                    return screen_name
-                inner_legacy = result.get("legacy")
-                if isinstance(inner_legacy, dict) and isinstance(inner_legacy.get("screen_name"), str):
-                    return inner_legacy["screen_name"]
+                # Eski bicim: result.screen_name / result.legacy.screen_name
+                # Yeni bicim: result.core.screen_name
+                for holder in (result, result.get("core"), result.get("legacy"), result.get("details")):
+                    if isinstance(holder, dict) and isinstance(holder.get("screen_name"), str) and holder["screen_name"]:
+                        return holder["screen_name"]
+    user_results = node.get("user_results")
+    if isinstance(user_results, dict):
+        result = user_results.get("result")
+        if isinstance(result, dict):
+            for holder in (result, result.get("core"), result.get("legacy")):
+                if isinstance(holder, dict) and isinstance(holder.get("screen_name"), str) and holder["screen_name"]:
+                    return holder["screen_name"]
     user = node.get("user")
     if not isinstance(user, dict) and isinstance(legacy, dict):
         user = legacy.get("user")
     if isinstance(user, dict) and isinstance(user.get("screen_name"), str):
         return user["screen_name"]
+    if isinstance(details, dict):
+        for key in ("user_screen_name", "screen_name"):
+            if isinstance(details.get(key), str) and details[key]:
+                return details[key]
     return ""
 
 
-def _tweet_photos(node: dict, legacy: Optional[dict]) -> list:
-    """Gonderiye ait FOTOGRAFLARI cikarir (video/alinti disi, profil fotosu filtreli).
+def _photo_from_media_item(item: Any, status_id: str, handle: str) -> tuple:
+    """Tek medya ogesinden (fotoğraf_url, expanded_url_dogrulandi) uretir.
 
-    Medya listesi dogrudan tweet nesnesinin kendi extended_entities/entities
-    yapisindan alinir; boylece fotograf ilgili gonderiye aittir.
+    * video/gif ogeleri DISI (video cikarimi PR #23 kapsami disi).
+    * expanded_url varsa: ayni status_id + ayni handle ile ESLESMELI;
+      aksi halde foto elenir (baska gonderi/hesaba ait olamaz).
+    * expanded_url yoksa (eski medya listeleri): liste zaten tweet kapsami
+      icinde oldugu icin kabul edilir.
     """
-    results: list[str] = []
-    seen: set = set()
-    containers = []
-    for holder in (legacy, node):
+    if not isinstance(item, dict):
+        return ("", False)
+    media_type = str(item.get("type") or "").lower()
+    if media_type and media_type != "photo":
+        return ("", False)  # video / animated_gif
+    url = item.get("media_url_https") or item.get("media_url") or ""
+    if not url or _is_profile_image_url(url):
+        return ("", False)
+    verified = False
+    expanded = item.get("expanded_url")
+    if isinstance(expanded, str) and expanded.strip():
+        match = _EXPANDED_STATUS_RE.match(expanded.strip())
+        if not match:
+            return ("", False)  # sahiplik dogrulanamadi -> el
+        if match.group(2) != str(status_id):
+            return ("", False)  # baska gonderiye ait -> el
+        if handle and match.group(1).lower() != handle.lower():
+            return ("", False)  # baska hesaba ait -> el
+        verified = True
+    if "pbs.twimg.com" in url and "name=" not in urlparse(url).query:
+        url = f"{url}&name=orig" if "?" in url else f"{url}?name=orig"
+    return (url, verified)
+
+
+def _tweet_photos(node: dict, details: Optional[dict], legacy: Optional[dict],
+                  status_id: str, handle: str) -> tuple:
+    """Gonderiye ait FOTOGRAFLARI cikarir; (photos, sahiplik_dogrulandi).
+
+    Oncegercek bicimdeki media_entities2, sonra eski extended_entities/entities
+    listesi taranir; medya listesi tweet nesnesinin kendisinden geldigi icin
+    fotograf ilgili gonderiye aittir (expanded_url ek dogrulamasi yapar).
+    """
+    containers: list = []
+    for holder in (node, details, legacy):
         if not isinstance(holder, dict):
             continue
+        media2 = holder.get("media_entities2")
+        if isinstance(media2, list):
+            containers.append(media2)
         extended = holder.get("extended_entities")
         if isinstance(extended, dict) and isinstance(extended.get("media"), list):
             containers.append(extended["media"])
         entities = holder.get("entities")
         if isinstance(entities, dict) and isinstance(entities.get("media"), list):
             containers.append(entities["media"])
+
+    results: list[str] = []
+    any_verified = False
+    seen: set = set()
     for media_list in containers:
         for item in media_list:
-            if not isinstance(item, dict):
+            photo, verified = _photo_from_media_item(item, status_id, handle)
+            if not photo:
                 continue
-            if str(item.get("type") or "").lower() != "photo":
-                continue  # video/gif alanimi disi (PR #23)
-            url = item.get("media_url_https") or item.get("media_url") or ""
-            if not url or _is_profile_image_url(url):
-                continue
-            if "pbs.twimg.com" in url and "name=" not in urlparse(url).query:
-                url = f"{url}&name=orig" if "?" in url else f"{url}?name=orig"
-            if url not in seen:
-                seen.add(url)
-                results.append(url)
-        if results:
-            break  # extended_entities varsa oncelikli (tam liste)
-    return results
+            any_verified = any_verified or verified
+            if photo not in seen:
+                seen.add(photo)
+                results.append(photo)
+        if results or any_verified:
+            break  # ilk kullanilan medya listesi yeterli (tam liste)
+    return (results, any_verified)
 
 
-def _classify_tweet_node(node: Any) -> tuple:
+def _classify_tweet_node(node: Any, handle: str) -> tuple:
     """(tweet_mi, tam_ayristirilmis_mi, tweet_dict|None) — yapisal ayrim icin.
 
     tweet_mi=True ve tweet=None -> "tweet nesnesi var ama zorunlu alanlar eksik"
     (structure_suspected / missing_fields sinifi).
+
+    Desteklenen bicimler:
+      * gercek: __typename=="Tweet", rest_id, details.created_at_ms,
+        details.full_text, media_entities2
+      * eski:   legacy.created_at/full_text, extended_entities, id_str
     """
     if not isinstance(node, dict):
         return (False, False, None)
+    typename = node.get("__typename")
+    if isinstance(typename, str) and typename and typename != "Tweet":
+        return (False, False, None)  # User/other nesneleri tweet degildir
+
     legacy = node.get("legacy") if isinstance(node.get("legacy"), dict) else None
+    details = node.get("details") if isinstance(node.get("details"), dict) else None
 
     raw_id = node.get("rest_id")
     if raw_id in (None, ""):
@@ -302,50 +512,76 @@ def _classify_tweet_node(node: Any) -> tuple:
         raw_id = node.get("id")
     status_id = _digit_id(raw_id)
 
+    # Metin: details.full_text -> legacy.full_text -> full_text -> text
     text: Optional[str] = None
-    for holder in (legacy, node):
-        if isinstance(holder, dict) and isinstance(holder.get("full_text"), str):
-            text = holder["full_text"]
-            break
-    if text is None and isinstance(node.get("text"), str):
+    if isinstance(details, dict) and isinstance(details.get("full_text"), str):
+        text = details["full_text"]
+    elif isinstance(legacy, dict) and isinstance(legacy.get("full_text"), str):
+        text = legacy["full_text"]
+    elif isinstance(node.get("full_text"), str):
+        text = node["full_text"]
+    elif isinstance(node.get("text"), str):
         text = node["text"]
     if text is not None:
         # X HTML/JSON metinleri HTML entity tasiyabilir (&amp; vb.); RSS dalindaki
         # clean_html ile ayni etki icin burada bir kez cozumlenir.
         text = unescape(text)
 
-    created = ""
-    for holder in (legacy, node):
-        if isinstance(holder, dict) and isinstance(holder.get("created_at"), str):
-            created = holder["created_at"]
-            break
+    # Tarih: details.created_at_ms (milisaniye -> UTC ISO) -> created_at dizgileri
+    published = ""
+    if isinstance(details, dict) and details.get("created_at_ms") not in (None, ""):
+        published = _parse_created_ms(details.get("created_at_ms"))
+    if not published:
+        created = ""
+        for holder in (details, legacy, node):
+            if isinstance(holder, dict) and isinstance(holder.get("created_at"), str):
+                created = holder["created_at"]
+                break
+        published = _parse_created(created)
 
+    is_typename_tweet = typename == "Tweet"
     has_id_key = any(key in node for key in ("rest_id", "id_str")) or ("id" in node and bool(status_id))
+    # Yuzey/ipucu: tweet'e ait govde anahtarlari (core tek basina yeterli
+    # degildir; User nesneleri eksik-tweet sayilmasin).
     has_body = (
-        legacy is not None
-        or isinstance(node.get("core"), dict)
+        is_typename_tweet
+        or details is not None
+        or legacy is not None
+        or isinstance(node.get("media_entities2"), list)
         or "full_text" in node
         or "text" in node
         or "user" in node
         or "entities" in node
+        or "extended_entities" in node
     )
-    if not (has_id_key and has_body):
+    if not ((has_id_key or is_typename_tweet) and has_body):
         return (False, False, None)
 
-    published = _parse_created(created)
     if not status_id or text is None or not published:
         return (True, False, None)  # tweet nesnesi bulundu, alan eksik
+
+    author = _tweet_author(node, legacy, details)
+    photos, photo_verified = _tweet_photos(node, details, legacy, status_id, handle)
+    if author:
+        ownership = "own" if author.lower() == (handle or "").lower() else "foreign"
+    elif photo_verified:
+        # Yazar alani yok ama fotografin expanded_url'si ayni handle+status
+        # ile eslesti: guvenilir sahiplik kaniti.
+        ownership = "own"
+    else:
+        ownership = "unverified"
 
     return (True, True, {
         "status_id": status_id,
         "text": text,
         "published": published,
-        "author": _tweet_author(node, legacy),
-        "photos": _tweet_photos(node, legacy),
+        "author": author,
+        "photos": photos,
+        "ownership": ownership,
     })
 
 
-def _walk_for_tweets(root: Any) -> tuple:
+def _walk_for_tweets(root: Any, handle: str) -> tuple:
     """Gomulu JSON icinde tweet nesnelerini toplar (iteratif, kisitli).
 
     Donus: (tam_tweets, eksik_alanli_sayi, zaman_cizgisi_isareti_var_mi)
@@ -369,7 +605,7 @@ def _walk_for_tweets(root: Any) -> tuple:
                 if lowered in ("timeline", "instructions", "entries") or "timeline" in lowered:
                     saw_timeline = True
                     break
-            is_tweet, is_complete, tweet = _classify_tweet_node(node)
+            is_tweet, is_complete, tweet = _classify_tweet_node(node, handle)
             if is_tweet:
                 if is_complete and tweet:
                     if tweet["status_id"] not in seen_ids:
@@ -377,7 +613,7 @@ def _walk_for_tweets(root: Any) -> tuple:
                         complete.append(tweet)
                 else:
                     incomplete += 1
-                continue  # tweet govdesine inme
+                continue  # tweet govdesine inme (alinti/RT disari kalmaz)
             if depth < _MAX_WALK_DEPTH:
                 # reversed: stack LIFO oldugu icin ziyaret sirasi JSON dokuman
                 # sirasiyla ayni kalsin (yeni -> eski).
@@ -397,7 +633,8 @@ def parse_x_timeline_html(html_text: str, handle: str) -> XHtmlParseResult:
 
     Siniflar (PR #23 / madde 3):
       * ok + bos liste            -> gercekten yeni gonderi yok (alarm YOK)
-      * structure_suspected       -> missing_markers | json_unparsable | missing_fields
+      * structure_suspected       -> missing_markers | json_unparsable |
+                                     missing_fields | author_unverified
     Ag/HTTP hatalari burada degil, fetch_x_timeline siniflandirilir.
     """
     body = html_text or ""
@@ -428,21 +665,31 @@ def parse_x_timeline_html(html_text: str, handle: str) -> XHtmlParseResult:
             return XHtmlParseResult("structure_suspected", "json_unparsable", [])
         return XHtmlParseResult("structure_suspected", "missing_markers", [])
 
-    parsed_docs: list = []
+    # Faz 1: tum payload'lari doku haline getir (referanslar hala ham olabilir)
+    raw_docs: list = []
     for payload in payloads:
-        try:
-            parsed_docs.append(json.loads(payload))
-        except (json.JSONDecodeError, ValueError):
-            continue
-    if not parsed_docs:
+        doc = _loads_payload(payload)
+        if doc is not None:
+            raw_docs.append(doc)
+    if not raw_docs:
         return XHtmlParseResult("structure_suspected", "json_unparsable", [])
 
+    # Faz 2: butun dokularin birlesik referans tablosu — "$R" anahtari bir
+    # script'te, kullanan zaman cizgisi baska script'te olabilir.
+    index: dict = {}
+    for doc in raw_docs:
+        _build_key_index(doc, index)
+
+    # Faz 3: referanslari cozer ve tweet govdesini tarariz
     complete: list = []
     incomplete = 0
     saw_timeline = False
+    unresolved_refs = 0
     seen_ids: set = set()
-    for doc in parsed_docs:
-        doc_complete, doc_incomplete, doc_timeline = _walk_for_tweets(doc)
+    for doc in raw_docs:
+        resolved = _resolve_value(doc, index)
+        unresolved_refs += _count_unresolved_refs(resolved)
+        doc_complete, doc_incomplete, doc_timeline = _walk_for_tweets(resolved, handle)
         incomplete += doc_incomplete
         saw_timeline = saw_timeline or doc_timeline
         for tweet in doc_complete:
@@ -450,14 +697,29 @@ def parse_x_timeline_html(html_text: str, handle: str) -> XHtmlParseResult:
                 seen_ids.add(tweet["status_id"])
                 complete.append(tweet)
 
+    if unresolved_refs > 0:
+        # Cozulemeyen "$R"/"value" referansi: cevap yapisal olarak guvenilmez
+        # (gonderi bulunsa bile — parser hatasi sayilir, Nitter fallback).
+        return XHtmlParseResult("structure_suspected", "json_unparsable", [])
+
     if complete:
-        own = [
-            t for t in complete
-            if not t.get("author") or t["author"].lower() == (handle or "").lower()
-        ]
-        for tweet in own:
-            tweet["url"] = canonical_status_url(handle, tweet["status_id"])
-        return XHtmlParseResult("ok", "", own)
+        own = [t for t in complete if t.get("ownership") == "own"]
+        unverified = sum(1 for t in complete if t.get("ownership") == "unverified")
+        if own:
+            for tweet in own:
+                tweet["url"] = canonical_status_url(handle, tweet["status_id"])
+            if unverified:
+                # Yazi dogrulanamayanlar sessizce kabul edilmez; elenir ve loglanir.
+                log(
+                    f"X HTML: {unverified} gonderi yazar dogrulanamadigi icin elendi"
+                    f" (@{handle})", "WARNING"
+                )
+            return XHtmlParseResult("ok", "", own)
+        if unverified:
+            # Guvenilir ayrim yok: HTML sonucu kullanilmaz, Nitter fallback.
+            return XHtmlParseResult("structure_suspected", "author_unverified", [])
+        # Hepsi dogrulanmis yabanci yazar: guvenilir ayrim yapildi, kendi gonderi yok.
+        return XHtmlParseResult("ok", "", [])
     if incomplete > 0:
         return XHtmlParseResult("structure_suspected", "missing_fields", [])
     if saw_timeline:
@@ -503,6 +765,9 @@ def fetch_x_timeline(handle: str, timeout: int = 25, attempts: int = 2,
     except Exception:
         pass
     parsed = parse_x_timeline_html(getattr(response, "text", "") or "", handle)
+    if parsed.status == "network_error":
+        # Erisim engeli vb. yapi degisikligi DEGILDIR; alarm uretmez.
+        return XHtmlOutcome(handle, "network_error", parsed.detail, [])
     if parsed.structure_suspected:
         return XHtmlOutcome(handle, "structure_suspected", parsed.detail, [])
     return XHtmlOutcome(handle, "ok", "", parsed.tweets)
@@ -701,6 +966,7 @@ _DETAIL_NOTES = {
     "missing_markers": "X sayfasinda beklenen timeline/JSON isaretleri bulunamadi.",
     "json_unparsable": "Gomulu JSON cozumlenemedi; yapi degismis olabilir.",
     "missing_fields": "Tweet nesneleri var ancak zorunlu alanlar eksik.",
+    "author_unverified": "Gonderi yazi dogrulanamadi; guvenilir ayrim yapilamadi, HTML sonucu kullanilmadi.",
     "": "Yapi dogrulanamadi.",
 }
 
