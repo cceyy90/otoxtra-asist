@@ -104,7 +104,9 @@ class TestShadowPublicationSeparation(unittest.TestCase):
             self.assertEqual({item["title"] for item in cached.values()}, {a["title"] for a in records})
             self.assertEqual(cached["url:https://example.com/ad"]["text"], "Sigorta reklam metni")
             published_candidates, health = agent_fetcher.fetch_and_filter_news()
-            self.assertEqual(fetch.call_count, 2)
+            # One call belongs to the scheduled collector; publisher consumes
+            # the resulting cache and must not fetch the sources a second time.
+            self.assertEqual(fetch.call_count, 1)
             self.assertEqual(health["_metrics"]["after_keyword"], 1)
             self.assertEqual([a["title"] for a in published_candidates], [records[2]["title"]])
 

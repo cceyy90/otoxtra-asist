@@ -16,6 +16,8 @@ from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
+from core.news_cache import read_articles
+from core.shadow_metrics import latest_source_health
 from core.helpers import (
     _fingerprint_similarity, clean_html, generate_topic_fingerprint,
     get_last_check_time, get_last_post_time, get_posted_news, get_turkey_now,
@@ -523,9 +525,15 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
 
                     primary_image = article_image_candidates[0] if article_image_candidates else (normalized_rss_image or rss_image_url)
 
+                    status_match = re.search(r"/([^/]+)/status/(\d+)(?:/|$)", urlparse(canonical_link).path)
+                    status_id = status_match.group(2) if status_match else ""
+                    x_account = status_match.group(1) if status_match else ""
                     article = {
                         "title": title,
                         "link": canonical_link,
+                        "status_id": status_id,
+                        "x_account": x_account,
+                        "x_account_info": ({"handle": x_account} if x_account else {}),
                         "nitter_url": nitter_page_url or "",
                         "source_instance": served_instance,
                         "published": _extract_published_date(entry, now_iso),
@@ -732,27 +740,52 @@ def apply_shared_variant_cooldown_filter(articles: list[dict]) -> list[dict]:
     return passed
 
 def _collect_source_variants(group: list[dict], best: dict) -> list[dict]:
-    """Temsilci disinda kalan grup uyelerinin URL/baslik/kaynak bilgisini korur.
+    """Grup kayitlarinin onceki varyantlarini ve dogrudan URL'lerini birlestir.
 
-    Ayni haber grubunda elenen kayitlarin URL'leri kaybolmasin diye temsilciye
-    JSON uyumlu bir liste olarak eklenir. Temsilcinin kendi URL'si ve tekrar
-    eden URL'ler listeye alinmaz; skor/dedup kararlari bu bilgiye bagli degildir.
+    Mevcut varyantlar once ele alinir; ayni URL birden cok kez varsa ilk dolu
+    baslik/kaynak bilgisi korunur, eksik alanlar sonraki kopyalardan tamamlanir.
+    Temsilcinin kendi URL'si varyant listesine girmez.
     """
-    best_url = (best.get("link") or best.get("url") or "").strip()
-    seen_urls = {best_url} if best_url else set()
-    variants = []
+    best_url = str(best.get("link") or best.get("url") or "").strip()
+    candidates = []
+
     for article in group:
-        if article is best:
+        existing = article.get("source_variants")
+        if not isinstance(existing, (list, tuple)):
             continue
-        link = (article.get("link") or article.get("url") or "").strip()
-        if not link or link in seen_urls:
+        for variant in existing:
+            if isinstance(variant, dict):
+                url = str(variant.get("url") or variant.get("link") or "").strip()
+                title = variant.get("title", "")
+                source = variant.get("source") or variant.get("source_name", "")
+            else:
+                url, title, source = str(variant or "").strip(), "", ""
+            if url and url != best_url:
+                candidates.append({"url": url, "title": title, "source": source})
+
+    # Kayitlarin kendi URL'leri de kaynagin birer varyantidir; en iyi kaydin
+    # kendi URL'si ise ana link olarak zaten temsil edilir.
+    for article in group:
+        link = str(article.get("link") or article.get("url") or "").strip()
+        if link and link != best_url:
+            candidates.append({
+                "url": link,
+                "title": article.get("title", ""),
+                "source": article.get("source_name") or article.get("source", ""),
+            })
+
+    variants = []
+    by_url = {}
+    for variant in candidates:
+        url = variant["url"]
+        if url not in by_url:
+            by_url[url] = variant
+            variants.append(variant)
             continue
-        seen_urls.add(link)
-        variants.append({
-            "url": link,
-            "title": article.get("title", ""),
-            "source": article.get("source_name", ""),
-        })
+        current = by_url[url]
+        for field in ("title", "source"):
+            if not current.get(field) and variant.get(field):
+                current[field] = variant[field]
     return variants
 
 def remove_duplicates(articles: list[dict]) -> list[dict]:
@@ -773,7 +806,10 @@ def remove_duplicates(articles: list[dict]) -> list[dict]:
     for group in groups:
         best = max(group, key=lambda a: _PRIORITY_ORDER.get(a.get("source_priority", "low"), 0))
         variants = _collect_source_variants(group, best)
-        if variants:
+        has_inherited_variants = any(
+            isinstance(article.get("source_variants"), (list, tuple)) for article in group
+        )
+        if variants or has_inherited_variants:
             best["source_variants"] = variants
         unique.append(best)
     return unique
@@ -804,8 +840,25 @@ def _detect_trends(articles: list[dict]) -> list[dict]:
         article["trend_bonus"] = bonus
     return articles
 
+def _publisher_article_from_cache(item: dict) -> dict:
+    """Cache şemasını mevcut fetch/filter/publish haber sözleşmesine dönüştürür."""
+    article = dict(item)
+    article["link"] = str(item.get("url") or item.get("link") or "")
+    article["published"] = str(item.get("published_at") or item.get("published") or "")
+    source = str(item.get("source") or item.get("source_name") or "")
+    article["source"] = source
+    article["source_name"] = str(item.get("source_name") or source)
+    text = str(item.get("text") or item.get("summary") or "")
+    article["text"] = text
+    article["summary"] = str(item.get("summary") or text)
+    # News-cache alanlarının geri kalanı (görseller, varyantlar, X kimliği,
+    # puanlama ve kaynak ayarları dahil) kopyadaki halleriyle korunur.
+    return article
+
+
 def fetch_and_filter_news() -> tuple[list[dict], dict]:
-    articles, source_health = fetch_all_feeds()
+    articles = [_publisher_article_from_cache(item) for item in read_articles()]
+    source_health = latest_source_health()
     metrics = {"found": len(articles), "after_keyword": 0, "after_time": 0, "after_posted": 0, "after_duplicate": 0}
     if not articles:
         source_health["_metrics"] = metrics

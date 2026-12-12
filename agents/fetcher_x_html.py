@@ -879,6 +879,9 @@ def build_articles_from_tweets(tweets: list, feed_info: dict, max_count: int,
         articles.append({
             "title": title,
             "link": link,
+            "status_id": status_id,
+            "x_account": handle,
+            "x_account_info": {"handle": handle, "author": str(tweet.get("author", "") or "")},
             # HTML birincil kaynakta nitter sayfasi istenmez; gorsel/metin
             # adaylari gonderinin kendisinden gelir (nitter_url bos birakilir).
             "nitter_url": "",

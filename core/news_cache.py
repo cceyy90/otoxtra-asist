@@ -701,6 +701,43 @@ def _read_existing_item(items: dict[str, Any], key: str) -> Optional[dict[str, A
     return existing
 
 
+def _find_existing_identity(items: dict[str, Any], key: str,
+                            article: dict[str, Any]) -> tuple[str, Optional[dict[str, Any]]]:
+    """Eski URL anahtarlarini status ID ile baglar; ikinci haber kaydi olusturmaz."""
+    existing = _read_existing_item(items, key)
+    if existing is not None:
+        return key, existing
+
+    incoming_status = _as_text(article.get("status_id"))
+    incoming_account = _as_text(article.get("x_account")).lstrip("@").casefold()
+    incoming_source = _as_text(article.get("source_name") or article.get("source")).casefold()
+    incoming_url = canonicalize_url(_as_text(article.get("url") or article.get("link")))
+    for existing_key, item in items.items():
+        if not isinstance(item, dict):
+            continue
+        old_status = _as_text(item.get("status_id"))
+        old_account = _as_text(item.get("x_account")).lstrip("@").casefold()
+        old_source = _as_text(item.get("source_name") or item.get("source")).casefold()
+        if incoming_status and old_status == incoming_status:
+            if incoming_account and old_account == incoming_account:
+                return existing_key, item
+            if not incoming_account and not old_account and incoming_source == old_source:
+                return existing_key, item
+        # URL identity supports gradual enrichment of pre-status-ID cache entries.
+        if incoming_url and incoming_url == canonicalize_url(_as_text(item.get("url"))):
+            return existing_key, item
+    return key, None
+
+
+def read_articles() -> list[dict[str, Any]]:
+    """Haber havuzunu salt-okunur biçimde döndürür; budama/yazma yapmaz."""
+    cache = load_cache()
+    items = cache.get("items", {})
+    if not isinstance(items, dict):
+        return []
+    return [dict(item) for item in items.values() if isinstance(item, dict)]
+
+
 def upsert_articles(articles: list[dict[str, Any]],
                     max_age_hours: int = MAX_AGE_HOURS) -> dict[str, int]:
     """Ham haberleri onbellege yazar; ayni canonical_key zenginlestirilerek birlestirilir.
@@ -728,14 +765,25 @@ def upsert_articles(articles: list[dict[str, Any]],
         if not key or key == "ts::":
             continue
 
-        existing = _read_existing_item(items, key)
+        existing_key, existing = _find_existing_identity(items, key, art)
         if existing is None:
             items[key] = _bootstrap_record(art, key)
             added += 1
             continue
 
-        incoming = _normalize_incoming(art, key)
-        items[key] = merge_item(existing, incoming)
+        incoming = _normalize_incoming(art, existing_key)
+        old_url = canonicalize_url(_as_text(existing.get("url")))
+        new_url = canonicalize_url(_as_text(art.get("url") or art.get("link")))
+        if old_url and new_url and old_url != new_url:
+            variant = {
+                "url": _as_text(art.get("url") or art.get("link")),
+                "title": _as_text(art.get("title")),
+                "source": _as_text(art.get("source_name") or art.get("source")),
+            }
+            incoming["source_variants"] = _LIST_NORMALIZERS["source_variants"](
+                [*(existing.get("source_variants") or []), variant]
+            )
+        items[existing_key] = merge_item(existing, incoming)
         merged_count += 1
         skipped_dup += 1
 
