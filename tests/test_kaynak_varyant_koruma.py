@@ -63,6 +63,41 @@ class DedupVaryantKorumaTestleri(unittest.TestCase):
             "varyantlarda yalnizca url/title/source tasinmali",
         )
 
+    def test_gruptaki_tum_mevcut_varyantlar_ve_dogrudan_urller_korunur(self):
+        a1 = _makale(self.BASLIK, "https://a.test/rav4", "Kaynak A", "medium")
+        a1["source_variants"] = [
+            {"url": "https://archive.test/old", "title": "Arşiv başlığı", "source": "Arşiv Kaynağı"},
+            {"url": "https://shared.test/rav4", "title": "Saklanan başlık", "source": "Saklanan kaynak"},
+        ]
+        a2 = _makale(self.BASLIK, "https://b.test/rav4", "Kaynak B", "low")
+        a2["source_variants"] = [
+            {"url": "https://shared.test/rav4", "title": "Tekrar başlığı", "source": "Tekrar kaynağı"},
+            {"url": "https://extra.test/rav4", "title": "Ek başlık", "source": "Ek kaynak"},
+        ]
+        best = _makale(self.BASLIK, "https://c.test/rav4", "Kaynak C", "high")
+        best["source_variants"] = [
+            {"url": "https://winner-history.test/rav4", "title": "Temsilci geçmişi", "source": "Temsilci kaynağı"},
+        ]
+
+        representative = fetcher.remove_duplicates([a1, a2, best])[0]
+        variants = representative["source_variants"]
+        by_url = {variant["url"]: variant for variant in variants}
+
+        self.assertIs(representative, best)
+        self.assertEqual(len(by_url), len(variants), "URL bazında tekrarsız olmalı")
+        self.assertEqual(set(by_url), {
+            "https://archive.test/old", "https://shared.test/rav4",
+            "https://extra.test/rav4", "https://winner-history.test/rav4",
+            "https://a.test/rav4", "https://b.test/rav4",
+        })
+        self.assertEqual(by_url["https://archive.test/old"]["title"], "Arşiv başlığı")
+        self.assertEqual(by_url["https://archive.test/old"]["source"], "Arşiv Kaynağı")
+        self.assertEqual(by_url["https://shared.test/rav4"]["title"], "Saklanan başlık")
+        self.assertEqual(by_url["https://shared.test/rav4"]["source"], "Saklanan kaynak")
+        self.assertEqual(by_url["https://a.test/rav4"]["source"], "Kaynak A")
+        self.assertEqual(by_url["https://b.test/rav4"]["source"], "Kaynak B")
+        self.assertNotIn("https://c.test/rav4", by_url, "temsilcinin doğrudan URL'si ana linktir")
+
     def test_ayni_urller_tekrarlanmaz(self):
         a1 = _makale(self.BASLIK, "https://a.test/rav4", "Kaynak A", "medium")
         a2 = _makale(self.BASLIK, "https://b.test/rav4", "Kaynak B", "low")
