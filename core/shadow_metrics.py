@@ -127,6 +127,16 @@ def load_metrics(karantina: bool = True) -> dict[str, Any]:
         return _empty_metrics()
 
 
+def latest_source_health() -> dict[str, Any]:
+    """Son kaydedilmiş toplama sağlık raporunu salt-okunur biçimde döndürür."""
+    metrics = load_metrics(karantina=False)
+    for run in metrics.get("runs", []):
+        health = run.get("source_health") if isinstance(run, dict) else None
+        if isinstance(health, dict):
+            return health
+    return {}
+
+
 def _update_totals(totals: dict[str, int], record: dict[str, Any]) -> None:
     status = str(record.get("status") or "").strip().lower()
     if status == "ok":

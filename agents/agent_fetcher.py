@@ -16,6 +16,8 @@ from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
+from core.news_cache import read_articles
+from core.shadow_metrics import latest_source_health
 from core.helpers import (
     _fingerprint_similarity, clean_html, generate_topic_fingerprint,
     get_last_check_time, get_last_post_time, get_posted_news, get_turkey_now,
@@ -523,9 +525,15 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
 
                     primary_image = article_image_candidates[0] if article_image_candidates else (normalized_rss_image or rss_image_url)
 
+                    status_match = re.search(r"/([^/]+)/status/(\d+)(?:/|$)", urlparse(canonical_link).path)
+                    status_id = status_match.group(2) if status_match else ""
+                    x_account = status_match.group(1) if status_match else ""
                     article = {
                         "title": title,
                         "link": canonical_link,
+                        "status_id": status_id,
+                        "x_account": x_account,
+                        "x_account_info": ({"handle": x_account} if x_account else {}),
                         "nitter_url": nitter_page_url or "",
                         "source_instance": served_instance,
                         "published": _extract_published_date(entry, now_iso),
@@ -772,9 +780,21 @@ def remove_duplicates(articles: list[dict]) -> list[dict]:
     unique = []
     for group in groups:
         best = max(group, key=lambda a: _PRIORITY_ORDER.get(a.get("source_priority", "low"), 0))
-        variants = _collect_source_variants(group, best)
+        inherited_variants = best.get("source_variants")
+        variants = list(inherited_variants) if isinstance(inherited_variants, (list, tuple)) else []
+        variants.extend(_collect_source_variants(group, best))
         if variants:
-            best["source_variants"] = variants
+            seen_urls = {str(best.get("link") or best.get("url") or "").strip()}
+            merged_variants = []
+            for variant in variants:
+                if not isinstance(variant, dict):
+                    continue
+                variant_url = str(variant.get("url") or "").strip()
+                if not variant_url or variant_url in seen_urls:
+                    continue
+                seen_urls.add(variant_url)
+                merged_variants.append(variant)
+            best["source_variants"] = merged_variants
         unique.append(best)
     return unique
 
@@ -804,8 +824,25 @@ def _detect_trends(articles: list[dict]) -> list[dict]:
         article["trend_bonus"] = bonus
     return articles
 
+def _publisher_article_from_cache(item: dict) -> dict:
+    """Cache şemasını mevcut fetch/filter/publish haber sözleşmesine dönüştürür."""
+    article = dict(item)
+    article["link"] = str(item.get("url") or item.get("link") or "")
+    article["published"] = str(item.get("published_at") or item.get("published") or "")
+    source = str(item.get("source") or item.get("source_name") or "")
+    article["source"] = source
+    article["source_name"] = str(item.get("source_name") or source)
+    text = str(item.get("text") or item.get("summary") or "")
+    article["text"] = text
+    article["summary"] = str(item.get("summary") or text)
+    # News-cache alanlarının geri kalanı (görseller, varyantlar, X kimliği,
+    # puanlama ve kaynak ayarları dahil) kopyadaki halleriyle korunur.
+    return article
+
+
 def fetch_and_filter_news() -> tuple[list[dict], dict]:
-    articles, source_health = fetch_all_feeds()
+    articles = [_publisher_article_from_cache(item) for item in read_articles()]
+    source_health = latest_source_health()
     metrics = {"found": len(articles), "after_keyword": 0, "after_time": 0, "after_posted": 0, "after_duplicate": 0}
     if not articles:
         source_health["_metrics"] = metrics
