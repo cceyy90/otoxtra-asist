@@ -37,6 +37,13 @@ from agents.fetcher_utils import (
     _rotation_state
 )
 from agents.fetcher_scrape import extract_images_from_article, scrape_full_article
+from agents.fetcher_x_html import (
+    build_articles_from_tweets,
+    build_html_health,
+    extract_x_handle,
+    fetch_x_timeline,
+    x_html_primary_enabled,
+)
 
 # ── RSS ENTRY İŞLEMLERİ ───────────────────────────────────────────────────────
 
@@ -328,6 +335,9 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
     all_articles = []
     source_health = {}
     now_iso = get_turkey_now().isoformat()
+    # X HTML birincil toplayici: handle basina CALISMA BASINA BIR istek
+    # (ayni handle iki feed'te gecse bile tekrar istek atilmaz).
+    x_html_cache: dict = {}
 
     settings_cfg = load_config("settings")
     images_cfg = settings_cfg.get("images", {}) if isinstance(settings_cfg, dict) else {}
@@ -366,15 +376,71 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
         if feed_idx > 0:
             _sleep_between_feeds(feed_name, delay_base, delay_jitter, is_nitter=is_nitter_feed)
 
+        # ── X HTML birincil kaynak (PR #23) ─────────────────────────────────
+        # Nitter feed'leri icin once hesabin kendi X profili HTML'i istenir;
+        # handle basina calismada tek istek (x_html_cache). HTML basarili ve
+        # yapilsal gecerliyse Nitter istegi hic atilmaz; degilse mevcut
+        # Nitter RSS failover akisi aynen devam eder.
+        html_handle = ""
+        html_outcome = None
+        if is_nitter_feed and x_html_primary_enabled():
+            html_handle = extract_x_handle(feed_url)
+            if html_handle:
+                cache_key = html_handle.lower()
+                if cache_key in x_html_cache:
+                    html_outcome = x_html_cache[cache_key]
+                else:
+                    html_outcome = fetch_x_timeline(
+                        html_handle, timeout=timeout,
+                        base_wait_seconds=http_base_wait,
+                    )
+                    x_html_cache[cache_key] = html_outcome
+                if html_outcome.ok:
+                    log(
+                        f"X HTML basarili: @{html_handle} -> {len(html_outcome.tweets)} gonderi"
+                        f" ({feed_name}); Nitter istegi atlandi"
+                    )
+                elif html_outcome.structure_suspected:
+                    log(
+                        f"X HTML yapi suphesi: @{html_handle} -> {html_outcome.detail}"
+                        f" ({feed_name}); Nitter failover'a geciliyor", "WARNING"
+                    )
+                else:
+                    log(
+                        f"X HTML erisim hatasi: @{html_handle} -> {html_outcome.detail}"
+                        f" ({feed_name}); Nitter failover'a geciliyor", "WARNING"
+                    )
+
         last_error_detail = ""
         final_entry_count = 0
         success = False
         attempt_used = 0
         feed_instance = ""
+        html_built_count = 0
 
         for feed_attempt in range(1, fetch_attempts + 1):
             attempt_used = feed_attempt
             try:
+                if html_outcome is not None and html_outcome.ok:
+                    # HTML birincil basarili: ayni kaynak icin Nitter istegi YOK.
+                    html_articles = build_articles_from_tweets(
+                        html_outcome.tweets,
+                        {**feed_info, "_handle": html_handle},
+                        max_articles_per_source, now_iso,
+                        max_candidates=max_candidates_per_article,
+                    )
+                    html_built_count = len(html_articles)
+                    if html_articles:
+                        all_articles.extend(html_articles)
+                        final_entry_count = html_built_count
+                        success = True
+                        break
+                    # Yapilsal olarak gecerli ama gonderi yok: yapi alarmi
+                    # uretilmez, kaynak "no_entries" raporlanir.
+                    last_error_detail = "x_html_no_tweets"
+                    log(f"{feed_name}: X HTML gonderi yok (yapi gecerli)", "INFO")
+                    break
+
                 if is_nitter_feed:
                     response = _fetch_nitter_feed_response(feed_url, feed_name, timeout, http_attempts, http_base_wait)
                 else:
@@ -494,11 +560,25 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                 time.sleep(pause)
 
         if success:
-            source_health[feed_name] = {"status": "ok", "count": final_entry_count, "detail": "", "attempts": attempt_used, "instance": feed_instance}
+            health_entry = {"status": "ok", "count": final_entry_count, "detail": "", "attempts": attempt_used, "instance": feed_instance}
+        elif last_error_detail in ("no_entries", "x_html_no_tweets"):
+            # HTML gecerli ama gonderi yok da "no_entries" sayilir; yapi alarmi uretilmez.
+            detail = "Feed has no entries" if last_error_detail == "no_entries" else "X HTML: no tweets"
+            health_entry = {"status": "no_entries", "count": 0, "detail": detail, "attempts": attempt_used, "instance": feed_instance}
         else:
-            detail = "Feed has no entries" if last_error_detail == "no_entries" else (last_error_detail or "fetch_failed")
-            status = "no_entries" if last_error_detail == "no_entries" else "error"
-            source_health[feed_name] = {"status": status, "count": 0, "detail": detail, "attempts": attempt_used, "instance": feed_instance}
+            detail = last_error_detail or "fetch_failed"
+            health_entry = {"status": "error", "count": 0, "detail": detail, "attempts": attempt_used, "instance": feed_instance}
+
+        # HTML durumu her durumda kaynak saglik kaydinda gorunur kalir:
+        # HTML basarisizligi Nitter basarili olsa bile gizlenmez (PR #23).
+        html_health = build_html_health(
+            html_outcome, html_handle, built_count=html_built_count,
+            nitter_success=success, nitter_count=final_entry_count,
+            nitter_detail=last_error_detail,
+        )
+        if html_health:
+            health_entry["html"] = html_health
+        source_health[feed_name] = health_entry
 
     return all_articles, source_health
 

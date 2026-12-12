@@ -151,6 +151,17 @@ def _log_source_health() -> None:
         ]
         if used_instances:
             log("Nitter instance kullanimi: " + ", ".join(f"{name}->{host}" for name, host in used_instances))
+        # X HTML birincil toplayici durumu (PR #23): yapilandirma suphesi ve
+        # HTML fallback nedenleri loglarda gorunur olsun.
+        for name, info in source_health.items():
+            if not isinstance(info, dict):
+                continue
+            html_info = info.get("html")
+            if isinstance(html_info, dict) and html_info:
+                log(
+                    f"X HTML: {name} -> {html_info.get('status', '?')}"
+                    f"({html_info.get('detail', '') or '-'}) fallback={html_info.get('fallback', '-')}"
+                )
         try:
             from agents.fetcher_utils import _nitter_health_summary
             summary = _nitter_health_summary()
@@ -160,6 +171,26 @@ def _log_source_health() -> None:
             pass
     except Exception:
         pass
+
+
+def _send_x_html_alerts() -> None:
+    """X HTML yapi degisikligi suphesini mevcut Telegram operasyon kanaliyla bildirir.
+
+    yalnizca yayin akisindaki fetch asamasindan sonra cagrilir; bagimsiz
+    toplama akislari bu fonksiyonu cagirmadigi icin Telegram yan etkisi
+    olusturmaz. Dedup (ayni kaynak + ayni sorun icin bekleme suresi)
+    agents.fetcher_x_html icinde yoneticilir.
+    """
+    try:
+        stage = get_stage("fetch")
+        output = stage.get("output") or {}
+        source_health = output.get("source_health") or {}
+        if not source_health:
+            return
+        from agents.fetcher_x_html import dispatch_structure_alerts
+        dispatch_structure_alerts(source_health)
+    except Exception as exc:
+        log(f"X HTML yapi uyarisi gonderilemedi: {exc}", "WARNING")
 
 
 def _log_image_summary() -> None:
@@ -426,6 +457,7 @@ def main() -> None:
         if not _run_agent("agent_fetcher", fetcher_run):
             err = _log_stage_error("fetch")
             _log_source_health()
+            _send_x_html_alerts()
 
             is_skip, skip_reason = _is_soft_skip_error(err)
             if is_skip:
@@ -436,6 +468,7 @@ def main() -> None:
             return
         log("Haberler çekildi")
         _log_source_health()
+        _send_x_html_alerts()
 
         from agents.agent_scorer import run as scorer_run
 
