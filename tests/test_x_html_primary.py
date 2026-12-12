@@ -26,11 +26,20 @@ Kapsam:
       olmaması, yazarı doğrulanamayan gönderinin fallback'e düşmesi,
       bozuk gerçek payload -> Nitter fallback + Telegram uyarısı ve
       boş timeline ayrımı.
+  12. Gerçek payload çıkarım yöntemi: tweet_results taşıyan script bloğunun
+      bulunması, json.JSONDecoder.raw_decode ile JS parazitli/çok parçalı
+      script'lerden JSON ayıklaması, referansların farklı script bloklarına
+      dağılması halinde birleşik tablo çözümü.
+  13. Tek istek kuralı: HTML için attempts=1 (gizli retry yok), hata halinde
+      mevcut Nitter fallback'in korunması.
 
-Not: Orijinal /tmp/otoxtra_x_live_parser.py ve 7 hesaba ait kayıtlı HTML
-örnekleri bu ortamda mevcut değildir; gerçek biçim fixture'ları incelemede
-verilen alan tanımına (details/media_entities2/$R) göre kurulmuştur
-(bilinen sınır: PR açıklaması).
+Not (eksiklik — PR açıklamasına da yazıldı): Önceden VDS'de doğrulanmış
+kayıtlı X HTML örnekleri (7 hesap) bu ortamda hiçbir yerde mevcut değildir
+(workspace, tüm git geçmişi, /tmp, fixtures); yeni HTTP isteği atılmadı
+(PR yasağı). Bu nedenle "kayıtlı gerçek HTML üzerinden" regresyon testi
+EKLENEMEDİ ve gerçek örnek doğrulaması yapılmış sayılmaz. Fixture'lar
+incelemede verilen alan tanımına (details/media_entities2/$R) ve doğrulanmış
+çıkarım yöntemine (raw_decode) göre kurulmuştur.
 """
 import json
 import os
@@ -521,6 +530,19 @@ class FetchSonucTestleri(unittest.TestCase):
         self.assertFalse(outcome.structure_suspected)
         self.assertEqual(outcome.tweets, [])
 
+    def test_html_istegi_tek_attempt_ile_sinirlidir(self):
+        # Kural: çalışma başına handle başına TEK HTTP isteği. attempts=2
+        # gibi bir parametreyle gizli retry/repeat oluşmamalı.
+        response = mock.Mock(status_code=200, encoding="utf-8", text=VALID_HTML)
+        with mock.patch.object(fetcher_x_html, "_request_with_retry",
+                               return_value=response) as request_mock:
+            outcome = fetch_x_timeline(_HANDLE)
+        self.assertEqual(outcome.status, "ok")
+        self.assertEqual(request_mock.call_count, 1)
+        call = request_mock.call_args
+        self.assertEqual(call.kwargs.get("attempts"), 1)
+        self.assertEqual(call.args[0], "https://x.com/eozpeynirci")
+
 
 # ── 4. fetch_all_feeds entegrasyonu ──────────────────────────────────────────
 
@@ -995,6 +1017,63 @@ class GercekFormatTestleri(unittest.TestCase):
         self.assertEqual("ok", parsed.status)
         self.assertEqual("2105999999999990013", parsed.tweets[0]["status_id"])
 
+    def test_js_koduna_gomulu_json_raw_decode_ile_ayiklanir(self):
+        # Gerçek script blogunda JSON, JS kodunun arasına gömülü olabilir
+        # (fonksiyon gövdesi, sondaki çağrılar). Eski "= {...} sonuna kadar"
+        # yöntemi bu parazitle payload'u bozardı; raw_decode yalnızca JSON
+        # değerini alır.
+        payload = _real_timeline_payload(_own_real_tweets(2))
+        html = (
+            "<html><head><script>"
+            "function boot(){ return null; }\n"
+            "window.__INITIAL_STATE__ = " + json.dumps(payload) + ";\n"
+            "boot(); (function(){ var x = 1; })();\n"
+            "</script></head><body>profile timeline</body></html>"
+        )
+        parsed = self._parse(html)
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(2, len(parsed.tweets))
+
+    def test_ayni_scriptte_iki_ayri_json_parcasi_ayiklanir(self):
+        # Referans tablosu ve zaman çizgisi aynı script'te, aralarında JS
+        # kodu var: iki parça da raw_decode ile ayıklanır ve çözülür.
+        tweet = _real_tweet("2105999999999990050", "Ayrı parça", _REAL_MS_BASE)
+        refs = json.dumps({"$R1": tweet})
+        timeline = json.dumps({"timeline": {"instructions": [
+            {"type": "TimelineAddEntries", "entries": [
+                {"entryId": "tweet-2105999999999990050",
+                 "content": {"itemContent": {"tweet_results": {"result": "$R1"}}}},
+            ]}]}})
+        html = (
+            "<html><head><script>"
+            "var refs = " + refs + ";\n"
+            "somePlugin.init();\n"
+            "var state = " + timeline + ";\n"
+            "</script></head><body></body></html>"
+        )
+        parsed = self._parse(html)
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(["2105999999999990050"],
+                         [t["status_id"] for t in parsed.tweets])
+
+    def test_referanslar_farkli_script_bloklerinda_cozulur(self):
+        # Referans tablosu bir script bloğunda, kullanan zaman çizgisi
+        # başka blokta: birleşik tablo çözümü korunur.
+        tweet = _real_tweet("2105999999999990051", "Farklı blog", _REAL_MS_BASE)
+        refs_html = ("<script>window.__REFS__ = "
+                     + json.dumps({"$R1": tweet}) + ";</script>")
+        timeline = {"timeline": {"instructions": [
+            {"type": "TimelineAddEntries", "entries": [
+                {"entryId": "tweet-2105999999999990051",
+                 "content": {"itemContent": {"tweet_results": {"result": "$R1"}}}},
+            ]}]}}
+        tl_html = ("<script>window.__TL__ = " + json.dumps(timeline) + ";</script>")
+        html = "<html><head>" + refs_html + tl_html + "</head><body></body></html>"
+        parsed = self._parse(html)
+        self.assertEqual("ok", parsed.status)
+        self.assertEqual(["2105999999999990051"],
+                         [t["status_id"] for t in parsed.tweets])
+
     def test_bos_timeline_ile_parser_hatasi_ayrimi(self):
         empty = self._parse(_real_html({"timeline": {"instructions": []}}))
         self.assertEqual("ok", empty.status)
@@ -1088,6 +1167,23 @@ class GercekPayloadEntegrasyonTestleri(_FetchBase):
         self.assertEqual([], articles)
         self.assertEqual([], self._nitter_calls)
         self.assertEqual("no_entries", health["Kaynak1"]["status"])
+        self.assertEqual([], collect_structure_alerts(health))
+
+    def test_html_basarisizken_tek_html_istegi_ve_nitter_faller_calisir(self):
+        # HTML isteği zaman aşımına uğrasa bile çalışma içinde tam 1 kez
+        # denenir (gizli retry yok); mevcut Nitter fallback aynen devam eder.
+        _err = requests.exceptions.Timeout("yavas")
+        articles, health = self._run_fetch(
+            [self.FEED], html_side_effect=_err,
+            nitter_response=_rss_response(self.NITTER_OK))
+        self.assertEqual(1, len(self._html_calls),
+                         "HTML için çalışma başına tek HTTP isteği")
+        self.assertEqual(1, len(self._nitter_calls))
+        self.assertEqual(1, len(articles))
+        entry = health["Kaynak1"]
+        self.assertEqual("network_error", entry["html"]["status"])
+        self.assertEqual("nitter_ok", entry["html"]["fallback"])
+        # Ağ hatası yapı alarmı üretmez.
         self.assertEqual([], collect_structure_alerts(health))
 
 

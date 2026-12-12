@@ -392,7 +392,6 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                 else:
                     html_outcome = fetch_x_timeline(
                         html_handle, timeout=timeout,
-                        attempts=max(1, min(http_attempts, 2)),
                         base_wait_seconds=http_base_wait,
                     )
                     x_html_cache[cache_key] = html_outcome

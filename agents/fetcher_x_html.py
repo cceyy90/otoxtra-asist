@@ -9,8 +9,12 @@ Desteklenen gomulu JSON bicimleri (onceden dogrulanmis parser'a sadik):
     details.created_at_ms (milisaniye -> UTC ISO), details.full_text,
     media_entities2 (fotoğraf; expanded_url /<handle>/status/<id>/photo/
     eslesmesiyle sahiplik dogrulanir), result:"$R" / value referanslari
-    (payload genelindeki anahtar tablosuna cozulur; window.__INITIAL_STATE__
-    on eki haricinde bare JSON / farkli atama bicimleri de taranir).
+    (payload genelindeki anahtar tablosuna cozulur — referanslar farkli
+    script bloklarina dagilsa bile). Script blogu tweet_results/timeline
+    isaretiyle bulunur; JSON parcalari json.JSONDecoder.raw_decode ile
+    ayiklanir (JS kodu/onek/son ek paraziti olsa da), yani
+    window.__INITIAL_STATE__ on eki veya temiz "= {...}" atamasi zorunlu
+    degildir.
   * Eski GraphQL/legacy bicimi: legacy.created_at, legacy.full_text,
     extended_entities/entities media, core.user_results screen_name.
 
@@ -36,7 +40,8 @@ Akis (agent_fetcher.fetch_all_feeds icinde):
   1. sources.json'daki nitter feed'inden hesap adi (handle) guvenli cikarilir.
   2. Hesabin X profil sayfasi CALISMA BASINA BIR KEZ istenir (onebellek ile
      ayni handle icin tekrar istek atilmaz); mevcut HTTP yardimcisi
-     (_request_with_retry), timeout ve pacing yaklasimi kullanilir.
+     (_request_with_retry) hep attempts=1 ile cagrilir — yani tam tek HTTP
+     istegi, gizli retry/tekrar yok. Timeout ve pacing yaklasimi korunur.
   3. HTML basarili ve yapilsal gecerliyse ayni kaynak icin Nitter istegi
      YAPILMAZ; gonderiler mevcut haber nesnesi alanlariyla uretilir.
   4. HTML basarisizsa Nitter RSS failover denenir; sonuc ne olursa olsun
@@ -207,31 +212,65 @@ class XHtmlOutcome(NamedTuple):
 
 # ── Payload bulma ve JSON cozme (gerçek X HTML bicimleri) ────────────────────
 
-def _looks_like_json_payload(text: str) -> bool:
-    stripped = (text or "").strip()
-    if not stripped:
-        return False
-    if stripped[:1] in ("{", "["):
-        return True
-    # window.__INITIAL_STATE__ = {...} / herhangi bir ad = {...} on eki
-    if re.match(r"^(?:window\.)?[A-Za-z_$][\w$]*\s*=\s*[\{\[]", stripped):
-        return True
-    # Govde basinda olmayan atama (script etiketi/one ek farkliliklari)
-    return bool(re.search(r"=\s*[\{\[]", stripped[:300]))
+_MAX_JSON_PIECES_PER_SCRIPT = 8
+_MAX_JSON_SCAN_POSITIONS = 160
 
 
-def _extract_json_payload(text: str) -> str:
-    """Script govdesinden JSON payload'unu ayiklar (assignment on ekini atar)."""
-    stripped = (text or "").strip()
-    if not stripped:
-        return ""
-    if stripped[:1] in ("{", "["):
-        return stripped
-    match = re.search(r"=\s*([\{\[].*)", stripped, re.S)
-    if not match:
-        return ""
-    payload = match.group(1).strip()
-    return payload.rstrip(";").strip()
+def _extract_json_pieces(text: str) -> list[str]:
+    """Script govdesinden JSON parcalarini raw_decode ile ayiklar.
+
+    Onceden dogrulanmis yonteme sadik:
+      * `{` / `[` baslangiclarini tarar; json.JSONDecoder.raw_decode yalnizca
+        JSON degerini alir — sonraki JS kodu, `;` ve diger parcalar yok
+        sayilir (eski "= {...} disina kadar al" yontemi bozuk script'te
+        tum payload'u kiriyordu).
+      * Birden cok JSON parcasi ayiklanabilir (orn. referans tablosu + zaman
+        cizgisi ayni script'te).
+      * Tırnaksiz "$R" referansli gevsek JSON'da son cabayla
+        _sanitize_loose_json uygulanir (tek parc kabul edilir).
+
+    Yalnizca isaret (tweet_results/timeline/rest_id ...) tasiyan parcalar
+    doner; isaretsiz JS artiklari elenir.
+    """
+    pieces: list[str] = []
+    if not text:
+        return pieces
+    decoder = json.JSONDecoder()
+    pos = 0
+    scanned = 0
+    length = len(text)
+    while (len(pieces) < _MAX_JSON_PIECES_PER_SCRIPT
+           and scanned < _MAX_JSON_SCAN_POSITIONS
+           and pos < length):
+        match = re.search(r"[{\[]", text[pos:])
+        if not match:
+            break
+        start = pos + match.start()
+        scanned += 1
+        try:
+            _obj, end = decoder.raw_decode(text, start)
+        except ValueError:
+            # Gevsek JSON (tirnaksiz $R / anahtar) son cabasi: kalan metni
+            # temizleyip bastan dene. Basariliysa bu script icin yeterli.
+            rest = text[start:]
+            fixed = _sanitize_loose_json(rest)
+            if fixed and fixed != rest:
+                try:
+                    _obj, end = decoder.raw_decode(fixed, 0)
+                except ValueError:
+                    pos = start + 1
+                    continue
+                piece = fixed[:end]
+                if _has_json_marker(piece) and piece not in pieces:
+                    pieces.append(piece)
+                break
+            pos = start + 1
+            continue
+        piece = text[start:end]
+        if _has_json_marker(piece) and piece not in pieces:
+            pieces.append(piece)
+        pos = end
+    return pieces
 
 
 def _sanitize_loose_json(payload: str) -> str:
@@ -651,13 +690,13 @@ def parse_x_timeline_html(html_text: str, handle: str) -> XHtmlParseResult:
         text = script.string or script.get_text() or ""
         if not text.strip():
             continue
-        if not _looks_like_json_payload(text):
-            continue
+        # tweet_results/timeline/rest_id iceren GERCEK script blogu: JSON,
+        # JS kodu/onek/son ek icine gomulmus olsa bile raw_decode ile ayiklanir.
         if not _has_json_marker(text):
             continue
-        payload = _extract_json_payload(text)
-        if payload:
-            payloads.append(payload)
+        for piece in _extract_json_pieces(text):
+            if piece not in payloads:
+                payloads.append(piece)
 
     if not payloads:
         # Isaret script'te yok: ham HTML'de yapilandirma anahtari var mi?
@@ -730,9 +769,14 @@ def parse_x_timeline_html(html_text: str, handle: str) -> XHtmlParseResult:
 
 # ── Tek istekli fetch (calisma basina handle basina bir kez) ────────────────
 
-def fetch_x_timeline(handle: str, timeout: int = 25, attempts: int = 2,
+def fetch_x_timeline(handle: str, timeout: int = 25,
                      base_wait_seconds: float = 2.5) -> XHtmlOutcome:
-    """Hesabin X profil sayfasini bir kez ister ve siniflandirir.
+    """Hesabin X profil sayfasini tam OLMAK UZERE bir kez ister ve siniflandirir.
+
+    Tek istek kurali (madde 1): calisma basina handle basina TEK HTTP istegi;
+    _request_with_retry hep attempts=1 ile cagrilir, boylece gizli tekrar/retry
+    olmaz. Istek basarisizsa yonetici katmandaki mevcut Nitter fallback aynen
+    devreye girer.
 
     HTTP 403/429/timeout/baglanti hatalari network_error sinifindadir ve
     yapi degisikligi alarmi URETMEZ.
@@ -742,7 +786,7 @@ def fetch_x_timeline(handle: str, timeout: int = 25, attempts: int = 2,
     url = f"https://x.com/{handle}"
     try:
         response = _request_with_retry(
-            url, timeout=timeout, attempts=max(1, attempts),
+            url, timeout=timeout, attempts=1,
             base_wait_seconds=base_wait_seconds,
         )
     except requests.exceptions.HTTPError as exc:
