@@ -125,7 +125,8 @@ class PublisherPoolTests(unittest.TestCase):
         metrics = health["_metrics"]
         self.assertEqual(metrics["after_keyword"], 4)
         self.assertEqual(metrics["after_time"], 4)
-        self.assertEqual(metrics["after_posted"], 2)
+        self.assertEqual(metrics["after_posted"], 3)
+        self.assertEqual(metrics["after_shared_variant_cooldown"], 2)
         self.assertEqual(metrics["after_duplicate"], 1)
 
     def test_x_status_id_replay_enriches_existing_item_not_second_record(self):
