@@ -117,3 +117,35 @@ def test_early_stage_status():
     with mock.patch.object(fetcher, 'read_articles', return_value=[]), mock.patch.object(fetcher, 'latest_source_health', return_value={}):
         _, health = fetcher.fetch_and_filter_news()
     assert health['_metrics']['stage_status']['posted'] == 'skipped'
+
+
+def test_replay_never_loads_implicit_config_and_accepts_explicit_settings():
+    cache = {'items': {'1': {'url': 'a', 'title': 'Renault, 2027 yılı için neler planlıyor?'}}}
+    history = {'posts': [{'url': 'b', 'title': 'Volkswagen, 2027 yılı için neler planlıyor?'}]}
+    strict = {'duplicate_detection': {'posted_title_similarity_threshold': 0.99,
+                                       'posted_fingerprint_similarity_threshold': 0.99}}
+    with mock.patch('core.helpers.load_config', side_effect=AssertionError('implicit config access')):
+        default = replay(cache, history)
+        configured = replay(cache, history, strict)
+    assert default['history']['candidates'][0]['legacy_blocked'] is True
+    assert configured['history']['candidates'][0]['legacy_blocked'] is False
+    assert default['legacy_thresholds']['posted_title_similarity_threshold'] == 0.62
+    assert configured['legacy_thresholds']['posted_title_similarity_threshold'] == 0.99
+
+
+def test_replay_cli_explicit_settings_is_readonly_and_cannot_be_output(tmp_path):
+    cache = tmp_path / 'cache.json'
+    history = tmp_path / 'history.json'
+    settings = tmp_path / 'settings.json'
+    cache.write_text(json.dumps({'items': {}}), encoding='utf8')
+    history.write_text(json.dumps({'posts': []}), encoding='utf8')
+    settings.write_text(json.dumps({'duplicate_detection': {'title_similarity_threshold': 0.73}}), encoding='utf8')
+    before = [p.read_bytes() for p in (cache, history, settings)]
+    cmd = [sys.executable, '-m', 'tools.news_dedup_replay', '--cache', str(cache),
+           '--history', str(history), '--settings', str(settings)]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)['legacy_thresholds']['title_similarity_threshold'] == 0.73
+    collision = subprocess.run(cmd + ['--output', str(settings)], capture_output=True)
+    assert collision.returncode != 0
+    assert [p.read_bytes() for p in (cache, history, settings)] == before
