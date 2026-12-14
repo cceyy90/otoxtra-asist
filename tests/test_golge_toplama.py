@@ -462,10 +462,10 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         # Timer araligi: 2 saatte bir (cift saatlerde :50) - turlar ust uste binmez
         takvim = timer.get("Timer", "OnCalendar")
         # Istenen metin bicimini degil, systemd'nin gercek hesapladigi
-        # 24 saatlik programi ve ertesi gune gecisi dogrula.
+        # Tum hafta gunleriyle yil donumunde iki saatlik programi dogrula.
         sonuc = subprocess.run(
-            ["systemd-analyze", "calendar", "--iterations=13",
-             "--base-time=2026-12-13 23:59:59 UTC", takvim],
+            ["systemd-analyze", "calendar", "--iterations=85",
+             "--base-time=2026-12-27 23:59:59 UTC", takvim],
             capture_output=True, text=True, timeout=15,
             env={**os.environ, "TZ": "UTC", "LC_ALL": "C", "SYSTEMD_COLORS": "0"},
         )
@@ -475,9 +475,9 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
             r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+UTC\b",
             sonuc.stdout,
         )
-        beklenen = [datetime(2026, 12, 14, saat, 50).strftime("%Y-%m-%d %H:%M:%S")
-                    for saat in range(0, 24, 2)]
-        beklenen.append("2026-12-15 00:50:00")
+        ilk_tur = datetime(2026, 12, 28, 0, 50)
+        beklenen = [(ilk_tur + timedelta(hours=2 * i)).strftime("%Y-%m-%d %H:%M:%S")
+                    for i in range(85)]
         self.assertEqual(zamanlar, beklenen, msg=sonuc.stdout)
         self.assertLess(sert_dk * 60, 2 * 3600,
                         msg="sert sinir timer araligindan kisa olmali")
