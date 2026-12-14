@@ -126,16 +126,48 @@ def _handle_api_error(result: dict, context: str) -> None:
     )
 
 
-def _should_retry_response(result: dict, status_code: int = 0) -> bool:
-    if status_code == 429 or status_code >= 500:
-        return True
+# Kod 1 ve 2: Graph API, yayin isteginin sunucu tarafinda islendigi
+# kabul edilebilecek sonuclari dondurur. Bu kodlarda ayni icerik yeniden
+# gonderilirse ayri bir yayin olusturulabilir; bu yuzden belirsiz kabul
+# edilir ve asla yeniden deneme yapilmaz.
+_AMBIGUOUS_API_ERROR_CODES = frozenset({1, 2})
 
+# Yalnizca istegin gonderilmeden once basarisiz oldugu bilinen kodlar
+# yeniden denenir.
+_RETRYABLE_API_ERROR_CODES = frozenset({4, 17, 32, 613})
+
+
+def _api_error_details(result: dict) -> tuple[int, str]:
+    """API hatasi sozluunden (kod, mesaj) ciftini guvenli sekilde okur."""
+    err = result.get("error", {}) if isinstance(result, dict) else {}
+    if not isinstance(err, dict):
+        err = {}
     try:
-        err = result.get("error", {})
-        code = int(err.get("code", 0))
-        msg = str(err.get("message", "")).lower()
+        code = int(err.get("code", 0) or 0)
+    except Exception:
+        code = 0
+    message = err.get("message", "")
+    return code, str(message).lower() if message else ""
 
-        if code in (1, 2, 4, 17, 32, 613):
+
+def _should_retry_response(result: dict, status_code: int = 0) -> bool:
+    """Yalnizca istegin islenmedigi kesin olarak bilinen yanitlar icin True.
+
+    Genel ``status_code >= 500`` kontrolu burada kullanilmaz: sunucu bir
+    hata kodlu yanit dondurdugunde durum kodu tek basina yeniden deneme
+    karari veremez. Yeniden denenebilirlik, HTTP 429 veya acik bir
+    "temporar"/"try again"/"rate limit" mesajina ve bilinen yeniden
+    denenebilir Graph API kodlarina (4, 17, 32, 613) bagli. Kod 1 ve 2
+    icin bu fonksiyon False dondurur; `_post_with_retry` bunu belirsiz
+    sonuc olarak isaretler.
+    """
+    try:
+        code, msg = _api_error_details(result)
+        if code in _AMBIGUOUS_API_ERROR_CODES:
+            return False
+        if status_code == 429:
+            return True
+        if code in _RETRYABLE_API_ERROR_CODES:
             return True
         if "temporar" in msg or "try again" in msg or "rate limit" in msg:
             return True
@@ -213,8 +245,8 @@ def _connection_error_definitely_not_sent(exc: Exception) -> bool:
         stack.append(getattr(current, "__cause__", None))
         stack.append(getattr(current, "__context__", None))
 
-    # Belirsiz sarmali yok: onceki davranis gibi yeniden den.
-    return True
+    # Bilinmeyen / siniflandirilamayan sarmali: istek gonderilmis olabilir.
+    return False
 
 
 def _post_with_retry(
@@ -254,7 +286,20 @@ def _post_with_retry(
 
             if "error" in result:
                 _handle_api_error(result, f"{context} attempt={attempt}")
-                if _should_retry_response(result, response.status_code):
+                error_code, _ = _api_error_details(result)
+                if error_code in _AMBIGUOUS_API_ERROR_CODES:
+                    # Kod 1/2: Graph API yanit verdi; istek sunucu tarafinda
+                    # islendigi kabul edilir. Yeniden gondermek ayni icerik
+                    # icin ikinci bir yayin olusturabilir.
+                    log(
+                        f"{context} ambiguous_api_error code={error_code} "
+                        f"status={response.status_code}",
+                        "WARNING",
+                    )
+                    if not retry_on_ambiguous:
+                        return _ambiguous_result()
+                    last_error = f"ambiguous_api_error_code_{error_code}"
+                elif _should_retry_response(result, response.status_code):
                     last_error = f"api_error_retryable_http_{response.status_code}"
                 else:
                     return result

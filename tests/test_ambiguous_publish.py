@@ -144,6 +144,117 @@ class PostTextBelirsizTestleri(_FacebookBelirsizTemel):
         self.assertEqual(post.call_count, 1, "kalici 4xx tekrar gönderilmemeli")
 
 
+class ApiHataKoduBelirsizTestleri(_FacebookBelirsizTemel):
+    """API kod 1/2 ve sınıflandırılamayan ConnectionError: tek deneme."""
+
+    def _hata_yaniti(self, kod, status=500, mesaj="belirsiz"):
+        return self._yanit(status, {"error": {"code": kod, "message": mesaj}}, "hata")
+
+    def _gorsel(self):
+        dizin = tempfile.TemporaryDirectory()
+        self.addCleanup(dizin.cleanup)
+        yol = Path(dizin.name) / "gorsel.jpg"
+        yol.write_bytes(b"x")
+        return str(yol)
+
+    def _iki_gorsel(self):
+        dizin = tempfile.TemporaryDirectory()
+        self.addCleanup(dizin.cleanup)
+        bir = Path(dizin.name) / "bir.jpg"
+        iki = Path(dizin.name) / "iki.jpg"
+        bir.write_bytes(b"bir")
+        iki.write_bytes(b"iki")
+        return [str(bir), str(iki)]
+
+    def test_code_1_tek_deneme_belirsiz(self):
+        with mock.patch.object(
+            facebook.requests, "post", return_value=self._hata_yaniti(1)
+        ) as post:
+            sonuc = facebook.post_text("metin")
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "API code 1 yayin istegi tek deneme kalsin")
+        self.assertEqual(self.uykular, [], "bekleyecek yeniden deneme yok")
+
+    def test_code_2_tek_deneme_belirsiz(self):
+        with mock.patch.object(
+            facebook.requests, "post", return_value=self._hata_yaniti(2)
+        ) as post:
+            sonuc = facebook.post_text("metin")
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "API code 2 yayin istegi tek deneme kalsin")
+        self.assertEqual(self.uykular, [], "bekleyecek yeniden deneme yok")
+
+    def test_code_1_5xx_status_tek_deneme(self):
+        with mock.patch.object(
+            facebook.requests, "post", return_value=self._hata_yaniti(1, 500)
+        ) as post:
+            sonuc = facebook.post_text("metin")
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "genel 5xx kontrolü code 1'i ezmemeli")
+
+    def test_v1_code_1_v2_denenmez(self):
+        yol = self._iki_gorsel()
+        with mock.patch.object(
+            facebook, "_upload_unpublished_photo", side_effect=["m1", "m2"]
+        ), mock.patch.object(
+            facebook.requests, "post", return_value=self._hata_yaniti(1)
+        ) as post:
+            sonuc = facebook.post_photos(yol, "metin")
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "code 1 belirsiz; v2 denenmemeli")
+
+    def test_story_publish_code_1_tek_deneme(self):
+        gorsel = self._gorsel()
+        with mock.patch.object(
+            facebook.requests,
+            "post",
+            side_effect=[self._yanit(200, {"id": "photo-1"}), self._hata_yaniti(1)],
+        ) as post:
+            sonuc = facebook.post_story(gorsel)
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 2, "story yayini tek deneme kalsin")
+
+    def test_bilinmeyen_connection_error_tek_deneme_belirsiz(self):
+        with mock.patch.object(
+            facebook.requests, "post",
+            side_effect=requests.exceptions.ConnectionError("bilinmeyen baglanti hatasi"),
+        ) as post:
+            sonuc = facebook.post_text("metin")
+
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "sınıflandırılamayan ConnectionError otomatik yeniden denenmemeli")
+        self.assertEqual(self.uykular, [])
+
+    def test_429_ve_kurulamayan_baglanti_uc_kez_denenir(self):
+        with mock.patch.object(
+            facebook.requests, "post", return_value=self._yanit(429, {}, "rate limit")
+        ) as post:
+            sonuc = facebook.post_text("metin")
+        self.assertIsNone(sonuc)
+        self.assertEqual(post.call_count, 3, "429 yeniden denenmeli")
+
+        kopya = urllib3.exceptions.NewConnectionError(conn=None, message="connection refused")
+        with mock.patch.object(
+            facebook.requests, "post",
+            side_effect=requests.exceptions.ConnectionError(kopya),
+        ) as post:
+            sonuc = facebook.post_text("metin")
+        self.assertIsNone(sonuc)
+        self.assertEqual(post.call_count, 3, "kurulamayan baglanti yeniden denenmeli")
+
+    def test_should_retry_response_kuralar(self):
+        self.assertFalse(facebook._should_retry_response({"error": {"code": 1}}, 500))
+        self.assertFalse(facebook._should_retry_response({"error": {"code": 2}}, 500))
+        self.assertTrue(facebook._should_retry_response({}, 429))
+        self.assertTrue(facebook._should_retry_response({"error": {"code": 4}}, 500))
+        self.assertFalse(facebook._should_retry_response({}, 500))
+
+
 class PostPhotoBelirsizTestleri(_FacebookBelirsizTemel):
     def test_read_timeout_tek_deneme(self):
         gorsel = self._gorsel()

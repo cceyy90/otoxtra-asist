@@ -12,7 +12,9 @@ OTX-210 sonrasi davranis:
     (ConnectionError sarmalarindaki ProtocolError) ve API hata govdesi olmayan
     5xx yanitlar **tek denemede** kalir; sonuc `{"_ambiguous": True}` ile
     doner.
-  - 429 yeniden denenir; kalici 4xx ve API kodu 100 yeniden denilmez.
+  - 429 ve bilinen yeniden denenebilir kodlar (4, 17, 32, 613) yeniden
+    denenir; kalici 4xx ve API kodu 100 yeniden denilmez.
+  - API kodu 1 ve 2 belirsiz kabul edilir: tek deneme, tekrar gonderilmez.
   - Threads (`threads_api._post_with_retry`): ayni sekilde 3 deneme.
   - Instagram story: yayin (`media_publish`) istegi **tek** deneme; ancak
     container olusturma asamasinda farkli gorsel host'lari denenir.
@@ -25,6 +27,7 @@ import unittest
 from unittest import mock
 
 import requests
+import urllib3
 
 from platforms import facebook, instagram, threads_api
 
@@ -89,13 +92,26 @@ class FacebookK3Testleri(_AgTemel):
         self.assertEqual(post.call_count, 1, "read timeout'tan sonra tekrar denenmemeli")
         self.assertEqual(self.uykular, [], "belge beklenmemeli")
 
-    def test_baglanti_hatasinda_da_tekrar_denenir(self):
+    def test_baglanti_kurulamadiginda_tekrar_denenir(self):
+        kopya = urllib3.exceptions.NewConnectionError(conn=None, message="baglanti reddi")
         with mock.patch.object(
-            facebook.requests, "post", side_effect=requests.exceptions.ConnectionError("baglanti yok")
+            facebook.requests, "post", side_effect=requests.exceptions.ConnectionError(kopya)
         ) as post:
             facebook._post_with_retry(url="https://ornek.test/x", data={"a": "b"}, context="test")
 
-        self.assertEqual(post.call_count, 3)
+        self.assertEqual(post.call_count, 3, "kurulamayan baglanti yeniden denenmeli")
+        self.assertEqual(self.uykular, [2.0, 4.0])
+
+    def test_bilinmeyen_connection_error_tek_deneme(self):
+        with mock.patch.object(
+            facebook.requests, "post",
+            side_effect=requests.exceptions.ConnectionError("bilinmeyen baglanti hatasi"),
+        ) as post:
+            sonuc = facebook._post_with_retry(url="https://ornek.test/x", data={"a": "b"}, context="test")
+
+        self.assertTrue(sonuc.get("_ambiguous"), "sınıflandırılamayan hatalar belirsiz kabul edilmeli")
+        self.assertEqual(post.call_count, 1, "bilinmeyen baglanti hatasinda otomatik yeniden deneme yapilmamali")
+        self.assertEqual(self.uykular, [], "belge beklenmemeli")
 
     def test_ikinci_denemede_basarili_olursa_tekrar_durur(self):
         yanitlar = [
@@ -117,14 +133,14 @@ class FacebookK3Testleri(_AgTemel):
         self.assertEqual(self.uykular, [2.0])
 
     def test_http_500_api_hatasi_tekrar_denenir(self):
-        hata = {"error": {"code": 2, "message": "Please try again later"}}
+        hata = {"error": {"code": 4, "message": "Application request limit reached"}}
         with mock.patch.object(
             facebook.requests, "post", return_value=self._yanit(500, hata, "gecici")
         ) as post:
             sonuc = facebook._post_with_retry(url="https://ornek.test/x", data={}, context="test")
 
         self.assertEqual(sonuc, {})
-        self.assertEqual(post.call_count, 3, "API hatasi ile 5xx tekrar denenebilir")
+        self.assertEqual(post.call_count, 3, "bilinen yeniden denenebilir API kodlu 5xx tekrar denenebilir")
 
     def test_http_500_bos_govele_tek_deneme(self):
         """Govdesiz 5xx: istek islenebilir; yeniden gonderilmez."""
@@ -164,8 +180,8 @@ class FacebookK3Testleri(_AgTemel):
         self.assertEqual(post.call_count, 1)
         self.assertIn("error", sonuc, "kalici API hatasi cagirana dondurulur")
 
-    def test_gecici_api_hatasi_kodu_2_tekrar_denenir(self):
-        hata = {"error": {"code": 2, "message": "Please try again later"}}
+    def test_gecici_api_hatasi_kodu_4_tekrar_denenir(self):
+        hata = {"error": {"code": 4, "message": "Please try again later"}}
         with mock.patch.object(
             facebook.requests, "post", return_value=self._yanit(500, hata, "gecici")
         ) as post:
@@ -176,13 +192,19 @@ class FacebookK3Testleri(_AgTemel):
     def test_yeniden_denenebilir_hata_kumesi_sabit(self):
         """Hangi HTTP kodlari/API kodlari yeniden denenebilir sayiliyor."""
         self.assertTrue(facebook._should_retry_response({}, 429))
-        self.assertTrue(facebook._should_retry_response({}, 500))
-        self.assertTrue(facebook._should_retry_response({}, 503))
+        # Gorevsiz 5xx: istegin islendigi bilinmez; yeniden denemez.
+        self.assertFalse(facebook._should_retry_response({}, 500))
+        self.assertFalse(facebook._should_retry_response({}, 503))
         self.assertFalse(facebook._should_retry_response({}, 400))
         self.assertFalse(facebook._should_retry_response({}, 403))
-        for kod in (1, 2, 4, 17, 32, 613):
+        for kod in (4, 17, 32, 613):
             self.assertTrue(
                 facebook._should_retry_response({"error": {"code": kod}}), f"code={kod} tekrar denenmeli"
+            )
+        for kod in (1, 2):
+            self.assertFalse(
+                facebook._should_retry_response({"error": {"code": kod}}, 500),
+                f"code={kod} belirsiz kabul edilmeli; yeniden denilmemeli",
             )
         self.assertFalse(facebook._should_retry_response({"error": {"code": 100}}))
         self.assertTrue(facebook._should_retry_response({"error": {"message": "temporary problem"}}))

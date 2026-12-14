@@ -223,16 +223,21 @@ def _record_ambiguous_publish(
     image_source: str,
     image_count: int,
     hook: str = "",
-) -> None:
+) -> bool:
     """Belirsiz Facebook sonucunu yayin gecmisinde ayri bir kayit olarak tutar.
 
-    Gorunur yayin oluşmus olabilir; bu nedenle ayni haberin sonraki calismada
-    yeniden secilmesi engellenmelidir. Günluk paylasim sayaci ve haftalik
-    basari istatistikinde kesin basarili sayilmaz; kayit yalnizca tekrar
-    kontrolü ve bildirim icin kullanilir.
+    Görünür yayın oluşmuş olabilir; bu nedenle aynı haberin sonraki
+    çalışmada yeniden seçilmesi engellenmelidir. Günlük paylaşım sayacı ve
+    haftalık başarı istatistikinde kesin başarılı sayılmaz; kayıt yalnızca
+    tekrar kontrolü ve bildirim için kullanılır.
+
+    Döndürür: True -> kayıt yazıldı veya aynı haber için zaten kayıtlı;
+    False -> kayıt yazılamadı (haber sonraki çalışmada tekrar seçilebilir).
+    Kaydetme devresi kapalıysa (PERSIST_STATE=false) kayıt beklenmez;
+    bu bir hata değildir ve True döndürülür.
     """
     if not _is_persist_state_enabled():
-        return
+        return True
     try:
         posted_data = get_posted_news()
         record = _build_new_post_record(article, "", image_source, image_count, hook=hook)
@@ -249,18 +254,29 @@ def _record_ambiguous_publish(
             if not isinstance(existing, dict) or not existing.get("ambiguous"):
                 continue
             if fingerprint and existing.get("topic_fingerprint") == fingerprint:
-                return
+                return True
             if url and existing.get("url") and existing.get("url") == url:
-                return
+                return True
         posts_list.append(record)
         posted_data["posts"] = posts_list
-        save_posted_news(posted_data)
+        if not save_posted_news(posted_data):
+            log(
+                "Belirsiz Facebook yayini kaydedilemedi (posted_news.json); "
+                "ayni haber sonraki calismada tekrar secilebilir.",
+                "ERROR",
+            )
+            return False
         log(
             "Belirsiz Facebook yayini kaydedildi: "
             f"{article.get('title', '')[:60]} (ayni haber tekrar gonderilmeyecek)"
         )
+        return True
     except Exception as exc:
-        log(f"Belirsiz yayin kaydedilirken hata: {exc}", "WARNING")
+        log(
+            f"Belirsiz yayin kaydedilirken hata (kayit yazilamadi): {exc}",
+            "ERROR",
+        )
+        return False
 
 
 def _collect_valid_image_paths(image_output: dict) -> list[str]:
@@ -434,10 +450,19 @@ def _send_telegram_notification(
         "failed": "❌ Doğrulanmış yayın yok.",
         "test": "🧪 Test tamamlandı: gerçek yayın yapılmadı.",
     }[outcome] + "\n\n"
-    if platform_results.get("facebook", {}).get("ambiguous"):
+    fb_story_ambiguous = bool(story_status.get("facebook", {}).get("ambiguous"))
+    if platform_results.get("facebook", {}).get("ambiguous") or fb_story_ambiguous:
         heading += (
             "⚠️ Facebook yayın sonucu belirsiz: istek işlenmiş olabilir; "
             "ayni haber tekrar gönderilmeyecek.\n\n"
+        )
+    if (
+        platform_results.get("facebook", {}).get("error") == "ambiguous_result_unrecorded"
+        or story_status.get("facebook", {}).get("error") == "ambiguous_result_unrecorded"
+    ):
+        heading += (
+            "⚠️ Belirsiz sonucun yeniden gönderim engeli olan kaydı "
+            "yazılamadı; haber sonraki çalışmada tekrar seçilebilir.\n\n"
         )
     if not result_saved:
         heading += "⚠️ Yayın sonucu pipeline.json dosyasına kaydedilemedi.\n"
@@ -598,12 +623,21 @@ def run() -> bool:
                         "ayni haber tekrar gidenmeyecek.",
                         "WARNING",
                     )
-                    _record_ambiguous_publish(
+                    if not _record_ambiguous_publish(
                         article,
                         final_image_source,
                         final_image_count,
                         hook=_extract_hook(post_text_content),
-                    )
+                    ):
+                        # Kayit yazilamadiysa haber sonraki calismada tekrar
+                        # secilebilir; bu bir sessizce basarili kabul degil.
+                        fb_result["error"] = "ambiguous_result_unrecorded"
+                        log(
+                            "[PUBLISH] Belirsiz sonucun tekrar gonderim engeli "
+                            "olan kaydi yazilamadi; haber sonraki calismada "
+                            "yeniden secilebilir.",
+                            "ERROR",
+                        )
                 else:
                     fb_result["id"] = _real_post_id(publish_result)
             except Exception as exc:
@@ -705,16 +739,40 @@ def run() -> bool:
                     log("FB Story: FB_PAGE_ID veya FB_ACCESS_TOKEN eksik.", "WARNING")
                 elif story_card_path and os.path.exists(story_card_path):
                     fb_story_response = fb_platform.post_story(story_card_path)
-                    fb_story_id = _real_post_id(fb_story_response)
-                    if fb_story_id:
-                        story_status["facebook"]["success"] = True
-                        story_status["facebook"]["id"] = str(fb_story_id)
-                        log(f"FB Story paylasim basarili: {fb_story_id}")
-                    else:
-                        story_status["facebook"]["error"] = (
-                            "success_without_id" if fb_story_response == "story_success_no_id" else "publish_failed"
+                    if _is_ambiguous_publish_result(fb_story_response):
+                        # Story yayin istegi sunucu tarafinda islenebilir; ayni
+                        # icerik icin tekrar denenmez ve haber bir kez daha
+                        # secilmemek icin kaydedilir.
+                        story_status["facebook"]["ambiguous"] = True
+                        story_status["facebook"]["error"] = "ambiguous_result"
+                        log(
+                            "FB Story: sonuc belirsiz; yayin olusmus olabilir; "
+                            "ayni haber tekrar gidenmeyecek.",
+                            "WARNING",
                         )
-                        log("FB Story: Paylasim basarisiz (post_story None).", "ERROR")
+                        if not _record_ambiguous_publish(
+                            article,
+                            final_image_source,
+                            final_image_count,
+                            hook=_extract_hook(post_text_content),
+                        ):
+                            story_status["facebook"]["error"] = "ambiguous_result_unrecorded"
+                            log(
+                                "FB Story: belirsiz sonucun kaydi yazilamadi; haber "
+                                "sonraki calismada tekrar secilebilir.",
+                                "ERROR",
+                            )
+                    else:
+                        fb_story_id = _real_post_id(fb_story_response)
+                        if fb_story_id:
+                            story_status["facebook"]["success"] = True
+                            story_status["facebook"]["id"] = str(fb_story_id)
+                            log(f"FB Story paylasim basarili: {fb_story_id}")
+                        else:
+                            story_status["facebook"]["error"] = (
+                                "success_without_id" if fb_story_response == "story_success_no_id" else "publish_failed"
+                            )
+                            log("FB Story: Paylasim basarisiz (post_story None).", "ERROR")
                 else:
                     story_status["facebook"]["error"] = "story_card_missing"
                     log("FB Story: Story card yok.", "WARNING")
@@ -734,17 +792,23 @@ def run() -> bool:
         attempted = [result for result in platform_results.values() if result["attempted"]]
         success = any(result["success"] for result in attempted)
         partial = success and not all(result["success"] for result in attempted)
+        story_ambiguous = bool(story_status["facebook"].get("ambiguous"))
         if success:
             outcome = "partial_success" if partial else "success"
-        elif fb_result.get("ambiguous"):
+        elif fb_result.get("ambiguous") or story_ambiguous:
             outcome = "ambiguous"
         else:
             outcome = "failed" if attempted else "test"
+        ambiguous_record_failed = (
+            fb_result.get("error") == "ambiguous_result_unrecorded"
+            or story_status["facebook"].get("error") == "ambiguous_result_unrecorded"
+        )
         output = {
             "success": success,
             "outcome": outcome,
             "partial_success": partial,
-            "ambiguous": bool(fb_result.get("ambiguous")),
+            "ambiguous": bool(fb_result.get("ambiguous") or story_ambiguous),
+            "ambiguous_record_failed": ambiguous_record_failed,
             "post_id": fb_result["id"] or None,
             "story_status": story_status,
             "platform_results": platform_results,
