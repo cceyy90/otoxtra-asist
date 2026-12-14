@@ -144,12 +144,97 @@ def _should_retry_response(result: dict, status_code: int = 0) -> bool:
         return False
 
 
+class _AmbiguousPublish:
+    """Yayin isteginin sonucunun belirsiz oldugu sentinel.
+
+    Istek sunucu tarafinda islenebilir ve yanit kaybolabilir; bu durumda ayni
+    yayini tekrar gondermek ayri bir icerik olusturabilir. Bu sentinel, sessizce
+    ``None`` donesiyle (kesin basarisizlik gibi yorumlanan) ayni icerik icin
+    yedek akislarin calismasini onler.
+    """
+
+    __slots__ = ()
+
+    def __bool__(self) -> bool:
+        # True kalsin ki mevcut `if post_id:` kodlari bu degeri yalnizca
+        # "basarili" diye yorumlamaz; cagiran taraflar onu ozellikle ayirir.
+        return True
+
+    def __repr__(self) -> str:
+        return "AMBIGUOUS_PUBLISH"
+
+
+AMBIGUOUS_PUBLISH = _AmbiguousPublish()
+_AMBIGUOUS_KEY = "_ambiguous"
+
+
+def _ambiguous_result() -> dict:
+    """Belirsiz HTTP sonucunu temsil eden ic durum sozluu."""
+    return {_AMBIGUOUS_KEY: True}
+
+
+def _connection_error_definitely_not_sent(exc: Exception) -> bool:
+    """Bağlantı hatasinin istek gonderilmeden once oldugunu belirler.
+
+    requests, urllib3 istisnalarini ConnectionError sarmalar. Yalnizca
+    yeni baglanti kurulamayan hatalar (DNS, baglanti reddi, connect timeout)
+    guvenle yeniden denenebilir; istek gonderildikten sonra kopan baglanti
+    (ProtocolError, RemoteDisconnected vb.) sonuc belirsizdir.
+
+    Sarmali hicbir isaret yoksa (or. sahte testlerde yalnizca metinli bir
+    ConnectionError) mevcut davranis korunur ve yeniden deneme yapilir.
+    """
+    if isinstance(exc, requests.exceptions.ConnectTimeout):
+        return True
+
+    seen: set[int] = set()
+    stack: list[object] = [exc]
+    while stack:
+        current = stack.pop()
+        if current is None or id(current) in seen:
+            continue
+        seen.add(id(current))
+
+        name = type(current).__name__
+        if name in {"NewConnectionError", "ConnectTimeoutError"}:
+            return True
+        if name in {
+            "ProtocolError",
+            "ReadTimeoutError",
+            "RemoteDisconnected",
+            "IncompleteRead",
+            "ConnectionResetError",
+            "BrokenPipeError",
+        }:
+            return False
+
+        stack.extend(getattr(current, "args", ()) or ())
+        stack.append(getattr(current, "reason", None))
+        stack.append(getattr(current, "__cause__", None))
+        stack.append(getattr(current, "__context__", None))
+
+    # Belirsiz sarmali yok: onceki davranis gibi yeniden den.
+    return True
+
+
 def _post_with_retry(
     url: str,
     data: dict,
     files: dict | None = None,
     context: str = "post",
+    retry_on_ambiguous: bool = False,
 ) -> dict:
+    """POST dener; sonucu kesin basarisizlik / belirsizlik olarak ayirir.
+
+    Yayin isteklerinde (retry_on_ambiguous=False) yanit alamayan isteklerin
+    tekrar gonderilmemesi gerekir: sunucu istegi isleyip yanit gondermeden
+    sonra kopabilir. Bu durum ``{"_ambiguous": True}`` ile doner. Yalnizca
+    yayinlanmamis gorsel yuklemesi gibi gorsel olarak gorunmeyen istekler
+    bunu `retry_on_ambiguous=True` ile yeniden deneyebilir.
+
+    Dosya yuzeyinin acip kapamadigi cagiranlara birakilir; bu fonksiyon yalnizca
+    HTTP katmanini kapsar.
+    """
     last_error = ""
 
     for attempt in range(1, _RETRY_ATTEMPTS + 1):
@@ -175,12 +260,23 @@ def _post_with_retry(
                     return result
 
             elif response.status_code >= 400:
-                if _should_retry_response({}, response.status_code):
-                    last_error = f"http_{response.status_code}"
+                if response.status_code == 429:
+                    # Sunucu açıkça hız sınırı bildirdi; istek işlenmedi.
+                    last_error = "http_429"
                     log(
                         f"{context} retryable_http_error status={response.status_code} body={body_preview}",
                         "WARNING",
                     )
+                elif response.status_code >= 500:
+                    # API hata gövdesi olmayan 5xx: istek işlenebilir. Yalnizca
+                    # yayinlanmamis uploadlar için yeniden denenebilir.
+                    log(
+                        f"{context} belirsiz_http_error status={response.status_code} body={body_preview}",
+                        "WARNING",
+                    )
+                    if not retry_on_ambiguous:
+                        return _ambiguous_result()
+                    last_error = f"http_{response.status_code}"
                 else:
                     log(
                         f"{context} non_retryable_http_error status={response.status_code} body={body_preview}",
@@ -188,21 +284,61 @@ def _post_with_retry(
                     )
                     return {}
 
+            elif not result:
+                # 2xx ama JSON olmayan / bos govde: yanit alindiyse istek
+                # islenmis olabilir. Yayin icin tekrar gondermek kopru.
+                log(
+                    f"{context} belirsiz_basarili_yanit status={response.status_code} body={body_preview}",
+                    "WARNING",
+                )
+                if not retry_on_ambiguous:
+                    return _ambiguous_result()
+                last_error = "bos_basarili_yanit"
             else:
                 return result
 
-        except requests.exceptions.Timeout:
-            last_error = "timeout"
-            log(f"{context} timeout (attempt {attempt}/{_RETRY_ATTEMPTS})", "WARNING")
+        except requests.exceptions.ConnectTimeout:
+            last_error = "connect_timeout"
+            log(f"{context} connect timeout (attempt {attempt}/{_RETRY_ATTEMPTS})", "WARNING")
+        except requests.exceptions.ReadTimeout:
+            log(f"{context} read timeout (attempt {attempt}/{_RETRY_ATTEMPTS})", "WARNING")
+            if not retry_on_ambiguous:
+                return _ambiguous_result()
+            last_error = "read_timeout"
         except requests.exceptions.ConnectionError as exc:
-            last_error = f"connection_error: {exc}"
-            log(f"{context} connection error (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}", "WARNING")
+            if _connection_error_definitely_not_sent(exc):
+                last_error = f"connection_error: {exc}"
+                log(f"{context} connection error (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}", "WARNING")
+            else:
+                log(
+                    f"{context} belirsiz_connection_error (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}",
+                    "WARNING",
+                )
+                if not retry_on_ambiguous:
+                    return _ambiguous_result()
+                last_error = f"connection_error: {exc}"
+        except requests.exceptions.Timeout:
+            # Genel Timeout (Connect/Read olmayan) icin guvenli taraf: istek
+            # gonderilmis olabilir.
+            log(f"{context} timeout (attempt {attempt}/{_RETRY_ATTEMPTS})", "WARNING")
+            if not retry_on_ambiguous:
+                return _ambiguous_result()
+            last_error = "timeout"
+        except requests.exceptions.ChunkedEncodingError as exc:
+            log(f"{context} yarisik yanit (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}", "WARNING")
+            if not retry_on_ambiguous:
+                return _ambiguous_result()
+            last_error = f"chunked_encoding_error: {exc}"
         except requests.exceptions.RequestException as exc:
-            last_error = f"request_exception: {exc}"
             log(f"{context} request error (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}", "WARNING")
+            if not retry_on_ambiguous:
+                return _ambiguous_result()
+            last_error = f"request_exception: {exc}"
         except Exception as exc:
-            last_error = f"unexpected_error: {exc}"
             log(f"{context} unexpected error (attempt {attempt}/{_RETRY_ATTEMPTS}): {exc}", "WARNING")
+            if not retry_on_ambiguous:
+                return _ambiguous_result()
+            last_error = f"unexpected_error: {exc}"
 
         if attempt < _RETRY_ATTEMPTS:
             wait_seconds = _RETRY_BASE_WAIT_SECONDS * (2 ** (attempt - 1))
@@ -231,6 +367,10 @@ def _upload_unpublished_photo(image_path: str, access_token: str, page_id: str) 
                 data=payload,
                 files={"source": img_file},
                 context="upload_unpublished_photo",
+                # Yayinlanmamis gorsel yuklemesi gorunmez; belirsiz denemede
+                # yeniden denemenin yeni bir medya nesnesi olusturmasi, gorunur
+                # ikinci yayin oluşturmaktan daha onemli degildir.
+                retry_on_ambiguous=True,
             )
     except Exception as exc:
         log(f"upload_unpublished_photo beklenmeyen hata: {exc}", "ERROR")
@@ -337,6 +477,13 @@ def post_photo(image_path: str, message: str) -> Optional[str]:
         log(f"post_photo beklenmeyen hata: {exc}", "ERROR")
         return None
 
+    if result.get("_ambiguous"):
+        log(
+            "post_photo sonucu belirsiz: istek islenebilir; yeniden denemeyecek.",
+            "WARNING",
+        )
+        return AMBIGUOUS_PUBLISH
+
     if not result:
         return None
     if "error" in result:
@@ -427,6 +574,12 @@ def post_photos(image_paths: list[str], message: str) -> Optional[str]:
     log("[FB_API] Feed publish denemesi format v1", "INFO")
     result = _post_feed_with_media(page_id, access_token, message, media_ids, format_version=1)
 
+    if result.get("_ambiguous"):
+        # v1 feed istegi sunucu tarafinda islenebilir. Ayni medya setini v2
+        # biciminde tekrar gondermek ikinci bir gorunur yayin olusturabilir.
+        log("[FB_API] Format v1 sonucu belirsiz; v2 denenmiyor.", "WARNING")
+        return AMBIGUOUS_PUBLISH
+
     if not result or "error" in result:
         if "error" in result:
             error = result.get("error", {})
@@ -480,6 +633,13 @@ def post_text(message: str) -> Optional[str]:
         files=None,
         context="post_text",
     )
+
+    if result.get("_ambiguous"):
+        log(
+            "post_text sonucu belirsiz: istek islenebilir; yeniden denemeyecek.",
+            "WARNING",
+        )
+        return AMBIGUOUS_PUBLISH
 
     if not result:
         return None
@@ -542,6 +702,13 @@ def post_story(image_path: str) -> Optional[str]:
         files=None,
         context="fb_photo_story_publish",
     )
+
+    if result.get("_ambiguous"):
+        log(
+            "Facebook Story: publish sonucu belirsiz; yeniden denemeyecek.",
+            "WARNING",
+        )
+        return AMBIGUOUS_PUBLISH
 
     if not result:
         log("Facebook Story: Publish bos yanit dondu.", "ERROR")

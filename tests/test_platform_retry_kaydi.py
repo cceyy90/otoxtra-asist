@@ -1,23 +1,24 @@
-"""OTX-114: platform yeniden deneme davranisinin MEVCUT halinin kaydi (K-3).
+"""OTX-114 / OTX-210: platform yeniden deneme davranisinin regresyon testi.
 
-BU TESTLER BIR DUZELTME DEGILDIR. Amac, plan K-3 riskini oldugu gibi
-belgelemektir:
+K-3 (plandan alinti): "`platforms/facebook.py::_post_with_retry` yayin
+istegini **zaman asimi ve baglanti hatasinda yeniden deniyor**. Facebook
+istegi kabul etmis ama yanit gelmemisse mukerrer paylasim olur."
 
-  K-3 (plandan alinti): "`platforms/facebook.py::_post_with_retry` yayin
-  istegini **zaman asimi ve baglanti hatasinda yeniden deniyor**. Facebook
-  istegi kabul etmis ama yanit gelmemisse mukerrer paylasim olur. Bu risk
-  bugun mevcut."
-
-Duzeltme OTX-210'un konusudur ve ayri onay gerektirir. Burada yalnizca:
-
-  - Facebook: 3 deneme, ayni URL/govde, artan bekleme (2s, 4s), sonra {}.
+OTX-210 sonrasi davranis:
+  - Baglanti kurulamadan onceki ConnectTimeout ve ayni zamanda istek
+    gonderilmeden sonra kopan ConnectionError(NewConnectionError) yeniden
+    denenir.
+  - ReadTimeout, istek gonderildikten sonra kopan baglanti
+    (ConnectionError sarmalarindaki ProtocolError) ve API hata govdesi olmayan
+    5xx yanitlar **tek denemede** kalir; sonuc `{"_ambiguous": True}` ile
+    doner.
+  - 429 yeniden denenir; kalici 4xx ve API kodu 100 yeniden denilmez.
   - Threads (`threads_api._post_with_retry`): ayni sekilde 3 deneme.
   - Instagram story: yayin (`media_publish`) istegi **tek** deneme; ancak
     container olusturma asamasinda farkli gorsel host'lari denenir.
-  - Kalici olmayan hatada (or. 400 / code=100) yeniden deneme YOK.
 
-Bu dosyadaki assert'ler, davranisi duzeltmek isteyen bir degisikligin
-K-3'u bilincli olarak ele aldigini gostermesi icin de kullanilabilir.
+OTX-210'in tam kapsamli yayin yolu testleri (coklu gorsel, story, yayinlanmamis
+upload) `tests/test_ambiguous_publish.py` dosyasinda yer alir.
 """
 import os
 import unittest
@@ -55,9 +56,9 @@ class FacebookK3Testleri(_AgTemel):
         return yanit
 
     def test_zaman_asiminda_ayni_istek_uc_kez_gonderilir(self):
-        """MEVCUT RISK: 3 kez ayni URL ve ayni govde -> mukerrer paylasim riski."""
+        """Baglanti kurulamadan onceki zaman asimi: yeniden denenebilir."""
         with mock.patch.object(
-            facebook.requests, "post", side_effect=requests.exceptions.Timeout("zaman asimi")
+            facebook.requests, "post", side_effect=requests.exceptions.ConnectTimeout("zaman asimi")
         ) as post:
             sonuc = facebook._post_with_retry(
                 url="https://graph.facebook.com/v1/page/feed",
@@ -73,6 +74,21 @@ class FacebookK3Testleri(_AgTemel):
         self.assertEqual(govdeler, [{"message": "metin"}] * 3, "ayni govde tekrar tekrar gonderilir")
         self.assertEqual(self.uykular, [2.0, 4.0], "bekleme ustel artar (2s, 4s)")
 
+    def test_yesil_zaman_asimi_tek_deneme(self):
+        """ReadTimeout: istek gonderildi; ikinci deneme mukerrer yayin riski."""
+        with mock.patch.object(
+            facebook.requests, "post", side_effect=requests.exceptions.ReadTimeout("yanit yok")
+        ) as post:
+            sonuc = facebook._post_with_retry(
+                url="https://graph.facebook.com/v1/page/feed",
+                data={"message": "metin"},
+                context="test",
+            )
+
+        self.assertTrue(sonuc.get("_ambiguous"))
+        self.assertEqual(post.call_count, 1, "read timeout'tan sonra tekrar denenmemeli")
+        self.assertEqual(self.uykular, [], "belge beklenmemeli")
+
     def test_baglanti_hatasinda_da_tekrar_denenir(self):
         with mock.patch.object(
             facebook.requests, "post", side_effect=requests.exceptions.ConnectionError("baglanti yok")
@@ -83,7 +99,7 @@ class FacebookK3Testleri(_AgTemel):
 
     def test_ikinci_denemede_basarili_olursa_tekrar_durur(self):
         yanitlar = [
-            requests.exceptions.Timeout("ilk zaman asimi"),
+            requests.exceptions.ConnectTimeout("ilk zaman asimi"),
             self._yanit(200, {"id": "post-1"}),
         ]
 
@@ -100,14 +116,26 @@ class FacebookK3Testleri(_AgTemel):
         self.assertEqual(post.call_count, 2, "basaridan sonra tekrar denenmemeli")
         self.assertEqual(self.uykular, [2.0])
 
-    def test_http_500_tekrar_denenir(self):
+    def test_http_500_api_hatasi_tekrar_denenir(self):
+        hata = {"error": {"code": 2, "message": "Please try again later"}}
         with mock.patch.object(
-            facebook.requests, "post", return_value=self._yanit(500, {}, "sunucu hatasi")
+            facebook.requests, "post", return_value=self._yanit(500, hata, "gecici")
         ) as post:
             sonuc = facebook._post_with_retry(url="https://ornek.test/x", data={}, context="test")
 
         self.assertEqual(sonuc, {})
-        self.assertEqual(post.call_count, 3, "5xx tekrar denenebilir sayilir (K-3 kapsami)")
+        self.assertEqual(post.call_count, 3, "API hatasi ile 5xx tekrar denenebilir")
+
+    def test_http_500_bos_govele_tek_deneme(self):
+        """Govdesiz 5xx: istek islenebilir; yeniden gonderilmez."""
+        with mock.patch.object(
+            facebook.requests, "post", return_value=self._yanit(500, None, "")
+        ) as post:
+            sonuc = facebook._post_with_retry(url="https://ornek.test/x", data={}, context="test")
+
+        self.assertTrue(sonuc.get("_ambiguous"))
+        self.assertEqual(post.call_count, 1, "govele gore 5xx tekrar gonderilmemeli")
+        self.assertEqual(self.uykular, [], "belge beklenmemeli")
 
     def test_http_429_tekrar_denenir(self):
         with mock.patch.object(
@@ -160,8 +188,8 @@ class FacebookK3Testleri(_AgTemel):
         self.assertTrue(facebook._should_retry_response({"error": {"message": "temporary problem"}}))
         self.assertTrue(facebook._should_retry_response({"error": {"message": "rate limit hit"}}))
 
-    def test_yayin_cagrisi_da_ayni_retry_sarmalini_kullanir(self):
-        """post_photo -> _post_with_retry: yayin yolu da K-3'ten etkilenir."""
+    def test_yayin_cagrisi_read_timeout_tek_deneme(self):
+        """post_photo -> read timeout: yayin istegi tekrar gonderilmez."""
         import tempfile
         from pathlib import Path
 
@@ -169,12 +197,13 @@ class FacebookK3Testleri(_AgTemel):
             gorsel = Path(tmp) / "a.jpg"
             gorsel.write_bytes(b"x")
             with mock.patch.object(
-                facebook.requests, "post", side_effect=requests.exceptions.Timeout("zaman asimi")
+                facebook.requests, "post", side_effect=requests.exceptions.ReadTimeout("zaman asimi")
             ) as post:
                 sonuc = facebook.post_photo(str(gorsel), "metin")
 
-        self.assertIsNone(sonuc)
-        self.assertEqual(post.call_count, 3, "yayin istegi de 3 kez gonderilir (K-3)")
+        self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
+        self.assertEqual(post.call_count, 1, "yayin istegi read timeout'tan sonra tekrar gonderilmemeli")
+        self.assertEqual(self.uykular, [], "belge beklenmemeli")
 
 
 class ThreadsK3Testleri(_AgTemel):

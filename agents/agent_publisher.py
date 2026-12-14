@@ -212,6 +212,57 @@ def _record_posted(article: dict, post_id: str, image_source: str, image_count: 
         log(f"Kayit guncellenirken hata: {exc}", "WARNING")
 
 
+def _is_ambiguous_publish_result(value) -> bool:
+    """Platformun yayin sonucunu belirsiz olarak isaretleyip ise True doner."""
+    marker = getattr(fb_platform, "AMBIGUOUS_PUBLISH", None)
+    return marker is not None and value is marker
+
+
+def _record_ambiguous_publish(
+    article: dict,
+    image_source: str,
+    image_count: int,
+    hook: str = "",
+) -> None:
+    """Belirsiz Facebook sonucunu yayin gecmisinde ayri bir kayit olarak tutar.
+
+    Gorunur yayin oluşmus olabilir; bu nedenle ayni haberin sonraki calismada
+    yeniden secilmesi engellenmelidir. Günluk paylasim sayaci ve haftalik
+    basari istatistikinde kesin basarili sayilmaz; kayit yalnizca tekrar
+    kontrolü ve bildirim icin kullanilir.
+    """
+    if not _is_persist_state_enabled():
+        return
+    try:
+        posted_data = get_posted_news()
+        record = _build_new_post_record(article, "", image_source, image_count, hook=hook)
+        record["ambiguous"] = True
+        record["outcome"] = "ambiguous"
+        record["fb_post_id"] = ""
+
+        posts_list = posted_data.get("posts", [])
+        if not isinstance(posts_list, list):
+            posts_list = []
+        fingerprint = record.get("topic_fingerprint", "")
+        url = record.get("url", "")
+        for existing in posts_list:
+            if not isinstance(existing, dict) or not existing.get("ambiguous"):
+                continue
+            if fingerprint and existing.get("topic_fingerprint") == fingerprint:
+                return
+            if url and existing.get("url") and existing.get("url") == url:
+                return
+        posts_list.append(record)
+        posted_data["posts"] = posts_list
+        save_posted_news(posted_data)
+        log(
+            "Belirsiz Facebook yayini kaydedildi: "
+            f"{article.get('title', '')[:60]} (ayni haber tekrar gonderilmeyecek)"
+        )
+    except Exception as exc:
+        log(f"Belirsiz yayin kaydedilirken hata: {exc}", "WARNING")
+
+
 def _collect_valid_image_paths(image_output: dict) -> list[str]:
     collected: list[str] = []
     seen_keys: set[str] = set()
@@ -264,6 +315,13 @@ def _try_post_multi_photos(image_paths: list[str], post_text_content: str) -> Op
         fn = getattr(fb_platform, fn_name, None)
         if callable(fn):
             result = _try_call_multi_fn(fn, image_paths, post_text_content)
+            if _is_ambiguous_publish_result(result):
+                log(
+                    "[PUBLISH] Facebook coklu gorsel sonucu belirsiz; "
+                    "tek gorsel/metin yedek akislar denenmiyor.",
+                    "WARNING",
+                )
+                return result
             if result:
                 return result
     return None
@@ -287,10 +345,14 @@ def _publish_to_facebook(article: dict, post_text_content: str, image_paths: lis
     image_count = len(image_paths)
     if image_count >= 2:
         post_id = _try_post_multi_photos(image_paths, post_text_content)
+        if _is_ambiguous_publish_result(post_id):
+            return post_id
         if post_id:
             return post_id
     if image_count >= 1:
         post_id = _try_post_single_photo(image_paths[0], post_text_content)
+        if _is_ambiguous_publish_result(post_id):
+            return post_id
         if post_id:
             return post_id
     return _try_post_text_only(post_text_content)
@@ -335,6 +397,8 @@ def _get_platform_emoji(status_dict: dict) -> str:
     """Platform durumuna göre emoji döndürür."""
     if not status_dict.get("enabled", True):
         return "➖"  # Kapalı
+    if status_dict.get("ambiguous", False):
+        return "⚠️"  # Sonucu belirsiz
     if status_dict.get("success", False):
         return "✅"  # Başarılı
     if not status_dict.get("attempted", False):
@@ -366,9 +430,15 @@ def _send_telegram_notification(
     heading = {
         "success": "🚀 Paylaşım yapıldı!",
         "partial_success": "⚠️ Kısmi yayın başarısı.",
+        "ambiguous": "⚠️ Sonucu belirsiz: yayın oluşmuş olabilir.",
         "failed": "❌ Doğrulanmış yayın yok.",
         "test": "🧪 Test tamamlandı: gerçek yayın yapılmadı.",
     }[outcome] + "\n\n"
+    if platform_results.get("facebook", {}).get("ambiguous"):
+        heading += (
+            "⚠️ Facebook yayın sonucu belirsiz: istek işlenmiş olabilir; "
+            "ayni haber tekrar gönderilmeyecek.\n\n"
+        )
     if not result_saved:
         heading += "⚠️ Yayın sonucu pipeline.json dosyasına kaydedilemedi.\n"
         heading += "\n"
@@ -517,7 +587,25 @@ def run() -> bool:
         if not all_test_mode and not fb_test_mode:
             fb_result["attempted"] = True
             try:
-                fb_result["id"] = _real_post_id(_publish_to_facebook(article, post_text_content, image_paths))
+                publish_result = _publish_to_facebook(article, post_text_content, image_paths)
+                if _is_ambiguous_publish_result(publish_result):
+                    # Istek sunucu tarafinda islenebilir; ayni icerik icin
+                    # tek gorsel/metin yedegi veya tekrar deneme yapilmaz.
+                    fb_result["ambiguous"] = True
+                    fb_result["error"] = "ambiguous_result"
+                    log(
+                        "[PUBLISH] Facebook sonucu belirsiz: yayin olusmus olabilir; "
+                        "ayni haber tekrar gidenmeyecek.",
+                        "WARNING",
+                    )
+                    _record_ambiguous_publish(
+                        article,
+                        final_image_source,
+                        final_image_count,
+                        hook=_extract_hook(post_text_content),
+                    )
+                else:
+                    fb_result["id"] = _real_post_id(publish_result)
             except Exception as exc:
                 fb_result["error"] = f"exception:{exc}"
             if fb_result["id"]:
@@ -527,7 +615,7 @@ def run() -> bool:
                 final_image_count = len(image_paths)
                 _record_posted(article, fb_result["id"], final_image_source, final_image_count, hook=_extract_hook(post_text_content))
                 _record_shared_variant_cooldowns(article)
-            else:
+            elif not fb_result.get("ambiguous"):
                 fb_result["error"] = fb_result["error"] or "publish_failed"
                 log("[PUBLISH] Facebook paylasimi basarisiz!", "ERROR")
 
@@ -646,11 +734,17 @@ def run() -> bool:
         attempted = [result for result in platform_results.values() if result["attempted"]]
         success = any(result["success"] for result in attempted)
         partial = success and not all(result["success"] for result in attempted)
-        outcome = ("partial_success" if partial else "success") if success else ("failed" if attempted else "test")
+        if success:
+            outcome = "partial_success" if partial else "success"
+        elif fb_result.get("ambiguous"):
+            outcome = "ambiguous"
+        else:
+            outcome = "failed" if attempted else "test"
         output = {
             "success": success,
             "outcome": outcome,
             "partial_success": partial,
+            "ambiguous": bool(fb_result.get("ambiguous")),
             "post_id": fb_result["id"] or None,
             "story_status": story_status,
             "platform_results": platform_results,
