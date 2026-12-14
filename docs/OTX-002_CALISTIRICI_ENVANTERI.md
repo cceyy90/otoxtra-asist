@@ -1,6 +1,7 @@
 # OTX-002: Yayın Yapabilen Tüm Çalıştırıcıların Envanteri
 
-**Kapsam:** `docs/VPS_MIGRATION_MASTER_PLAN.md` §7.1 ve OTX-002 kartı.  
+**Kapsam:** Yayın yapabilen çalıştırıcılar ve OTX-002 envanteri.
+
 **Amaç:** VPS kesimi öncesinde paralel/çift yayın riskini sıfırlamak için yayın yapabilen tüm çalıştırıcıları, tetikleyicileri ve secret konumlarını tek tek belgelemek.  
 **Not:** Bu belge yalnızca envanter ve durum tespiti içerir; çalışan sistemler kapatılmamış veya silinmemiştir. Secret değerleri okunmamış, yazdırılmamış ve değiştirilmemiştir.
 

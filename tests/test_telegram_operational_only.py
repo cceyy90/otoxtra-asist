@@ -107,9 +107,9 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
                 message = notify.call_args.args[0]
                 if test_mode:
                     self.assertIn('gerçek yayın yapılmadı', message)
-                    self.assertNotIn('Paylaşım Yapıldı', message)
+                    self.assertNotIn('paylaşım yapıldı', message.casefold())
                 else:
-                    self.assertIn('Paylaşım Yapıldı', message)
+                    self.assertIn('paylaşım yapıldı', message.casefold())
             return calls
 
     def test_platform_paths_and_operational_notification_are_preserved(self):

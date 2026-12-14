@@ -719,20 +719,27 @@ def remove_already_posted(articles: list[dict]) -> list[dict]:
             passed.append(article)
     return passed
 
-def apply_shared_variant_cooldown_filter(articles: list[dict]) -> list[dict]:
+def apply_shared_variant_cooldown_filter(articles: list[dict], metrics: dict | None = None) -> list[dict]:
     settings = load_config("settings")
     news_cfg = settings.get("news", {}) if isinstance(settings, dict) else {}
     cooldown_hours = _read_int_env("SHARED_VARIANT_COOLDOWN_HOURS", _safe_int(news_cfg.get("shared_variant_cooldown_hours", 48), 48))
-    if cooldown_hours <= 0: return articles
+    if cooldown_hours <= 0:
+        if metrics is not None:
+            metrics.update(normal_out=len(articles), normal_status="skipped")
+        return articles
     posted_data = get_posted_news()
     passed = [article for article in articles if not is_shared_variant_in_cooldown(article.get("link", ""), article.get("title", ""), posted_data, cooldown_hours)]
     log(f"pipeline.shared_variant_cooldown: {len(articles)} -> {len(passed)} (hours={cooldown_hours})")
+    if metrics is not None:
+        metrics.update(normal_out=len(passed), normal_status="executed", normal_hours=cooldown_hours)
     
     # Fallback: Eğer tüm haberler cooldown yüzünden elendiyse, en eski paylaşımı baz alarak gevşetme yap
     if not passed and articles:
         log(f"shared_variant_cooldown fallback: tum haberler elendi ({len(articles)}), daha eski cooldown'lar kontrol ediliyor", "WARNING")
         relaxed_hours = max(24, cooldown_hours // 2)
         passed_relaxed = [article for article in articles if not is_shared_variant_in_cooldown(article.get("link", ""), article.get("title", ""), posted_data, relaxed_hours)]
+        if metrics is not None:
+            metrics["internal_relaxed"] = {"status": "executed", "hours": relaxed_hours, "out": len(passed_relaxed)}
         if passed_relaxed:
             log(f"shared_variant_cooldown fallback: {len(passed_relaxed)} haber kurtarıldı (relaxed_hours={relaxed_hours})", "WARNING")
             return passed_relaxed
@@ -859,12 +866,14 @@ def _publisher_article_from_cache(item: dict) -> dict:
 def fetch_and_filter_news() -> tuple[list[dict], dict]:
     articles = [_publisher_article_from_cache(item) for item in read_articles()]
     source_health = latest_source_health()
-    metrics = {"found": len(articles), "after_keyword": 0, "after_time": 0, "after_posted": 0, "after_duplicate": 0}
+    metrics = {"found": len(articles), "after_keyword": 0, "after_time": 0, "after_posted": 0, "after_shared_variant_cooldown": 0, "after_duplicate": 0,
+               "stage_status": {name: "skipped" for name in ("keyword", "time", "posted", "cooldown", "duplicate")}}
     if not articles:
         source_health["_metrics"] = metrics
         return [], source_health
     log(f"pipeline.fetch: {len(articles)}")
 
+    metrics["stage_status"]["keyword"] = "executed"
     articles = apply_keyword_filter(articles)
     metrics["after_keyword"] = len(articles)
     if not articles:
@@ -874,6 +883,7 @@ def fetch_and_filter_news() -> tuple[list[dict], dict]:
     log(f"pipeline.keyword: {len(articles)}")
 
     original_after_keyword = list(articles)
+    metrics["stage_status"]["time"] = "executed"
     articles = apply_time_filter(articles)
     if not articles:
         settings = load_config("settings")
@@ -892,26 +902,37 @@ def fetch_and_filter_news() -> tuple[list[dict], dict]:
     log(f"pipeline.time: {len(articles)}")
 
     if not _is_test_mode():
+        metrics["stage_status"]["posted"] = "executed"
         before_posted = len(articles)
         articles = remove_already_posted(articles)
         log(f"pipeline.posted: {before_posted} -> {len(articles)}")
-        before_cooldown = len(articles)
-        articles = apply_shared_variant_cooldown_filter(articles)
         metrics["after_posted"] = len(articles)
-        metrics["after_shared_variant_cooldown"] = len(articles)
+        cooldown_input = list(articles)
+        before_cooldown = len(cooldown_input)
+        cooldown_metrics = {"input": before_cooldown, "normal_status": "skipped", "normal_out": None,
+                            "internal_relaxed": {"status": "skipped"}, "outer_relaxed": {"status": "skipped"}, "final_out": None}
+        metrics["cooldown"] = cooldown_metrics
+        metrics["stage_status"]["cooldown"] = "executed"
+        articles = apply_shared_variant_cooldown_filter(cooldown_input, cooldown_metrics)
         # Fallback: Eğer cooldown tüm haberleri elerse, relaxed modda tekrar dene
         if not articles and before_cooldown > 0:
             log(f"pipeline.shared_variant_cooldown exhausted candidates: {before_cooldown} -> 0, relaxed fallback deneniyor", "WARNING")
             relaxed_cooldown_hours = max(24, _read_int_env("SHARED_VARIANT_COOLDOWN_HOURS", 48) // 2)
             posted_data = get_posted_news()
-            passed_relaxed = [article for article in original_after_keyword if not is_shared_variant_in_cooldown(article.get("link", ""), article.get("title", ""), posted_data, relaxed_cooldown_hours)]
+            passed_relaxed = [article for article in cooldown_input if not is_shared_variant_in_cooldown(article.get("link", ""), article.get("title", ""), posted_data, relaxed_cooldown_hours)]
+            cooldown_metrics["outer_relaxed"] = {"status": "executed", "hours": relaxed_cooldown_hours, "out": len(passed_relaxed)}
             if passed_relaxed:
                 log(f"shared_variant_cooldown relaxed fallback: {len(passed_relaxed)} haber kurtarıldı (hours={relaxed_cooldown_hours})", "WARNING")
                 articles = passed_relaxed
             else:
+                cooldown_metrics["final_out"] = 0
+                metrics["after_shared_variant_cooldown"] = 0
                 source_health["_metrics"] = metrics
                 return [], source_health
+        cooldown_metrics["final_out"] = len(articles)
+        metrics["after_shared_variant_cooldown"] = len(articles)
 
+    metrics["stage_status"]["duplicate"] = "executed"
     before_dup = len(articles)
     articles = remove_duplicates(articles)
     metrics["after_duplicate"] = len(articles)

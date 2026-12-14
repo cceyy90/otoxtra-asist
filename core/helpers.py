@@ -147,9 +147,11 @@ def _extract_keywords_from_title(title: str, min_len: int = 4) -> Set[str]:
     words = re.findall(r"[a-z0-9]+", title_lower)
     return {w for w in words if len(w) >= min_len and _normalize_token(w) not in _NORMALIZED_STOP_WORDS}
 
-def is_duplicate_article(article1: Dict[str, Any], article2: Dict[str, Any]) -> bool:
+def is_duplicate_article(article1: Dict[str, Any], article2: Dict[str, Any],
+                         settings: Optional[Dict[str, Any]] = None) -> bool:
     try:
-        settings = load_config("settings")
+        if settings is None:
+            settings = load_config("settings")
         dup_settings = settings.get("duplicate_detection", {})
         title_threshold = dup_settings.get("title_similarity_threshold", 0.45)
         keyword_threshold = dup_settings.get("keyword_overlap_threshold", 0.40)
@@ -427,7 +429,7 @@ def is_topic_already_posted(fingerprint: str, posted_data: Dict[str, Any], simil
             return True
     return False
 
-def _get_posted_check_thresholds() -> Tuple[float, float]:
+def _get_posted_check_thresholds(settings: Optional[Dict[str, Any]] = None) -> Tuple[float, float]:
     """Paylasilmis-haber kontrolu icin (title, fingerprint) benzerlik esikleri.
 
     Eski 0.45/0.45 esikleri 30 gunluk gecmis uzerinde FARKLI haberleri bile
@@ -448,7 +450,8 @@ def _get_posted_check_thresholds() -> Tuple[float, float]:
     title_threshold = 0.62
     fp_threshold = 0.60
     try:
-        settings = load_config("settings")
+        if settings is None:
+            settings = load_config("settings")
         dup_settings = settings.get("duplicate_detection", {})
         t = float(dup_settings.get("posted_title_similarity_threshold", title_threshold))
         f = float(dup_settings.get("posted_fingerprint_similarity_threshold", fp_threshold))
@@ -460,8 +463,9 @@ def _get_posted_check_thresholds() -> Tuple[float, float]:
         pass
     return title_threshold, fp_threshold
 
-def is_already_posted(url: str, title: str, posted_data: Dict[str, Any]) -> bool:
-    title_threshold, fp_threshold = _get_posted_check_thresholds()
+def is_already_posted(url: str, title: str, posted_data: Dict[str, Any],
+                      settings: Optional[Dict[str, Any]] = None) -> bool:
+    title_threshold, fp_threshold = _get_posted_check_thresholds(settings)
     fingerprint = generate_topic_fingerprint(title)
     for post in posted_data.get("posts", []):
         posted_url = post.get("url", "") or post.get("original_url", "")
