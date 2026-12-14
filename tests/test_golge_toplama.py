@@ -23,6 +23,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -459,7 +460,25 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
                         msg="ic alarm sert sinirden once devreye girmeli")
 
         # Timer araligi: 2 saatte bir (cift saatlerde :50) - turlar ust uste binmez
-        self.assertEqual(timer.get("Timer", "OnCalendar"), "*-*-* 0-22/2:50:00")
+        takvim = timer.get("Timer", "OnCalendar")
+        # Istenen metin bicimini degil, systemd'nin gercek hesapladigi
+        # 24 saatlik programi ve ertesi gune gecisi dogrula.
+        sonuc = subprocess.run(
+            ["systemd-analyze", "calendar", "--iterations=13",
+             "--base-time=2026-12-13 23:59:59 UTC", takvim],
+            capture_output=True, text=True, timeout=15,
+            env={**os.environ, "TZ": "UTC", "LC_ALL": "C", "SYSTEMD_COLORS": "0"},
+        )
+        self.assertEqual(sonuc.returncode, 0, msg=sonuc.stderr)
+        zamanlar = re.findall(
+            r"(?m)^\s*(?:Next elapse|Iter\.\s*#\d+):\s+\w+\s+"
+            r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+UTC\b",
+            sonuc.stdout,
+        )
+        beklenen = [datetime(2026, 12, 14, saat, 50).strftime("%Y-%m-%d %H:%M:%S")
+                    for saat in range(0, 24, 2)]
+        beklenen.append("2026-12-15 00:50:00")
+        self.assertEqual(zamanlar, beklenen, msg=sonuc.stdout)
         self.assertLess(sert_dk * 60, 2 * 3600,
                         msg="sert sinir timer araligindan kisa olmali")
 
