@@ -175,7 +175,8 @@ class PublisherPoolTests(unittest.TestCase):
         with patch.dict(os.environ, {"TEST_MODE": "true"}), \
              patch.object(agent_fetcher, "load_config", side_effect=self.publisher_config):
             self.assertEqual(agent_fetcher.fetch_and_filter_news()[0], [])
-        self.assertEqual(len(list(Path(self.tmp.name).glob("news_cache.json.corrupt.*"))), 1)
+        self.assertEqual(Path(self.cache_path).read_text(encoding="utf-8"), "{broken")
+        self.assertEqual(list(Path(self.tmp.name).glob("news_cache.json.corrupt.*")), [])
 
     def test_collector_health_reaches_publisher_telegram_alert_with_existing_dedup(self):
         health = {"X account": {"status": "error", "html": {

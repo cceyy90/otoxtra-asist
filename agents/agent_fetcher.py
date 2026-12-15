@@ -16,7 +16,7 @@ from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
-from core.news_cache import read_articles
+from core.news_cache import read_articles, write_observed_variants
 from core.shadow_metrics import latest_source_health
 from core.helpers import (
     _fingerprint_similarity, clean_html, generate_topic_fingerprint,
@@ -821,7 +821,7 @@ def _collect_source_variants(group: list[dict], best: dict) -> list[dict]:
                 current[field] = variant[field]
     return variants
 
-def remove_duplicates(articles: list[dict]) -> list[dict]:
+def remove_duplicates(articles: list[dict], observations=None) -> list[dict]:
     if len(articles) <= 1: return articles
     used = [False] * len(articles)
     groups = []
@@ -838,6 +838,11 @@ def remove_duplicates(articles: list[dict]) -> list[dict]:
     unique = []
     for group in groups:
         best = max(group, key=lambda a: _PRIORITY_ORDER.get(a.get("source_priority", "low"), 0))
+        if observations is not None and len(group) > 1:
+            try:
+                observations.append((best, group))
+            except Exception as exc:
+                log(f"[NEWS_CACHE] Gozlem toplanamadi: {exc}", "WARNING")
         variants = _collect_source_variants(group, best)
         has_inherited_variants = any(
             isinstance(article.get("source_variants"), (list, tuple)) for article in group
@@ -876,6 +881,7 @@ def _detect_trends(articles: list[dict]) -> list[dict]:
 def _publisher_article_from_cache(item: dict) -> dict:
     """Cache şemasını mevcut fetch/filter/publish haber sözleşmesine dönüştürür."""
     article = dict(item)
+    article.pop("observed_source_variants", None)
     article["link"] = str(item.get("url") or item.get("link") or "")
     article["published"] = str(item.get("published_at") or item.get("published") or "")
     source = str(item.get("source") or item.get("source_name") or "")
@@ -890,7 +896,13 @@ def _publisher_article_from_cache(item: dict) -> dict:
 
 
 def fetch_and_filter_news() -> tuple[list[dict], dict]:
-    articles = [_publisher_article_from_cache(item) for item in read_articles()]
+    articles = []
+    provenance = {}
+    for item in read_articles():
+        article = _publisher_article_from_cache(item)
+        articles.append(article)
+        if hasattr(item, "cache_key") and hasattr(item, "cache_snapshot"):
+            provenance[id(article)] = (item.cache_key, item.cache_snapshot)
     source_health = latest_source_health()
     metrics = {"found": len(articles), "after_keyword": 0, "after_time": 0, "after_posted": 0, "after_shared_variant_cooldown": 0, "after_duplicate": 0,
                "stage_status": {name: "skipped" for name in ("keyword", "time", "posted", "cooldown", "duplicate")}}
@@ -960,7 +972,30 @@ def fetch_and_filter_news() -> tuple[list[dict], dict]:
 
     metrics["stage_status"]["duplicate"] = "executed"
     before_dup = len(articles)
-    articles = remove_duplicates(articles)
+    observations = []
+    if provenance:
+        articles = remove_duplicates(articles, observations=observations)
+        try:
+            updates = []
+            for best, group in observations:
+                identity = provenance.get(id(best))
+                if not identity:
+                    continue
+                best_url = str(best.get("link") or best.get("url") or "").strip()
+                variants = []
+                for member in group:
+                    url = str(member.get("link") or member.get("url") or "").strip()
+                    if url and url != best_url:
+                        variants.append({"url": url, "title": member.get("title") or "",
+                                         "source": member.get("source_name") or member.get("source") or ""})
+                if variants:
+                    updates.append((*identity, variants))
+            if updates:
+                write_observed_variants(updates)
+        except Exception as exc:
+            log(f"[NEWS_CACHE] Gozlem kaydedilemedi: {exc}", "WARNING")
+    else:
+        articles = remove_duplicates(articles)
     metrics["after_duplicate"] = len(articles)
     log(f"pipeline.duplicate: {before_dup} -> {len(articles)}")
 
