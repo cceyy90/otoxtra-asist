@@ -248,7 +248,9 @@ class FacebookMultipartAkisTestleri(_AgTemel):
     requests kodlayicisiyla hazirlar: her cagri dosyayi uretimdeki gibi sonuna
     kadar tuketir. Icerik karsilastirmalari bayt duzeyindedir.
 
-    K-3 / OTX-210 (mukerrer yayin riski) bu testlerin konusu DEGILDIR.
+    Yeniden denenebilirlik OTX-210'un tanimladigidir (baglanti kurulmadan
+    onceki hatalar, 429, kod 4/17/32/613); bu testler yalnizca basa alma
+    davranisini dogrular, OTX-210'un siniflandirmasini degistirmez.
     """
 
     URL = "https://graph.facebook.com/v1/page-1/photos"
@@ -320,7 +322,8 @@ class FacebookMultipartAkisTestleri(_AgTemel):
 
     def test_post_photo_ikinci_denemede_dosyanin_tamami_yeniden_gonderilir(self):
         """Ilk istek gecici hata dondurur; ikinci istek dosyayi bos degil TAM gonderir."""
-        gecici_hata = {"error": {"code": 2, "message": "Please try again later"}}
+        # Kod 4: OTX-210'da kesin yeniden denenebilir (kod 1/2 belirsizdir).
+        gecici_hata = {"error": {"code": 4, "message": "Application request limit reached"}}
         istekler, post = self._tuketen_post(
             [
                 self._yanit(500, gecici_hata, "gecici"),
@@ -366,10 +369,11 @@ class FacebookMultipartAkisTestleri(_AgTemel):
 
     def test_her_denemeden_once_basa_alinir_ve_dosya_kapatilmaz(self):
         """Basa alma yalniz ikinci degil HER denemeden once yapilir; dosya cagiranindir."""
+        # OTX-210'da kesin yeniden denenebilir hatalar: ConnectTimeout ve kod 4.
         istekler, post = self._tuketen_post(
             [
-                requests.exceptions.ConnectionError("baglanti koptu"),
-                self._yanit(503, {}, "gecici"),
+                requests.exceptions.ConnectTimeout("baglanti kurulamadi"),
+                self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"),
                 self._yanit(200, {"id": "foto-1"}),
             ]
         )
@@ -410,7 +414,7 @@ class FacebookMultipartAkisTestleri(_AgTemel):
             with self.subTest(bicim=ad):
                 akis = io.BytesIO(self.ICERIK)
                 istekler, post = self._tuketen_post(
-                    [self._yanit(500, {}, "gecici"), self._yanit(200, {"id": "foto-1"})]
+                    [self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"), self._yanit(200, {"id": "foto-1"})]
                 )
                 with mock.patch.object(facebook.requests, "post", side_effect=post):
                     sonuc = facebook._post_with_retry(
@@ -434,7 +438,7 @@ class FacebookMultipartAkisTestleri(_AgTemel):
             with self.subTest(bicim=ad):
                 files = {"source": deger}
                 istekler, post = self._tuketen_post(
-                    [self._yanit(500, {}, "gecici"), self._yanit(200, {"id": "foto-1"})]
+                    [self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"), self._yanit(200, {"id": "foto-1"})]
                 )
                 with mock.patch.object(facebook.requests, "post", side_effect=post) as sahte:
                     sonuc = facebook._post_with_retry(
@@ -449,7 +453,7 @@ class FacebookMultipartAkisTestleri(_AgTemel):
         """Metin/feed istekleri: cagri bicimi, govde, deneme sayisi ve bekleme ayni."""
         veri = {"message": "metin", "access_token": "tok-1"}
         with mock.patch.object(
-            facebook.requests, "post", side_effect=requests.exceptions.Timeout("zaman asimi")
+            facebook.requests, "post", side_effect=requests.exceptions.ConnectTimeout("baglanti kurulamadi")
         ) as post:
             sonuc = facebook._post_with_retry(url=self.URL, data=veri, files=None, context="test")
 
@@ -460,7 +464,10 @@ class FacebookMultipartAkisTestleri(_AgTemel):
 
         self.uykular.clear()
         istekler, post = self._tuketen_post(
-            [self._yanit(500, {}, "gecici"), self._yanit(200, {"id": "page-1_7"})]
+            [
+                self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"),
+                self._yanit(200, {"id": "page-1_7"}),
+            ]
         )
         with mock.patch.object(facebook.requests, "post", side_effect=post):
             self.assertEqual(facebook.post_text("metin"), "page-1_7")
@@ -484,7 +491,7 @@ class FacebookMultipartAkisTestleri(_AgTemel):
 
         def _post(*_a, **_k):
             dosya.close()
-            raise requests.exceptions.Timeout("zaman asimi")
+            raise requests.exceptions.ConnectTimeout("baglanti kurulamadi")
 
         with mock.patch.object(facebook.requests, "post", side_effect=_post) as post, \
              mock.patch.object(facebook, "log") as log:
@@ -535,10 +542,10 @@ class FacebookMultipartAkisTestleri(_AgTemel):
         """Akis yeniden baslatilamiyorsa retry yok: bos/yarim dosyali ikinci istek ASLA gitmez."""
         veri = self.ICERIK[-4096:]
         gecici_hatalar = {
-            "zaman asimi": lambda: requests.exceptions.Timeout("zaman asimi"),
-            "http 503": lambda: self._yanit(503, {}, "gecici"),
-            "gecici api hatasi": lambda: self._yanit(
-                500, {"error": {"code": 2, "message": "Please try again later"}}, "gecici"
+            "baglanti kurulmadan hata": lambda: requests.exceptions.ConnectTimeout("baglanti kurulamadi"),
+            "http 429": lambda: self._yanit(429, {}, "cok fazla istek"),
+            "kesin gecici api hatasi": lambda: self._yanit(
+                500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"
             ),
         }
         for hata_adi, hata in gecici_hatalar.items():
