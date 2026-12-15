@@ -249,6 +249,52 @@ def _connection_error_definitely_not_sent(exc: Exception) -> bool:
     return False
 
 
+def _rewind_multipart_files(files: dict | None, allow_unseekable: bool = False) -> None:
+    """Multipart dosya akislarini HTTP denemesinden once basa alir.
+
+    requests, `files` icindeki dosya akisini bulundugu konumdan okur ve
+    kendisi basa almaz; ayni dosya nesnesi yeniden denemede tekrar verilirse
+    akis sonda kalir ve dosya bos gonderilir.
+
+    `files` dict olmalidir; deger olarak requests'in dosya bicimleri desteklenir:
+      dosya | (ad, dosya) | (ad, dosya, icerik_turu) | (ad, dosya, icerik_turu, basliklar)
+    `dosya` bir akis degilse (str/bytes/bytearray/None) dokunulmaz.
+
+    `allow_unseekable=True` yalniz ilk istekten once kullanilir: acik ama basa
+    alinamayan akis (boru, `seek`'i olmayan nesne) hata sayilmaz ve bulundugu
+    konumdan bir kez gonderilebilir. Yeniden denemede ayni icerik garanti
+    edilemedigi icin boyle bir akis reddedilir.
+
+    Dosyayi acmaz ve kapatmaz; sahiplik cagiranda kalir. Desteklenmeyen
+    bicimde, kapali akista ya da basa alinamayan akista ValueError firlatir.
+    """
+    if not files:
+        return
+    if not isinstance(files, dict):
+        raise ValueError(f"desteklenmeyen files bicimi: {type(files).__name__}")
+
+    for field, value in files.items():
+        stream = value
+        if isinstance(value, (tuple, list)):
+            if not 2 <= len(value) <= 4:
+                raise ValueError(
+                    f"alan={field} desteklenmeyen dosya tuple uzunlugu: {len(value)}"
+                )
+            stream = value[1]
+
+        if not hasattr(stream, "read"):
+            continue
+
+        try:
+            stream.seek(0)
+        except Exception as exc:
+            if allow_unseekable and not getattr(stream, "closed", False):
+                continue
+            raise ValueError(
+                f"alan={field} dosya akisi basa alinamadi: {type(exc).__name__}: {exc}"
+            ) from exc
+
+
 def _post_with_retry(
     url: str,
     data: dict,
@@ -268,6 +314,19 @@ def _post_with_retry(
     HTTP katmanini kapsar.
     """
     last_error = ""
+
+    # Ilk istekten once: kapali akista ya da desteklenmeyen bicimde gonderilecek
+    # bir sey yoktur; istek gonderilmez. Acik ama basa alinamayan akis (boru vb.)
+    # ise onceki davranistaki gibi bulundugu konumdan bir kez gonderilir.
+    try:
+        _rewind_multipart_files(files, allow_unseekable=True)
+    except Exception as exc:
+        log(
+            f"{context} multipart dosyasi hazirlanamadi (attempt 1/{_RETRY_ATTEMPTS}). "
+            f"Istek gonderilmedi, yeniden deneme yapilmayacak: {exc}",
+            "ERROR",
+        )
+        return {}
 
     for attempt in range(1, _RETRY_ATTEMPTS + 1):
         try:
@@ -386,6 +445,21 @@ def _post_with_retry(
             last_error = f"unexpected_error: {exc}"
 
         if attempt < _RETRY_ATTEMPTS:
+            # Yeniden deneme ancak dosyanin tamami yeniden gonderilebiliyorsa
+            # yapilir. Akis basa alinamiyorsa bos/yarim dosya yollamak yerine
+            # beklemeden durulur.
+            try:
+                _rewind_multipart_files(files)
+            except Exception as exc:
+                log(
+                    f"{context} multipart dosyasi hazirlanamadi "
+                    f"(attempt {attempt + 1}/{_RETRY_ATTEMPTS}). "
+                    f"Istek gonderilmedi, yeniden deneme yapilmayacak: {exc} "
+                    f"(son_hata={last_error})",
+                    "ERROR",
+                )
+                return {}
+
             wait_seconds = _RETRY_BASE_WAIT_SECONDS * (2 ** (attempt - 1))
             log(f"{context} retry_wait={wait_seconds:.1f}s", "INFO")
             time.sleep(wait_seconds)

@@ -21,8 +21,16 @@ OTX-210 sonrasi davranis:
 
 OTX-210'in tam kapsamli yayin yolu testleri (coklu gorsel, story, yayinlanmamis
 upload) `tests/test_ambiguous_publish.py` dosyasinda yer alir.
+
+Ek (PR #26): `FacebookMultipartAkisTestleri` yukaridaki kayittan ayridir; bir
+duzeltmenin regresyon testidir (multipart dosya akisi her HTTP denemesinden
+once basa alinir). K-3'e dokunmaz: deneme sayisi ve bekleme sureleri aynidir;
+yeniden denenebilir hata kumesi OTX-210'un tanimladigidir, PR #26 bunu
+degistirmez.
 """
+import io
 import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -226,6 +234,359 @@ class FacebookK3Testleri(_AgTemel):
         self.assertIs(sonuc, facebook.AMBIGUOUS_PUBLISH)
         self.assertEqual(post.call_count, 1, "yayin istegi read timeout'tan sonra tekrar gonderilmemeli")
         self.assertEqual(self.uykular, [], "belge beklenmemeli")
+
+
+class FacebookMultipartAkisTestleri(_AgTemel):
+    """PR #26: multipart dosya akisi her HTTP denemesinden once basa alinir.
+
+    Uretim bulgusu (14 Aralik 2026, 08:00-09:00): gorsel yuklemede ilk istegin
+    ardindan `code=324 Requires upload file`. Kok neden adayi: `_post_with_retry`
+    ayni acik dosya nesnesini her denemede yeniden veriyordu; requests akisi
+    bulundugu konumdan okudugu icin yeniden deneme dosyayi bos gonderiyordu.
+
+    Buradaki `requests.post` sahtesi ag kullanmaz, ama istek govdesini GERCEK
+    requests kodlayicisiyla hazirlar: her cagri dosyayi uretimdeki gibi sonuna
+    kadar tuketir. Icerik karsilastirmalari bayt duzeyindedir.
+
+    Yeniden denenebilirlik OTX-210'un tanimladigidir (baglanti kurulmadan
+    onceki hatalar, 429, kod 4/17/32/613); bu testler yalnizca basa alma
+    davranisini dogrular, OTX-210'un siniflandirmasini degistirmez.
+    """
+
+    URL = "https://graph.facebook.com/v1/page-1/photos"
+    # Tum bayt degerleri + CRLF/tire dizileri: ikili icerik birebir korunmali.
+    ICERIK = bytes(range(256)) * 64 + b"\r\n\r\n--sinir--\r\n"
+
+    _yanit = FacebookK3Testleri._yanit  # ayni sahte yanit kurucusu
+
+    def setUp(self):
+        super().setUp()
+        gecici = tempfile.TemporaryDirectory()
+        self.addCleanup(gecici.cleanup)
+        self.gorsel = os.path.join(gecici.name, "gorsel.jpg")
+        with open(self.gorsel, "wb") as dosya:
+            dosya.write(self.ICERIK)
+
+    def _tuketen_post(self, sonuclar):
+        """Dosyayi tuketen `requests.post` sahtesi: (hazirlanan istekler, sahte)."""
+        istekler = []
+        sonuclar = list(sonuclar)
+
+        def _post(url, data=None, files=None, **_diger):
+            # Gercek requests kodlayicisi `files` akisini sonuna kadar okur;
+            # hata/yanit ancak dosya tuketildikten SONRA doner (uretimdeki sira).
+            istekler.append(requests.Request("POST", url, data=data, files=files).prepare())
+            sonuc = sonuclar.pop(0)
+            if isinstance(sonuc, Exception):
+                raise sonuc
+            return sonuc
+
+        return istekler, _post
+
+    @staticmethod
+    def _parca(istek, alan="source"):
+        """Hazirlanan multipart govdeden `alan` parcasinin ham baytlarini cikarir."""
+        sinir = istek.headers["Content-Type"].split("boundary=", 1)[1].encode("ascii")
+        for parca in istek.body.split(b"--" + sinir):
+            basliklar, _ayrac, govde = parca.partition(b"\r\n\r\n")
+            if f'name="{alan}"'.encode("ascii") in basliklar:
+                return govde[:-2]  # parca sonundaki CRLF
+        return None
+
+    def _dosya_parcalari_esit(self, istekler, beklenenler):
+        """Gonderilen istek sayisini ve her istegin `source` parcasini bayt duzeyinde dogrular.
+
+        Liste yerine istek basina karsilastirilir: buyuk bayt listelerinde
+        `assertEqual` basarisiz olunca difflib ile fark uretir ve dakikalarca
+        surer; boylece bozuk bir degisiklik testi hizla ve kisa mesajla dusurur.
+        """
+        self.assertEqual(len(istekler), len(beklenenler), "gonderilen istek sayisi")
+        for sira, (istek, beklenen) in enumerate(zip(istekler, beklenenler), start=1):
+            self.assertEqual(self._parca(istek), beklenen, f"istek {sira}: dosya parcasi")
+
+    def _gonderilmeden_reddedilir(self, files, hata_parcasi):
+        """Yerel dosya hatasi: HTTP istegi yok, bekleme yok, tek ve acik ERROR, {}."""
+        self.uykular.clear()
+        with mock.patch.object(facebook.requests, "post") as post, \
+             mock.patch.object(facebook, "log") as log:
+            sonuc = facebook._post_with_retry(url=self.URL, data={}, files=files, context="test")
+
+        self.assertEqual(sonuc, {}, "basarisizlik sozlesmesi degismedi: bos sozluk")
+        post.assert_not_called()
+        self.assertEqual(self.uykular, [], "yerel hatada bekleme/yeniden deneme yok")
+        hatalar = [c.args[0] for c in log.call_args_list if c.args[1:] == ("ERROR",)]
+        self.assertEqual(len(hatalar), 1, "tek ve acik ERROR kaydi")
+        self.assertIn(f"attempt 1/{facebook._RETRY_ATTEMPTS}", hatalar[0])
+        self.assertIn(hata_parcasi, hatalar[0])
+        self.assertIn("Istek gonderilmedi", hatalar[0])
+
+    def test_post_photo_ikinci_denemede_dosyanin_tamami_yeniden_gonderilir(self):
+        """Ilk istek gecici hata dondurur; ikinci istek dosyayi bos degil TAM gonderir."""
+        # Kod 4: OTX-210'da kesin yeniden denenebilir (kod 1/2 belirsizdir).
+        gecici_hata = {"error": {"code": 4, "message": "Application request limit reached"}}
+        istekler, post = self._tuketen_post(
+            [
+                self._yanit(500, gecici_hata, "gecici"),
+                self._yanit(200, {"id": "foto-1", "post_id": "page-1_99"}),
+            ]
+        )
+        with mock.patch.object(facebook.requests, "post", side_effect=post):
+            sonuc = facebook.post_photo(self.gorsel, "metin")
+
+        self.assertEqual(sonuc, "page-1_99")
+        self.assertEqual(len(istekler), 2, "gecici hatadan sonra tek yeniden deneme")
+        for sira, istek in enumerate(istekler, start=1):
+            self.assertTrue(istek.url.endswith("/page-1/photos"))
+            self.assertEqual(self._parca(istek), self.ICERIK, f"deneme {sira}: dosya tam gonderilmeli")
+            self.assertEqual(self._parca(istek, "message"), b"metin")
+            self.assertEqual(self._parca(istek, "access_token"), b"tok-1")
+        self.assertEqual(self.uykular, [2.0], "bekleme suresi degismedi")
+
+    def test_post_story_ortak_yukleme_yolu_da_dosyayi_tam_gonderir(self):
+        """post_story -> _upload_unpublished_photo ayni sarmali kullanir; yayin adimi files=None."""
+        istekler, post = self._tuketen_post(
+            [
+                requests.exceptions.Timeout("zaman asimi"),
+                self._yanit(200, {"id": "foto-1"}),
+                self._yanit(200, {"post_id": "story-1"}),
+            ]
+        )
+        with mock.patch.object(facebook.requests, "post", side_effect=post):
+            sonuc = facebook.post_story(self.gorsel)
+
+        self.assertEqual(sonuc, "story-1")
+        self.assertEqual(
+            [istek.url.rsplit("/", 1)[-1] for istek in istekler],
+            ["photos", "photos", "photo_stories"],
+        )
+        for istek in istekler[:2]:
+            self.assertEqual(self._parca(istek), self.ICERIK)
+            self.assertEqual(self._parca(istek, "published"), b"false")
+        yayin = istekler[2]
+        self.assertEqual(yayin.headers["Content-Type"], "application/x-www-form-urlencoded")
+        self.assertEqual(yayin.body, "photo_id=foto-1&access_token=tok-1")
+        self.assertEqual(self.uykular, [2.0])
+
+    def test_her_denemeden_once_basa_alinir_ve_dosya_kapatilmaz(self):
+        """Basa alma yalniz ikinci degil HER denemeden once yapilir; dosya cagiranindir."""
+        # OTX-210'da kesin yeniden denenebilir hatalar: ConnectTimeout ve kod 4.
+        istekler, post = self._tuketen_post(
+            [
+                requests.exceptions.ConnectTimeout("baglanti kurulamadi"),
+                self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"),
+                self._yanit(200, {"id": "foto-1"}),
+            ]
+        )
+        konumlar = []
+
+        with open(self.gorsel, "rb") as dosya:
+            dosya.read(1000)  # cagiran dosyayi okumus olsa da ilk istek bastan gonderilir
+
+            def _post_ve_konum(*args, **kwargs):
+                try:
+                    return post(*args, **kwargs)
+                finally:
+                    konumlar.append(dosya.tell())
+
+            with mock.patch.object(facebook.requests, "post", side_effect=_post_ve_konum):
+                sonuc = facebook._post_with_retry(
+                    url=self.URL, data={"a": "b"}, files={"source": dosya}, context="test"
+                )
+            self.assertFalse(dosya.closed, "dosyayi kapatmak cagiranin isidir")
+
+        self.assertEqual(sonuc, {"id": "foto-1"})
+        self.assertEqual(
+            konumlar, [len(self.ICERIK)] * 3, "her POST (ilki dahil) dosyayi sonuna kadar tuketir"
+        )
+        self._dosya_parcalari_esit(istekler, [self.ICERIK] * 3)
+        self.assertEqual(self.uykular, [2.0, 4.0])
+
+    def test_requests_dosya_bicimleri_her_denemede_tam_gonderilir(self):
+        """Dogrudan dosya nesnesi ve requests'in 2/3/4'lu tuple (veya liste) bicimleri."""
+        bicimler = {
+            "dosya nesnesi": lambda akis: akis,
+            "2'li tuple": lambda akis: ("a.jpg", akis),
+            "3'lu tuple": lambda akis: ("a.jpg", akis, "image/jpeg"),
+            "4'lu tuple": lambda akis: ("a.jpg", akis, "image/jpeg", {"X-Ek": "1"}),
+            "3'lu liste": lambda akis: ["a.jpg", akis, "image/jpeg"],
+        }
+        for ad, kur in bicimler.items():
+            with self.subTest(bicim=ad):
+                akis = io.BytesIO(self.ICERIK)
+                istekler, post = self._tuketen_post(
+                    [self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"), self._yanit(200, {"id": "foto-1"})]
+                )
+                with mock.patch.object(facebook.requests, "post", side_effect=post):
+                    sonuc = facebook._post_with_retry(
+                        url=self.URL, data={"a": "b"}, files={"source": kur(akis)}, context="test"
+                    )
+
+                self.assertEqual(sonuc, {"id": "foto-1"})
+                self._dosya_parcalari_esit(istekler, [self.ICERIK] * 2)
+                self.assertFalse(akis.closed)
+
+    def test_akis_olmayan_dosya_degerleri_oldugu_gibi_iletilir(self):
+        """str/bytes/bytearray/None: tuketilecek akis yok; hata degildir, dokunulmaz."""
+        ornekler = {
+            "bytes": (b"ham-veri", b"ham-veri"),
+            "bytearray": (bytearray(b"ham-veri"), b"ham-veri"),
+            "str": ("ham-veri", b"ham-veri"),
+            "tuple icinde bytes": (("a.jpg", b"ham-veri", "image/jpeg"), b"ham-veri"),
+            "tuple icinde None": (("a.jpg", None), None),
+        }
+        for ad, (deger, beklenen) in ornekler.items():
+            with self.subTest(bicim=ad):
+                files = {"source": deger}
+                istekler, post = self._tuketen_post(
+                    [self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"), self._yanit(200, {"id": "foto-1"})]
+                )
+                with mock.patch.object(facebook.requests, "post", side_effect=post) as sahte:
+                    sonuc = facebook._post_with_retry(
+                        url=self.URL, data={"a": "b"}, files=files, context="test"
+                    )
+
+                self.assertEqual(sonuc, {"id": "foto-1"})
+                self._dosya_parcalari_esit(istekler, [beklenen] * 2)
+                self.assertIs(sahte.call_args.kwargs["files"], files)
+
+    def test_files_none_davranisi_degismez(self):
+        """Metin/feed istekleri: cagri bicimi, govde, deneme sayisi ve bekleme ayni."""
+        veri = {"message": "metin", "access_token": "tok-1"}
+        with mock.patch.object(
+            facebook.requests, "post", side_effect=requests.exceptions.ConnectTimeout("baglanti kurulamadi")
+        ) as post:
+            sonuc = facebook._post_with_retry(url=self.URL, data=veri, files=None, context="test")
+
+        self.assertEqual(sonuc, {})
+        beklenen = mock.call(self.URL, data=veri, files=None, timeout=facebook._REQUEST_TIMEOUT)
+        self.assertEqual(post.call_args_list, [beklenen] * facebook._RETRY_ATTEMPTS)
+        self.assertEqual(self.uykular, [2.0, 4.0])
+
+        self.uykular.clear()
+        istekler, post = self._tuketen_post(
+            [
+                self._yanit(500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"),
+                self._yanit(200, {"id": "page-1_7"}),
+            ]
+        )
+        with mock.patch.object(facebook.requests, "post", side_effect=post):
+            self.assertEqual(facebook.post_text("metin"), "page-1_7")
+
+        self.assertEqual(len(istekler), 2)
+        for istek in istekler:
+            self.assertEqual(istek.headers["Content-Type"], "application/x-www-form-urlencoded")
+            self.assertEqual(istek.body, "message=metin&access_token=tok-1")
+        self.assertEqual(self.uykular, [2.0])
+
+    def test_kapali_dosyada_istek_gonderilmez(self):
+        """Kapali dosya uc kez 'denenmez'; ilk denemeden once acik hatayla durulur."""
+        dosya = open(self.gorsel, "rb")
+        dosya.close()
+        self._gonderilmeden_reddedilir({"source": dosya}, "alan=source dosya akisi basa alinamadi")
+
+    def test_denemeler_arasinda_kapanan_dosyayla_bos_istek_gonderilmez(self):
+        """Yeniden deneme guvenle yapilamiyorsa bos dosya gondermek yerine durulur."""
+        dosya = open(self.gorsel, "rb")
+        self.addCleanup(dosya.close)
+
+        def _post(*_a, **_k):
+            dosya.close()
+            raise requests.exceptions.ConnectTimeout("baglanti kurulamadi")
+
+        with mock.patch.object(facebook.requests, "post", side_effect=_post) as post, \
+             mock.patch.object(facebook, "log") as log:
+            sonuc = facebook._post_with_retry(
+                url=self.URL, data={}, files={"source": dosya}, context="test"
+            )
+
+        self.assertEqual(sonuc, {})
+        self.assertEqual(post.call_count, 1, "basa alinamayan dosyayla ikinci istek gonderilmez")
+        self.assertEqual(self.uykular, [], "yeniden deneme olmayacagi icin bekleme de yok")
+        hatalar = [c.args[0] for c in log.call_args_list if c.args[1:] == ("ERROR",)]
+        self.assertEqual(len(hatalar), 1)
+        self.assertIn(f"attempt 2/{facebook._RETRY_ATTEMPTS}", hatalar[0])
+        self.assertIn("alan=source dosya akisi basa alinamadi", hatalar[0])
+
+    def _basa_alinamayan_akislar(self, veri):
+        """Acik ve okunabilir ama basa alinamayan akislar: gercek boru ve `seek`'siz nesne."""
+        okuma_ucu, yazma_ucu = os.pipe()
+        self.assertEqual(os.write(yazma_ucu, veri), len(veri))
+        os.close(yazma_ucu)
+        boru = os.fdopen(okuma_ucu, "rb")
+        self.addCleanup(boru.close)
+
+        class _SeeksizAkis:
+            def __init__(self):
+                self._ic = io.BytesIO(veri)
+
+            def read(self, *args):
+                return self._ic.read(*args)
+
+        return {"boru": boru, "seek'siz nesne": _SeeksizAkis()}
+
+    def test_basa_alinamayan_akis_ilk_istekte_gonderilir(self):
+        """Onceki davranis korunur: geri sarilamayan ama okunabilir akis ilk istekte gider."""
+        veri = self.ICERIK[-4096:]
+        for ad, akis in self._basa_alinamayan_akislar(veri).items():
+            with self.subTest(akis=ad):
+                istekler, post = self._tuketen_post([self._yanit(200, {"id": "foto-1"})])
+                with mock.patch.object(facebook.requests, "post", side_effect=post):
+                    sonuc = facebook._post_with_retry(
+                        url=self.URL, data={"a": "b"}, files={"source": akis}, context="test"
+                    )
+
+                self.assertEqual(sonuc, {"id": "foto-1"})
+                self._dosya_parcalari_esit(istekler, [veri])
+
+    def test_basa_alinamayan_akista_ilk_istek_duserse_yeniden_denenmez(self):
+        """Akis yeniden baslatilamiyorsa retry yok: bos/yarim dosyali ikinci istek ASLA gitmez."""
+        veri = self.ICERIK[-4096:]
+        gecici_hatalar = {
+            "baglanti kurulmadan hata": lambda: requests.exceptions.ConnectTimeout("baglanti kurulamadi"),
+            "http 429": lambda: self._yanit(429, {}, "cok fazla istek"),
+            "kesin gecici api hatasi": lambda: self._yanit(
+                500, {"error": {"code": 4, "message": "Application request limit reached"}}, "gecici"
+            ),
+        }
+        for hata_adi, hata in gecici_hatalar.items():
+            for akis_adi, akis in self._basa_alinamayan_akislar(veri).items():
+                with self.subTest(hata=hata_adi, akis=akis_adi):
+                    self.uykular.clear()
+                    # Yeniden denenseydi ikinci istek "basarili" donerdi; gitmedigi dogrulanir.
+                    istekler, post = self._tuketen_post(
+                        [hata(), self._yanit(200, {"id": "foto-1"})]
+                    )
+                    with mock.patch.object(facebook.requests, "post", side_effect=post), \
+                         mock.patch.object(facebook, "log") as log:
+                        sonuc = facebook._post_with_retry(
+                            url=self.URL, data={"a": "b"}, files={"source": akis}, context="test"
+                        )
+
+                    self.assertEqual(sonuc, {}, "basarisizlik sozlesmesi degismedi: bos sozluk")
+                    # Tek istek gider ve akisin tamamini tasir; ikinci istek gonderilmez.
+                    self._dosya_parcalari_esit(istekler, [veri])
+                    self.assertEqual(self.uykular, [], "yeniden deneme olmayacagi icin bekleme de yok")
+                    hatalar = [
+                        c.args[0]
+                        for c in log.call_args_list
+                        if c.args[1:] == ("ERROR",) and "multipart" in c.args[0]
+                    ]
+                    self.assertEqual(len(hatalar), 1, "tek ve acik ERROR kaydi")
+                    self.assertIn(f"attempt 2/{facebook._RETRY_ATTEMPTS}", hatalar[0])
+                    self.assertIn("alan=source dosya akisi basa alinamadi", hatalar[0])
+                    self.assertIn("Istek gonderilmedi", hatalar[0])
+
+    def test_desteklenmeyen_files_bicimi_sessizce_gonderilmez(self):
+        """Taninmayan bicim basa alinmadan gonderilmez; acik hatayla reddedilir."""
+        akis = io.BytesIO(self.ICERIK)
+        ornekler = {
+            "1'li tuple": {"source": (akis,)},
+            "5'li tuple": {"source": ("a.jpg", akis, "image/jpeg", {}, "fazla")},
+            "dict olmayan files": [("source", akis)],
+        }
+        for ad, files in ornekler.items():
+            with self.subTest(bicim=ad):
+                self._gonderilmeden_reddedilir(files, "desteklenmeyen")
 
 
 class ThreadsK3Testleri(_AgTemel):
