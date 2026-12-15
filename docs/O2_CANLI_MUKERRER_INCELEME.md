@@ -220,19 +220,23 @@ engellediği 11 kaydı geçiriyor.
 - **Belirsiz:** Siri AI / Türkçe desteği çifti — ayrı gelişme olasılığı var; içerik doğrulaması olmadan kesin karar
   verilmedi.
 
-**11 karar değişikliği (legacy engeller → öneri geçirir) — ilk üç örnek:** mükerrer kaçırma riski taşır. Sağlanan
-ölçüm özetinde bireysel kayıtlara ait tam başlık ve kaynak alan adı/URL bilgisi bulunmuyor; bu yüzden aşağıda yalnız
-özetde geçen ilk üç örnek listeleniyor. **Doğrulanmamış sınıflandırma kesin mükerrer olarak sunulmuyor.**
+**11 karar değişikliği (legacy engeller → öneri geçirir):** mükerrer kaçırma riski taşır. Aşağıda 11 kaydın tamamı
+VDS ölçüm çıktısından alınmıştır; kaynak için tam URL yerine alan adı kullanılmıştır. **Doğrulanmamış sınıflandırma
+kesin mükerrer olarak sunulmuyor.**
 
 | # | Başlık / konu | Kaynak (alan adı / URL) | Not |
 |---|---|---|---|
 | 1 | Nissan Skyline (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
 | 2 | Hyundai Bayon (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
 | 3 | KYMCO üretim hazırlığı (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
-
-Kalan 8 kaydın bireysel başlık ve kaynak alan adı/URL'si ölçüm çıktısında
-(`/tmp/o2-prod-20261215-115805/replay.json`) yer alıyor; bu dosya sandbox'ta erişilemediğinden ve özetinde bireysel
-adlar bulunmadığından liste **ilk üç örnekle sınırlı**. Tam liste için `replay.json` kayıtlarının paylaşılması gerekir.
+| 4 | Otomobil üretimi Türkiye'de ne durumda? | shiftdelete.net | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 5 | Apartmana şarj istasyonu nasıl kurulur? | shiftdelete.net | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 6 | İşte Tofaş fabrikasında üretilecek yeni modeller | otopodyum.com.tr | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 7 | Yeni Nissan Skyline Tanıtıldı: V6 ve Manuel Vites | otomobilkolik.com | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 8 | Yeni Nissan Skyline manuel vites ile tanıtıldı | shiftdelete.net | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 9 | KYMCO'nun Türkiye'de üretim hazırlıkları Adana'da başladı | otopodyum.com.tr | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 10 | Yeni Audi Q7, Türkiye'de satışa sunuldu | log.com.tr | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
+| 11 | Elektrikli Otomobiller En Geç 2028'de Daha Ucuz Olacak | otomobilkolik.com | görünüşe göre mükerrer adayı; sınıflandırma kesin değil |
 
 **Exact URL / `source_variants`:** 112 cache kaydının hiçbirinde `source_variants` alanı dolu değil; hiçbir kayıtta
 varyant URL'si bulunmuyor. Bu yüzden
