@@ -1,15 +1,28 @@
 # O2 — Canlı Mükerrer Haber Eşleştirme İncelemesi
 
-**Tarih:** 2026-12-15 · **Baz:** `main` @ `8dcd9d84dcccb5823ef418ab998b4db90621008b` · **Dal:** `arena/380c4ef8-otoxtra-asist`
+**Tarih:** 2026-12-15 (üretim ölçümü güncellemesi) · **Baz:** `main` @ `8dcd9d84dcccb5823ef418ab998b4db90621008b` · **Dal:** `arena/380c4ef8-otoxtra-asist`
 
 ## Sonuç özeti
 
-Bu iş **yalnızca inceleme** yapılır; **kod değişikliği yapılmadı, canlı yayın davranışı değiştirilmedi**.
-Kanıt, fuzzy (bulanık) eşleşmeyi otomatik `same` kararı olarak canlı akışa bağlamanın **güvenli olmadığını** gösteriyor:
-etiketli 14 çiftlik sete `medium+high` sınıfı **7 gerçek mükerrer + 6 yanlış pozitif** üretiyor; `high`/auto-merge ise **hiç tetiklenmiyor**.
-Üretim geçmişi örneğinde (215 kayıt) kalıtımsal geçmiş kontrolü **0 engelleme** yapıyor ve gerçek bir üç kaynaklı mükerrer serisi
-(Tesla Cybertruck) buradan kaçıyor. Bu eşiklerde otomatik bir değişiklik hem orta sayıda yanlış engelleme hem daha çok kaçak demek, yani
-kanıt **yetersiz**. Önerilen en küçük güvenli tasarım bir sonraki ölçüm sonrasına bırakılmıştır (bkz. bölüm 5).
+Bu rapor **yalnızca inceleme/ölçüm** içerir; **uygulama koduna, testlere, eşiklere ve canlı mükerrer kararlarına dokunulmadı.**
+15.12.2026'da VDS üzerinde üretim `news_cache.json` (112 gözlem) ve `posted_news.json`'in **salt-okunur kopyalarıyla** ölçüm
+yapıldı (girdi hash'leri öncesi/sonrası değişmedi, üretim dosyalarına yazılmadı). Ölçüm, önceki etiketli bulguları
+doğruluyor: `high` = 0, otomatik birleştirme yok, `medium` sınıfı karışık. Aldılan kararlar:
+
+1. **Fuzzy `same` otomatik birleştirme için yeterli kanıt yok.** Üretimde shadow `high` = 0 ve
+   `auto_merged_cluster_count` = 0; güvenle otomatik birleştirilecek bir eşik kanıtlanmadı.
+2. **`medium` adaylar otomatik engelleme için yeterli kanıt değil.** 19 medium çiftin başlık incelemesi hem güçlü
+   mükerrer adayları (Nissan Skyline, Hyundai Bayon, KYMCO, Hyundai Tucson, BMW M3, Maserati CEO ataması) hem de
+   yanlış eşleşme taşıyan kalıpları (Maserati Levante vs Nissan Skyline) gösterdi; sınıf karışık.
+3. **Önerilen mantığın 11 kaydı yeniden geçirmesi (legacy engeller → öneri geçirir) mükerrer kaçırma riski taşıyor.**
+   Bu kayıtların bir kısmı (Nissan Skyline, Hyundai Bayon, KYMCO) görünüşe göre gerçek mükerrer; otomatik geçirme
+   mevcut kaçağı artırır.
+4. **Exact URL kontrolü dar ve güvenli bir olasılık olsa da `source_variants` alanı boş olduğu için henüz
+   uygulanabilirliği kanıtlanmış değil.** 112 cache kaydının 0'ında alan dolu, 0'ında URL yok; mevcut cache üzerinde
+   kanıtlanmış bir katkısı yok.
+5. **Sonraki araştırma adımı:** `source_variants` alanının üretim akışında neden dolmadığını ve hangi aşamada
+   kaybolduğunu bulmak.
+6. **Şimdilik canlı karar mekanizması değiştirilmemeli.**
 
 ---
 
@@ -142,10 +155,10 @@ En küçük **sonraki aday** tasarım (önce ölçüm, sonra uygulamaya doğru):
 1. **Ölçüm bağlantısı:** mevcut `core/shadow_matcher_measure.py` (cache'i salt-okunur) ve
    `tools/news_dedup_replay.py` (açık snapshot) üretimden dışarı alınmış cache/history üzerinde koşulsuz;
    kalibrasyonunu `medium/high` üretim adaylarına karşı etiketli bir numuneyle doğrula.
-2. **Exact-URL varyant kontrolü (tek mantıklı canlı uzantı):** `remove_already_posted` adayın `link`'ine ek olarak
-   `source_variants[].url`'leri **exact URL** olarak geçmişe karşı kontrol etsin (fuzzy/threshold yok, yalnız URL).
-   Kaynak varyantları ve doğrudan URL'ler korunur; cooldown/trend/sıra dokunulmaz. Ancak bu bile bir canlı davranıştır
-   değişikliği olduğu için önce (1) ile sıklığı ölçülmeli.
+2. **Exact-URL varyant kontrolü (tek mantıklı canlı uzantı, ancak ön koşullu):** `remove_already_posted` adayın
+   `link`'ine ek olarak `source_variants[].url`'leri **exact URL** olarak geçmişe karşı kontrol etsin (fuzzy/threshold
+   yok, yalnız URL). Ancak üretimde 112 cache kaydının 0'ında `source_variants` dolu/URL yok; **uygulanabilirlik
+   kanıtlanmadan** (alanın neden boş olduğu çözülmeden) bu değişiklik yapılmamalı.
 3. Fuzzy eşik değişikliği (0.62/0.60 veya yeni eşik) **önerilmez** — mevcut veri her iki yönü de hatalı gösteriyor.
 
 ## 6. Gerekli regresyon testleri
@@ -174,19 +187,68 @@ Kalibrasyon (değişiklik olmasa da ölçüm sonrası):
 kontrolü), `tests/test_kaynak_varyant_koruma.py` veya yeni test dosyası (~30-60 satır). Ayar/servis/bağımlılık yok;
 cache/history'ye yazma yok.
 
+## 8. Üretim snapshot ölçümü (15.12.2026, VDS)
+
+**Yöntem:** VDS repo SHA `8dcd9d84dcccb5823ef418ab998b4db90621008b` (bu raporun baz commit'i). Üretim
+`news_cache.json` ve `posted_news.json` `/tmp/o2-prod-20261215-115805` altına **salt-okunur kopya** olarak alındı;
+girdi hash'leri ölçüm öncesi ve sonrası değişmedi; üretim dosyalarına yazılmadı. Shadow ölçümü ~4 dk sürdü
+(tekrar çalıştırma gereksiz).
+
+| Ölçüm | Değer |
+|---|---|
+| Cache gözlem (haber) | 112 |
+| History kaydı | sağlanan özetten sayı gelmedi |
+| Shadow çift | 6.216 |
+| Shadow `high` / `medium` / `low` | 0 / 19 / 6.197 |
+| Otomatik birleştirilen küme | 0 |
+| Birleştirilmemiş aday | 19 |
+| Replay: legacy geçen / engellenen | 88 / 24 |
+| Replay: öneri geçen / engellenen | 99 / 13 |
+| Replay: legacy engeller, öneri geçirir (1→0) | 11 |
+| `source_variants` dolu / URL içeren cache kaydı | 0 / 112 · 0 / 112 |
+
+**Replay geçişleri:** 24 legacy engelleme = 13 (ikisi de engeller) + 11 (yalnız legacy). 13 öneri engelleme **tamamen**
+legacy engellemelerinin alt kümesi (öneri yeni engelleme getirmiyor). Yani öneri (fuzzy'siz) mantık, legacy'nin
+engellediği 11 kaydı geçiriyor.
+
+**`medium` sınıfı (19 çift) — başlık incelemesi** (etiketlenmemiş; "görülen" sınıflandırma, kesin TP/FP değil):
+
+- **Güçlü mükerrer adayları:** Nissan Skyline, Hyundai Bayon, KYMCO üretim hazırlığı, Hyundai Tucson, BMW M3 haber
+  aileleri; Maserati CEO ataması (aynı haberin farklı kaynaklardaki kopyası).
+- **Yanlış eşleşme riski:** Maserati Levante vs Nissan Skyline — farklı haber; benzer başlık kalıbının yanlış
+  eşleşmeye yol açabildiği örneği.
+- **Belirsiz:** Siri AI / Türkçe desteği çifti — ayrı gelişme olasılığı var; içerik doğrulaması olmadan kesin karar
+  verilmedi.
+
+**11 karar değişikliği (legacy engeller → öneri geçirir):** mükerrer kaçırma riski taşır. Adlandırılanlar: Nissan
+Skyline, Hyundai Bayon, KYMCO (görünüşe göre belirgin mükerrer adayları). **Doğrulanmamış sınıflandırma kesin gerçek
+olarak yazılmıyor.** Kalan kayıtların bireysel başlık/URL listesi ölçüm çıktısında
+(`/tmp/o2-prod-20261215-115805/replay.json`) yer alıyor; bu özetten bireysel adlar gelmedi.
+
+**Exact URL / `source_variants`:** 112 cache kaydının **0'ında** `source_variants` dolu, **0'ında** URL yok. Bu yüzden
+exact URL varyant kontrolü mevcut cache üzerinde **kanıtlanmış bir katkı göstermiyor**; yakalayacağı/kaçıracağı
+üretim örneği yok. Tek exact-URL kanıtı, repo seed'indeki aynı URL'li kayıttır
+(`tests/fixtures/posted_news_ornek.json`, bkz. bölüm 3). Önce alanın neden boş kaldığı araştırılmalı.
+
+**Önceki raporla karşılaştırma:** Etiketli 14 çiftlik sette `high` = 0 ve `medium` karışık (7 TP / 6 FP) bulgusu üretimde
+tekrarlandı (`high` = 0; 19 medium, başlık incelemesi aynı karışıklığı gösterdi). Etiketli sette legacy history
+9 engelleme (5 FP + 4 TP) üretmişti; üretimde legacy 24 engelleme yapıyor ve öneri 11'ini geçiriyor — yani öneri
+gerçek mükerrerleri kaçırıyor. İki ölçüm de "otomatik fuzzy kararına geçilemez" sonucunu destekliyor.
+
 ## Kanıt üretim sınırları ve sonraki ölçüm adımı
 
-- Bu inceleme **canlı API, sosyal medya, VPS veya üretim cache/history dosyası yazma** yapmadı. Girdiler
-  (`tests/fixtures/*`, `sunucu/baslangic/posted_news.json`) salt-okunur kullanıldı; tüm replay çıktıları `/tmp` altında.
-- Eksik kanıt: üretim `data/news_cache.json` + `data/posted_news.json`'in etiketli numunesi. Sonraki ölçüm:
-  kullanıcı onayıyla **dışarı alınmış snapshot** üzerinde `python -m tools.news_dedup_replay` ve
-  `python -m core.shadow_matcher_measure` koşmak; (a) varyant açığı sıklığı, (b) gerçek mükerrerlerin
-  0.62/0.60 altında kalma oranı, (c) `medium` sınıfının oluşturulması.
-- Altın eşik önerisi (ölçüm sonrası karar için): otomatik engellemede "farklı haberde yeni FP yok + mevcut mükerrer
-  kapanma oranı korunur" koşulu; bu koşul sağlanmadıkça canlı değişiklik beklenmez.
+- Bu rapor **canlı API, sosyal medya, VPS servis/timer değişikliği veya üretim cache/history yazma** içermez.
+  Üretim ölçümü VDS'de **salt-okunur kopya** üzerinde yapıldı; girdi hash'leri ve üretim dosyaları değişmedi.
+- Ölçüm etiketli numune içermiyor: 19 medium ve 11 karar değişikliği, başlık incelemesine dayalı "görülen"
+  sınıflamadır; kesin TP/FP için içerik/etiket doğrulaması gerekir (Siri AI örneğinde olduğu gibi).
+- **Sonraki araştırma adımı:** `source_variants` alanının üretim akışında neden dolmadığını ve hangi aşamada
+  kaybolduğunu bulmak (0/112 dolu). Bu, exact URL varyant kontrolünün uygulanabilirliğini belirler.
+- Altın eşik önerisi: otomatik engellemede "farklı haberde yeni FP yok + mevcut mükerrer kapanma oranı korunur"
+  koşulu; bu koşul kanıtlanmadıkça canlı değişiklik yapılmaz.
 
-## Test ve doğrulama (bu iş)
+## Doğrulama (bu güncelleme)
 
-- Tam paket: `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest -q -p no:cacheprovider --junitxml=...`
-  → **935 passed, 4 skipped, 361 subtests passed, 0 failed** (11m36s; JUnit `tests=1300, failures=0, errors=0, skipped=4`).
-- `git diff --check`: temiz (değişiklik yok). İlgili dosyalarda AST/`py_compile` kontrolü de geçiyor.
+- Bu güncelleme **yalnızca bu dokümanı** değiştirir; kod/test/eşik/canlı karar değişmediği için tam test paketini
+  çalıştırmak zorunlu değil. `git diff --check` temiz.
+- Kod bazındaki önceki tam paket: **935 passed, 4 skipped, 361 subtests passed, 0 failed**
+  (JUnit `tests=1300, failures=0, errors=0, skipped=4`).
