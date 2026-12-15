@@ -117,6 +117,17 @@ class _PublisherTemel(unittest.TestCase):
     def _ig(self):
         return mock.patch.object(publisher, "ig_platform")
 
+    def _bildirim_cagrisi(self):
+        self.assertTrue(publisher._send_telegram_notification.called, "bildirim gonderilmeli")
+        return publisher._send_telegram_notification.call_args
+
+    def _bildirim_mesaji(self) -> str:
+        """Gercek bildirim fonksiyonunu yakalani cagriyla calistirir ve mesaji doner."""
+        cagri = self._bildirim_cagrisi()
+        with mock.patch.object(publisher.tg_platform, "send_message", return_value=True) as send:
+            self._gercek_bildirim(**cagri.kwargs)
+        return send.call_args.args[0]
+
 
 class FacebookZinciriTestleri(_PublisherTemel):
     """B-11: gorsel yukleme yedek zinciri (coklu -> tek -> yalniz metin)."""
@@ -200,6 +211,273 @@ class FacebookZinciriTestleri(_PublisherTemel):
             publisher.run()
 
         self.assertEqual(fb.kayit.sayi("post_photo"), 1, "ayni yol tekillestirilmeli")
+
+
+class FacebookBelirsizSonucTestleri(_PublisherTemel):
+    """OTX-210: belirsiz Facebook sonucunda yedek zincir ve kayit davranisi."""
+
+    def test_coklu_belirsiz_sonuc_tek_gorsel_ve_metin_yedegini_calistirmaz(self):
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def __init__(self):
+                self.calls = []
+
+            def post_photos(self, *_args, **_kwargs):
+                self.calls.append("post_photos")
+                return self.AMBIGUOUS_PUBLISH
+
+            def post_photo(self, *_args, **_kwargs):
+                self.calls.append("post_photo")
+                return "olmamali"
+
+            def post_text(self, *_args, **_kwargs):
+                self.calls.append("post_text")
+                return "olmamali"
+
+        fake = _FakeFacebook()
+        with mock.patch.object(publisher, "fb_platform", fake), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run(), "belirsiz sonuc hata degil; calisma tamamlandi")
+
+        self.assertEqual(fake.calls, ["post_photos"], "coklu belirsiz sonuctan sonra tek gorsel/metin denenmemeli")
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertEqual(output["outcome"], "ambiguous")
+        self.assertTrue(output["platform_results"]["facebook"]["ambiguous"])
+        save.assert_called_once()
+        saved = save.call_args.args[0]
+        self.assertEqual(len(saved["posts"]), 1)
+        self.assertTrue(saved["posts"][0]["ambiguous"])
+        self.assertEqual(saved["posts"][0]["outcome"], "ambiguous")
+        self.assertEqual(saved["daily_counts"], {}, "belirsiz yayin gunluk basari sayacina eklenmemeli")
+
+    def test_tek_gorsel_belirsiz_sonuc_metin_yedegini_calistirmaz(self):
+        self.image_output["image_paths"] = [str(self.gorsel1)]
+        self.image_output["image_path"] = str(self.gorsel1)
+
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def __init__(self):
+                self.calls = []
+
+            def post_photo(self, *_args, **_kwargs):
+                self.calls.append("post_photo")
+                return self.AMBIGUOUS_PUBLISH
+
+            def post_text(self, *_args, **_kwargs):
+                self.calls.append("post_text")
+                return "olmamali"
+
+        fake = _FakeFacebook()
+        with mock.patch.object(publisher, "fb_platform", fake), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run())
+
+        self.assertEqual(fake.calls, ["post_photo"], "tek gorsel belirsiz; metin yedegi denenmemeli")
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertEqual(output["outcome"], "ambiguous")
+        save.assert_called_once()
+        self.assertTrue(save.call_args.args[0]["posts"][0]["ambiguous"])
+
+    def test_belirsiz_kayit_ayni_haber_için_ikinci_kez_eklenmez(self):
+        existing = {
+            "posts": [{
+                "title": "Test basligi",
+                "url": "https://ornek.test/haber",
+                "topic_fingerprint": "fp-1",
+                "ambiguous": True,
+            }],
+            "daily_counts": {},
+            "stats": {},
+        }
+
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def post_photos(self, *_args, **_kwargs):
+                return self.AMBIGUOUS_PUBLISH
+
+        with mock.patch.object(publisher, "get_posted_news", return_value=existing), \
+             mock.patch.object(publisher, "fb_platform", _FakeFacebook()), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run())
+
+        self.assertFalse(save.called, "ayni belirsiz haber icin tekrar kayit olusturulmamali")
+
+    def test_belirsiz_bilgilendirme_ayri_satir_ile_gosterilir(self):
+        platform_results = {
+            "facebook": {"enabled": True, "attempted": True, "success": False,
+                         "id": "", "error": "ambiguous_result", "ambiguous": True},
+            "threads": {"enabled": False, "attempted": False, "success": False,
+                        "id": "", "error": ""},
+            "facebook_story": {"enabled": False, "attempted": False, "success": False,
+                               "id": "", "error": ""},
+            "instagram_story": {"enabled": False, "attempted": False, "success": False,
+                                "id": "", "error": ""},
+        }
+
+        with mock.patch.object(publisher.tg_platform, "send_message", return_value=True) as send:
+            self.assertTrue(self._gercek_bildirim(
+                article=self.article,
+                action_count=1,
+                share_count=0,
+                health_report="saglikli",
+                image_source="news",
+                image_count=1,
+                platform_results=platform_results,
+                outcome="ambiguous",
+                story_status={},
+                result_saved=True,
+            ))
+
+        mesaj = send.call_args.args[0]
+        self.assertIn("Sonucu belirsiz", mesaj)
+        self.assertIn("Facebook yayın sonucu belirsiz", mesaj)
+        self.assertIn("tekrar gönderilmeyecek", mesaj)
+
+
+    def test_story_belirsiz_sonuc_kaydedilir_ve_bildirilir(self):
+        self.image_output["image_paths"] = [str(self.gorsel1)]
+        self.image_output["image_path"] = str(self.gorsel1)
+
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def __init__(self):
+                self.calls = []
+
+            def post_photo(self, *_args, **_kwargs):
+                self.calls.append("post_photo")
+                return None
+
+            def post_text(self, *_args, **_kwargs):
+                self.calls.append("post_text")
+                return None
+
+            def post_story(self, *_args, **_kwargs):
+                self.calls.append("post_story")
+                return self.AMBIGUOUS_PUBLISH
+
+        fake = _FakeFacebook()
+        ayarlar = {
+            "posting": {"max_daily_posts": 9},
+            "facebook": {"enabled": True},
+            "instagram": {"enabled": False},
+            "threads": {"enabled": False},
+        }
+        with mock.patch.object(publisher, "load_config", return_value=ayarlar), \
+             mock.patch.object(publisher, "fb_platform", fake), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run(), "belirsiz sonuc calisma hatasi degil")
+
+        self.assertEqual(fake.calls, ["post_photo", "post_text", "post_story"])
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertEqual(output["outcome"], "ambiguous")
+        story = output["story_status"]["facebook"]
+        self.assertTrue(story["ambiguous"], "story belirsiz olarak isaretlenmeli")
+        self.assertEqual(story["error"], "ambiguous_result")
+        self.assertFalse(story["success"], "kesin basarisi olarak gosterilmemeli")
+        save.assert_called_once()
+        kayit = save.call_args.args[0]
+        self.assertEqual(len(kayit["posts"]), 1)
+        self.assertTrue(kayit["posts"][0]["ambiguous"])
+        self.assertEqual(kayit["posts"][0]["outcome"], "ambiguous")
+        self.assertEqual(kayit["daily_counts"], {}, "günlük başarı sayısına eklenmemeli")
+        mesaj = self._bildirim_mesaji()
+        self.assertIn("Sonucu belirsiz", mesaj)
+        self.assertIn("FB Story", mesaj)
+        self.assertIn("belirsiz", mesaj)
+        self.assertIn("⚠️", mesaj)
+
+    def test_story_belirsiz_kayit_yazilamadiginda_hata_gorunur(self):
+        self.image_output["image_paths"] = [str(self.gorsel1)]
+        self.image_output["image_path"] = str(self.gorsel1)
+
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def post_photo(self, *_args, **_kwargs):
+                return None
+
+            def post_text(self, *_args, **_kwargs):
+                return None
+
+            def post_story(self, *_args, **_kwargs):
+                return self.AMBIGUOUS_PUBLISH
+
+        ayarlar = {
+            "posting": {"max_daily_posts": 9},
+            "facebook": {"enabled": True},
+            "instagram": {"enabled": False},
+            "threads": {"enabled": False},
+        }
+        with mock.patch.object(publisher, "load_config", return_value=ayarlar), \
+             mock.patch.object(publisher, "fb_platform", _FakeFacebook()), \
+             mock.patch.object(publisher, "save_posted_news", return_value=False):
+            self.assertTrue(publisher.run())
+
+        output = self._stage_cagrilari()[-1][1][2]
+        story = output["story_status"]["facebook"]
+        self.assertTrue(story["ambiguous"])
+        self.assertEqual(story["error"], "ambiguous_result_unrecorded")
+        self.assertTrue(output["ambiguous_record_failed"])
+        self.assertIn("kaydı yazılamadı", self._bildirim_mesaji())
+
+    def test_belirsiz_kayit_yazilamadiginda_hata_gorunur(self):
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def post_photos(self, *_args, **_kwargs):
+                return self.AMBIGUOUS_PUBLISH
+
+            def post_photo(self, *_args, **_kwargs):
+                return "olmamali"
+
+            def post_text(self, *_args, **_kwargs):
+                return "olmamali"
+
+        with mock.patch.object(publisher, "fb_platform", _FakeFacebook()), \
+             mock.patch.object(publisher, "save_posted_news", return_value=False), \
+             mock.patch.object(publisher, "log") as log:
+            self.assertTrue(publisher.run())
+
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertEqual(output["outcome"], "ambiguous")
+        self.assertTrue(output["platform_results"]["facebook"]["ambiguous"])
+        self.assertEqual(output["platform_results"]["facebook"]["error"], "ambiguous_result_unrecorded")
+        self.assertTrue(output["ambiguous_record_failed"])
+        mesajlar = [str(c.args[0]) for c in log.call_args_list if c.args]
+        self.assertTrue(
+            any("kaydı yazılamadı" in m or "kaydedilemedi" in m for m in mesajlar),
+            "kayit yazma hatasi ERROR seviyesinde loglanmali",
+        )
+        self.assertIn("kaydı yazılamadı", self._bildirim_mesaji())
+
+    def test_belirsiz_kayit_persist_devre_disinda_hata_gorunur(self):
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def post_photos(self, *_args, **_kwargs):
+                return self.AMBIGUOUS_PUBLISH
+
+            def post_photo(self, *_args, **_kwargs):
+                return "olmamali"
+
+            def post_text(self, *_args, **_kwargs):
+                return "olmamali"
+
+        with mock.patch.object(publisher, "fb_platform", _FakeFacebook()), \
+             mock.patch.object(publisher, "_is_persist_state_enabled", return_value=False), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run())
+
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertTrue(output["platform_results"]["facebook"]["ambiguous"])
+        self.assertEqual(output["platform_results"]["facebook"]["error"], "ambiguous_result_unrecorded")
+        self.assertTrue(output["ambiguous_record_failed"])
+        self.assertFalse(save.called, "PERSIST_STATE=false iken kayit dosyasi yazilmamali")
+        self.assertIn("kaydı yazılamadı", self._bildirim_mesaji())
 
 
 class CagriSirasiTestleri(_PublisherTemel):

@@ -98,6 +98,27 @@ class PostedNewsSemasiTestleri(_GeciciKok):
         self.assertEqual(veri["posts"], [kayit], "kayit alanlari degistirilmeden donmeli")
         self.assertEqual(helpers.get_today_post_count(veri), 1)
 
+    def test_belirsiz_kayit_son_paylasim_zamani_olusturmaz(self):
+        """Belirsiz yayin kaydi kesin bir paylasim gibi son zaman olarak kullanilmaz."""
+        veri = helpers.get_posted_news()
+        veri["posts"] = [
+            {"ambiguous": True, "posted_at": "2026-01-05T10:00:00+03:00"},
+            {"posted_at": "2026-01-05T09:00:00+03:00"},
+        ]
+        son = helpers.get_last_post_time(veri)
+        self.assertIsNotNone(son)
+        self.assertEqual(son.isoformat(), "2026-01-05T09:00:00+03:00")
+
+    def test_belirsiz_kayit_tekrar_paylasimi_engeller(self):
+        veri = helpers.get_posted_news()
+        veri["posts"] = [{
+            "title": "Ayni baslik",
+            "url": "https://ornek.test/a",
+            "ambiguous": True,
+        }]
+        self.assertTrue(helpers.is_already_posted("https://ornek.test/a", "Ayni baslik", veri))
+        self.assertEqual(helpers.get_today_post_count(veri), 0)
+
     def test_gunluk_sayac_gun_degisince_sifirlanir(self):
         (self.kok / "data" / "posted_news.json").write_text(
             json.dumps({"posts": [], "daily_counts": {"2026-01-04": 7}, "stats": {}}),

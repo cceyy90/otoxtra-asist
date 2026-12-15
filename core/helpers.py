@@ -493,6 +493,10 @@ def get_last_post_time(posted_data: Dict[str, Any]) -> Optional[datetime]:
     """
     last_dt: Optional[datetime] = None
     for post in posted_data.get("posts", []):
+        if post.get("ambiguous"):
+            # Belirsiz sonucu kesin bir paylasim gibi son paylasim zamani
+            # olarak kullanma; ayri bir kayittir.
+            continue
         post_dt = _parse_dt_safe(post.get("posted_at", ""))
         if post_dt is None:
             continue
