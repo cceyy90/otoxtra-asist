@@ -11,8 +11,8 @@ Kurallar:
     data/shadow_matcher_measure.json).
   - Tekrar calistirilabilir: olcum dosyasi her calismada oldugu gibi atomik
     olarak YENIDEN YAZILIR; ayni haberler kontrolsuz cogalmaz.
-  - Cikti yolu --cache dosyasiyla ayniysa olcum DURDURULUR; cache'e hicbir
-    kosulda yazilmaz.
+  - Cikti yolu --cache veya varsayilan haber onbellegi dosyasiyla ayniysa
+    (baglar dahil) olcum DURDURULUR.
 
 Kullanim:
     python -m core.shadow_matcher_measure
@@ -63,7 +63,7 @@ def measure(cache_file: str = CACHE_FILE, output_file: str = DEFAULT_OUTPUT_FILE
     # Klasorsuz goreli ciktiler (orn. sonuc.json) atomik yazmada dirname("")
     # hatasi vermesin diye mutlak yola cevrilir.
     output_file = os.path.abspath(output_file)
-    if _ayni_dosya(cache_file, output_file):
+    if _ayni_dosya(cache_file, output_file) or _ayni_dosya(CACHE_FILE, output_file):
         raise CiktiCacheCakismasi(
             f"Cikti yolu cache ile ayni olamaz, olcum durduruldu: {output_file}"
         )
