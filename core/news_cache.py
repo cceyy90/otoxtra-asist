@@ -22,9 +22,12 @@ Kurallar:
 
 from __future__ import annotations
 
+import copy
+import fcntl
 import json
 import os
 import re
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse, urlunparse
@@ -172,6 +175,110 @@ def load_cache() -> dict[str, Any]:
         except OSError as move_exc:
             log(f"[NEWS_CACHE] Bozuk onbellek tasinamadi: {move_exc}", "ERROR")
         return _empty_cache()
+
+
+def _load_cache_strict(*, allow_missing: bool = False) -> dict[str, Any]:
+    """Read without quarantining or replacing an unreadable cache."""
+    try:
+        with open(CACHE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        if allow_missing:
+            return _empty_cache()
+        raise
+    if not isinstance(data, dict) or not isinstance(data.get("items"), dict):
+        raise ValueError("Gecersiz news_cache.json yapisi")
+    return data
+
+
+@contextmanager
+def _cache_write_lock(*, nonblocking: bool = False):
+    # Always acquire after the runner/collector lock, never the reverse.
+    path = CACHE_FILE + ".lock"
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "a+", encoding="utf-8") as lock:
+        flags = fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0)
+        fcntl.flock(lock.fileno(), flags)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+class _CacheArticle(dict):
+    """Read-only provenance kept outside the publisher article dictionary."""
+    def __init__(self, key, item):
+        super().__init__(item)
+        self.cache_key = key
+        self.cache_snapshot = copy.deepcopy(item)
+
+
+def _without_observations(item):
+    result = dict(item)
+    result.pop("observed_source_variants", None)
+    return result
+
+
+def write_observed_variants(updates: list[tuple[str, dict, list[dict]]]) -> int:
+    """Update existing records only; skip stale, malformed or unavailable data."""
+    if not updates:
+        return 0
+    with _cache_write_lock(nonblocking=True):
+        cache = _load_cache_strict()
+        items = cache["items"]
+        changed = 0
+        for key, snapshot, variants in updates:
+            current = items.get(key)
+            if not isinstance(current, dict) or not isinstance(snapshot, dict):
+                continue
+            if _without_observations(current) != _without_observations(snapshot):
+                continue
+            existing = current.get("observed_source_variants", [])
+            if not isinstance(existing, list):
+                continue
+            # Preserve every pre-existing value and all metadata; skip malformed
+            # or duplicate legacy entries rather than silently rewriting them.
+            by_url = {}
+            valid = True
+            for entry in existing:
+                if not isinstance(entry, dict) or not isinstance(entry.get("url"), str) or not entry["url"].strip():
+                    valid = False
+                    break
+                if any(entry.get(field) is not None and not isinstance(entry.get(field), str)
+                       for field in ("title", "source")):
+                    valid = False
+                    break
+                url = entry["url"].strip()
+                if url in by_url:
+                    valid = False
+                    break
+                by_url[url] = len(by_url)
+            if not valid:
+                continue
+            merged = copy.deepcopy(existing)
+            for variant in variants:
+                if not isinstance(variant, dict) or not isinstance(variant.get("url"), str):
+                    continue
+                if any(variant.get(field) is not None and not isinstance(variant.get(field), str)
+                       for field in ("title", "source")):
+                    continue
+                url = variant["url"].strip()
+                if not url:
+                    continue
+                if url not in by_url:
+                    by_url[url] = len(merged)
+                    merged.append({"url": url, "title": variant.get("title") or "", "source": variant.get("source") or ""})
+                else:
+                    old = merged[by_url[url]]
+                    for field in ("title", "source"):
+                        if not old.get(field) and variant.get(field):
+                            old[field] = variant[field]
+            if merged != existing:
+                current["observed_source_variants"] = merged
+                changed += 1
+        if changed:
+            _atomic_write_json(CACHE_FILE, cache)
+        return changed
 
 
 def _parse_iso(ts: str) -> Optional[datetime]:
@@ -730,16 +837,24 @@ def _find_existing_identity(items: dict[str, Any], key: str,
 
 
 def read_articles() -> list[dict[str, Any]]:
-    """Haber havuzunu salt-okunur biçimde döndürür; budama/yazma yapmaz."""
-    cache = load_cache()
-    items = cache.get("items", {})
-    if not isinstance(items, dict):
+    """Publisher read; retain the real item key outside the article payload."""
+    try:
+        cache = _load_cache_strict(allow_missing=True)
+    except Exception as exc:
+        log(f"[NEWS_CACHE] Onbellek okunamadi: {exc}", "WARNING")
         return []
-    return [dict(item) for item in items.values() if isinstance(item, dict)]
+    return [_CacheArticle(key, item) for key, item in cache["items"].items()
+            if isinstance(item, dict)]
 
 
 def upsert_articles(articles: list[dict[str, Any]],
                     max_age_hours: int = MAX_AGE_HOURS) -> dict[str, int]:
+    with _cache_write_lock():
+        return _upsert_articles_locked(articles, max_age_hours)
+
+
+def _upsert_articles_locked(articles: list[dict[str, Any]],
+                            max_age_hours: int) -> dict[str, int]:
     """Ham haberleri onbellege yazar; ayni canonical_key zenginlestirilerek birlestirilir.
 
     Donus sozlesmesi geriye donuk uyumludur:
@@ -749,7 +864,7 @@ def upsert_articles(articles: list[dict[str, Any]],
     sayisi `merged` alaninda ayrica raporlanir; `added + skipped_duplicate`
     cekilen gecerli haber sayisina esittir.
     """
-    cache = load_cache()
+    cache = _load_cache_strict(allow_missing=True)
     items = cache.get("items")
     if not isinstance(items, dict):
         items = {}

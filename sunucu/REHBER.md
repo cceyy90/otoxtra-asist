@@ -161,6 +161,47 @@ Yedek adres: `.env` içindeki `YEDEK_KOD_ADRESI` satırına ikinci bir adres (ö
 ---
 
 ## Sorun giderme
+### Bozuk haber önbelleğini kurtarma
+
+`[NEWS_CACHE] Onbellek okunamadi` veya gölge toplayıcıda JSON hatası görülürse
+`news_cache.json` otomatik silinmez veya karantinaya taşınmaz. Toplayıcı tekrar
+çalışsa da bozuk dosya düzelmez; yayın adayı bulunamayabilir. Bu dosya yeniden
+üretilebilir yardımcı veridir; **`posted_news.json` yayın geçmişini değiştirmeyin**.
+
+1. Yayın ve gölge zamanlayıcılarını durdurun: `sudo systemctl stop otoxtra.timer otoxtra-golge.timer`.
+   `systemctl status otoxtra.service otoxtra-golge.service` ile başlamış işler bitene kadar bekleyin;
+   elle başlatılmış runner, collector veya cache yazıcısı olmadığını da doğrulayın.
+   Diğer yönetim/geri yükleme işlemlerini başlatmayın. `data/` sembolik bağsa gerçek hedefi ve
+   sahipliği kontrol edin (`readlink -f /opt/otoxtra/data`).
+2. Güvenilir bir yedekten **yalnızca** doğrulanmış `news_cache.json` dosyasını otoxtra kullanıcısının
+   okuyabileceği bir yere hazırlayın. Uygun kopya yoksa dosyayı silmeyin; operasyon sorumlusundan
+   kontrollü yeniden oluşturma kararı alın. Eski bir kopya eski adaylar içerebilir; yayın geçmişiyle
+   birlikte değerlendirilmeden zamanlayıcıları açmayın.
+3. İki kilidi sırayla alarak otoxtra kullanıcısıyla bir kabuk açın. Komut başarısızsa veya kilit
+   meşgulse durun; kilit dosyalarını **silmeyin**:
+   ```bash
+   sudo -u otoxtra flock -n /opt/otoxtra/data/.calisiyor.lock flock -n /opt/otoxtra/data/news_cache.json.lock bash --noprofile --norc
+   ```
+   Açılan kabukta önce bozuk dosyayı benzersiz bir adla koruyun; sonra aşağıdaki `ADAY` yolunu
+   hazırladığınız dosyanın gerçek yolu ile değiştirin. Doğrulama başarısızsa dosyayı uygulamayın:
+   ```bash
+   set -e
+   D=/opt/otoxtra/data
+   ADAY=/onaylanmis/yol/news_cache.json
+   KORUNAN=$(mktemp "$D/news_cache.corrupt.XXXXXX")
+   cp -- "$D/news_cache.json" "$KORUNAN"
+   TMP=$(mktemp "$D/.news_cache.recovery.XXXXXX")
+   cp -- "$ADAY" "$TMP"
+   python3 -c 'import json,sys; d=json.load(open(sys.argv[1], encoding="utf-8")); assert isinstance(d, dict) and isinstance(d.get("items"), dict)' "$TMP"
+   mv -f -- "$TMP" "$D/news_cache.json"
+   exit
+   ```
+   Hata olursa kabuktan çıkıp geçici dosyayı inceleyin; bozuk dosyanın korunan kopyasını saklayın.
+   JSON kontrolü içeriğin güncel veya yayın açısından uygun olduğunu garanti etmez.
+4. Kilitli kabuktan çıktıktan sonra `sudo -u otoxtra bash /opt/otoxtra/sunucu/golge_topla.sh`
+   ile toplama sonucunu ve logları kontrol edin. Paylaşım yapmayan `--simdi --tum-test` denemesini
+   ve yayın geçmişini kontrol ettikten sonra yalnızca önceden etkin olan zamanlayıcıları yeniden açın.
+
 | Belirti | Ne yap |
 |---|---|
 | Hiç paylaşım yok | `tail -n 60 .../logs/otoxtra.log` ile bak. Saat hedef saatlerde mi? `.env` doğru mu? |
