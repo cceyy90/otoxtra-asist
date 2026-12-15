@@ -306,5 +306,84 @@ class GecmisVaryantEngeliTestleri(unittest.TestCase):
         self.assertFalse(helpers.is_already_posted("https://z.test/yeni", "Baska bir haber", {}))
 
 
+class AdayVaryantEngeliTestleri(unittest.TestCase):
+    """Adayın source_variants kaynak URL'leri geçmişte exact kontrol edilir."""
+
+    def _gecmis(self, variants):
+        kayit = {
+            "title": "Yayin basligi",
+            "url": "https://a.test/haber",
+            "topic_fingerprint": helpers.generate_topic_fingerprint("Yayin basligi"),
+            "posted_at": "2026-01-05T09:00:00+03:00",
+            "fb_post_id": "100_200",
+        }
+        if variants:
+            kayit["variants"] = variants
+        return {"posts": [kayit], "daily_counts": {}, "stats": {}}
+
+    def test_ana_url_farkli_ama_varyant_url_eslesirse_engellenir(self):
+        gecmis = self._gecmis([{"url": "https://b.test/farkli-baslik", "title": "Varyant", "source": "Kaynak B"}])
+        self.assertTrue(
+            helpers.is_already_posted(
+                "https://c.test/yeni", "Yeni bir baslik", gecmis,
+                variant_urls=["https://b.test/farkli-baslik"],
+            ),
+            "adayin varyant URL'si geçmiste yayinlanmissa engellenmeli",
+        )
+
+    def test_variant_urls_verilmezse_eski_davranis_korunur(self):
+        gecmis = self._gecmis([{"url": "https://b.test/farkli-baslik", "title": "Varyant", "source": "Kaynak B"}])
+        self.assertFalse(
+            helpers.is_already_posted("https://c.test/yeni", "Yeni bir baslik", gecmis),
+            "variant_urls verilmediginde varyant tek basina engelleme olmamali",
+        )
+
+    def test_farkli_haber_url_yanlislikla_engellenmez(self):
+        gecmis = self._gecmis([{"url": "https://b.test/farkli-baslik", "title": "Varyant", "source": "Kaynak B"}])
+        self.assertFalse(
+            helpers.is_already_posted(
+                "https://c.test/yeni", "Baska bir haber", gecmis,
+                variant_urls=["https://d.test/baska-haber"],
+            ),
+            "ilgisiz URL engellenmemeli",
+        )
+
+    def test_variant_urls_bozuk_tip_guvenle_yok_sayilir(self):
+        self.assertEqual(fetcher._article_variant_urls({"source_variants": None}), [])
+        self.assertEqual(fetcher._article_variant_urls({}), [])
+        self.assertEqual(fetcher._article_variant_urls({"source_variants": "https://x.test/a"}), [])
+        self.assertEqual(fetcher._article_variant_urls({"source_variants": {"url": "https://x.test/a"}}), [])
+        self.assertEqual(
+            fetcher._article_variant_urls({"source_variants": [1, None, {"url": "https://x.test/a"}, {"link": "https://x.test/b"}, "https://x.test/c"]}),
+            ["https://x.test/a", "https://x.test/b", "https://x.test/c"],
+        )
+
+    def test_remove_already_posted_varyant_url_engeller(self):
+        gecmis = self._gecmis([{"url": "https://b.test/farkli-baslik", "title": "Varyant", "source": "Kaynak B"}])
+        engelleyen = _makale(
+            "Yeni bir baslik", "https://c.test/yeni", "Kaynak C",
+            source_variants=[{"url": "https://b.test/farkli-baslik", "title": "Varyant", "source": "Kaynak B"}],
+        )
+        gecen = _makale(
+            "Baska bir haber", "https://d.test/baska", "Kaynak D",
+            source_variants=[{"url": "https://e.test/baska-haber", "title": "Baska", "source": "Kaynak E"}],
+        )
+        with mock.patch.object(fetcher, "get_posted_news", return_value=gecmis):
+            sonuc = fetcher.remove_already_posted([engelleyen, gecen])
+        self.assertEqual(sonuc, [gecen], "varyant URL eşleşmesi engellenmeli, ilgisiz aday geçmeli")
+
+    def test_remove_already_posted_bozuk_source_variants_hata_vermez(self):
+        gecmis = self._gecmis([])
+        bozuklar = [
+            _makale("Bos varyant", "https://d.test/1", "Kaynak", source_variants=None),
+            _makale("Sozluk tip", "https://d.test/2", "Kaynak", source_variants={"url": "https://x.test/a"}),
+            _makale("Dizi tip", "https://d.test/3", "Kaynak", source_variants=[1, None, {}]),
+        ]
+        bozuklar.append(_makale("Dizi tip", "https://d.test/3", "Kaynak", source_variants=[1, None, {}]))
+        with mock.patch.object(fetcher, "get_posted_news", return_value=gecmis):
+            sonuc = fetcher.remove_already_posted(bozuklar)
+        self.assertEqual(len(sonuc), len(bozuklar), "bozuk varyant alanı akışı durdurmamalı")
+
+
 if __name__ == "__main__":
     unittest.main()

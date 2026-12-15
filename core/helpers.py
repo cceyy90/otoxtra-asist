@@ -464,16 +464,37 @@ def _get_posted_check_thresholds(settings: Optional[Dict[str, Any]] = None) -> T
     return title_threshold, fp_threshold
 
 def is_already_posted(url: str, title: str, posted_data: Dict[str, Any],
-                      settings: Optional[Dict[str, Any]] = None) -> bool:
+                      settings: Optional[Dict[str, Any]] = None,
+                      variant_urls: Any = ()) -> bool:
+    """Adayın ana URL'sini ve (varsa) kaynak varyant URL'lerini geçmişe karşı kontrol eder.
+
+    `variant_urls` verilmezse/boşsa davranış eski haliyle birebir aynıdır. URL'ler
+    tam (exact) karşılaştırılır: kanonikleştirme/threshold uygulanmaz; böylece
+    benzer ama farklı haberler (farklı sorgu/yol) yanlışlıkla eşleşmez. Liste
+    boş/eksik/bozuk tip (None, string, iterable olmayan) güvenle yok sayılır.
+    """
     title_threshold, fp_threshold = _get_posted_check_thresholds(settings)
     fingerprint = generate_topic_fingerprint(title)
+    candidates = [url] if url else []
+    if variant_urls:
+        if isinstance(variant_urls, str):
+            variant_urls = (variant_urls,)
+        try:
+            raw_variants = list(variant_urls)
+        except TypeError:
+            raw_variants = ()
+        for item in raw_variants:
+            if isinstance(item, str):
+                value = item.strip()
+                if value and value not in candidates:
+                    candidates.append(value)
     for post in posted_data.get("posts", []):
         posted_url = post.get("url", "") or post.get("original_url", "")
-        if posted_url and url and posted_url == url: return True
+        if posted_url and any(posted_url == candidate for candidate in candidates): return True
         for variant in post.get("variants") or []:
             if not isinstance(variant, dict): continue
             variant_url = variant.get("url", "")
-            if variant_url and url and variant_url == url: return True
+            if variant_url and any(variant_url == candidate for candidate in candidates): return True
         posted_title = post.get("title", "")
         if posted_title and is_similar_title(title, posted_title, threshold=title_threshold): return True
         posted_fp = post.get("topic_fingerprint", "")

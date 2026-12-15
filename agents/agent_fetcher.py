@@ -710,12 +710,38 @@ def apply_time_filter(articles: list[dict]) -> list[dict]:
     log(f"time_filter: in={len(articles)} out={len(passed)} cutoff={cutoff_utc.isoformat()}")
     return passed
 
+def _article_variant_urls(article: dict) -> list[str]:
+    """Adayın `source_variants` kaynak URL'lerini taşıma uygun biçimde döndürür.
+
+    Alan eksik/boş/bozuk tipte ise boş liste döner; akış hata vermeden devam eder.
+    """
+    variants = article.get("source_variants")
+    if not isinstance(variants, (list, tuple)):
+        return []
+    urls: list[str] = []
+    for variant in variants:
+        if isinstance(variant, dict):
+            url = variant.get("url") or variant.get("link") or ""
+        elif isinstance(variant, str):
+            url = variant
+        else:
+            url = ""
+        if isinstance(url, str):
+            value = url.strip()
+            if value and value not in urls:
+                urls.append(value)
+    return urls
+
+
 def remove_already_posted(articles: list[dict]) -> list[dict]:
     posted_data = get_posted_news()
     if not posted_data.get("posts", []): return articles
     passed = []
     for article in articles:
-        if not is_already_posted(article.get("link", ""), article.get("title", ""), posted_data):
+        if not is_already_posted(
+            article.get("link", ""), article.get("title", ""), posted_data,
+            variant_urls=_article_variant_urls(article),
+        ):
             passed.append(article)
     return passed
 

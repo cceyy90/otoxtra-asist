@@ -105,7 +105,7 @@ class PublisherPoolTests(unittest.TestCase):
             self.article("Otomobil model fiyatı Türkiye'de açıklandı", url="https://news.example/cooldown"),
         ]
         news_cache.upsert_articles(records)
-        posted_check = lambda url, title, data: url.endswith("/posted")
+        posted_check = lambda url, title, data, *args, **kwargs: url.endswith("/posted")
         cooldown_check = lambda url, title, data, hours: url.endswith("/cooldown")
         with patch.dict(os.environ, {"TEST_MODE": "false"}), \
              patch.object(agent_fetcher, "load_config", side_effect=self.publisher_config), \
