@@ -454,6 +454,31 @@ class FacebookBelirsizSonucTestleri(_PublisherTemel):
         )
         self.assertIn("kaydı yazılamadı", self._bildirim_mesaji())
 
+    def test_belirsiz_kayit_persist_devre_disinda_hata_gorunur(self):
+        class _FakeFacebook:
+            AMBIGUOUS_PUBLISH = publisher.fb_platform.AMBIGUOUS_PUBLISH
+
+            def post_photos(self, *_args, **_kwargs):
+                return self.AMBIGUOUS_PUBLISH
+
+            def post_photo(self, *_args, **_kwargs):
+                return "olmamali"
+
+            def post_text(self, *_args, **_kwargs):
+                return "olmamali"
+
+        with mock.patch.object(publisher, "fb_platform", _FakeFacebook()), \
+             mock.patch.object(publisher, "_is_persist_state_enabled", return_value=False), \
+             mock.patch.object(publisher, "save_posted_news") as save:
+            self.assertTrue(publisher.run())
+
+        output = self._stage_cagrilari()[-1][1][2]
+        self.assertTrue(output["platform_results"]["facebook"]["ambiguous"])
+        self.assertEqual(output["platform_results"]["facebook"]["error"], "ambiguous_result_unrecorded")
+        self.assertTrue(output["ambiguous_record_failed"])
+        self.assertFalse(save.called, "PERSIST_STATE=false iken kayit dosyasi yazilmamali")
+        self.assertIn("kaydı yazılamadı", self._bildirim_mesaji())
+
 
 class CagriSirasiTestleri(_PublisherTemel):
     """B-11: platform cagri sirasi."""

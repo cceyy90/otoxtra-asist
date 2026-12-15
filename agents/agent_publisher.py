@@ -233,11 +233,16 @@ def _record_ambiguous_publish(
 
     Döndürür: True -> kayıt yazıldı veya aynı haber için zaten kayıtlı;
     False -> kayıt yazılamadı (haber sonraki çalışmada tekrar seçilebilir).
-    Kaydetme devresi kapalıysa (PERSIST_STATE=false) kayıt beklenmez;
-    bu bir hata değildir ve True döndürülür.
+    Kaydetme devresi kapalıysa (PERSIST_STATE=false) kalıcı bir kayıt
+    oluşturulamaz; bu da başarısızlık sayılır ve False döndürülür.
     """
     if not _is_persist_state_enabled():
-        return True
+        log(
+            "PERSIST_STATE=false: belirsiz Facebook yayini kaydedilemedi; "
+            "ayni haber sonraki calismada tekrar secilebilir.",
+            "ERROR",
+        )
+        return False
     try:
         posted_data = get_posted_news()
         record = _build_new_post_record(article, "", image_source, image_count, hook=hook)
