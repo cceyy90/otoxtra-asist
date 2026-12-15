@@ -18,8 +18,8 @@ doğruluyor: `high` = 0, otomatik birleştirme yok, `medium` sınıfı karışı
    Bu kayıtların bir kısmı (Nissan Skyline, Hyundai Bayon, KYMCO) görünüşe göre gerçek mükerrer; otomatik geçirme
    mevcut kaçağı artırır.
 4. **Exact URL kontrolü dar ve güvenli bir olasılık olsa da `source_variants` alanı boş olduğu için henüz
-   uygulanabilirliği kanıtlanmış değil.** 112 cache kaydının 0'ında alan dolu, 0'ında URL yok; mevcut cache üzerinde
-   kanıtlanmış bir katkısı yok.
+   uygulanabilirliği kanıtlanmış değil.** 112 cache kaydının hiçbirinde `source_variants` alanı dolu değil; hiçbir
+   kayıtta varyant URL'si bulunmuyor; mevcut cache üzerinde kanıtlanmış bir katkısı yok.
 5. **Sonraki araştırma adımı:** `source_variants` alanının üretim akışında neden dolmadığını ve hangi aşamada
    kaybolduğunu bulmak.
 6. **Şimdilik canlı karar mekanizması değiştirilmemeli.**
@@ -220,12 +220,22 @@ engellediği 11 kaydı geçiriyor.
 - **Belirsiz:** Siri AI / Türkçe desteği çifti — ayrı gelişme olasılığı var; içerik doğrulaması olmadan kesin karar
   verilmedi.
 
-**11 karar değişikliği (legacy engeller → öneri geçirir):** mükerrer kaçırma riski taşır. Adlandırılanlar: Nissan
-Skyline, Hyundai Bayon, KYMCO (görünüşe göre belirgin mükerrer adayları). **Doğrulanmamış sınıflandırma kesin gerçek
-olarak yazılmıyor.** Kalan kayıtların bireysel başlık/URL listesi ölçüm çıktısında
-(`/tmp/o2-prod-20261215-115805/replay.json`) yer alıyor; bu özetten bireysel adlar gelmedi.
+**11 karar değişikliği (legacy engeller → öneri geçirir) — ilk üç örnek:** mükerrer kaçırma riski taşır. Sağlanan
+ölçüm özetinde bireysel kayıtlara ait tam başlık ve kaynak alan adı/URL bilgisi bulunmuyor; bu yüzden aşağıda yalnız
+özetde geçen ilk üç örnek listeleniyor. **Doğrulanmamış sınıflandırma kesin mükerrer olarak sunulmuyor.**
 
-**Exact URL / `source_variants`:** 112 cache kaydının **0'ında** `source_variants` dolu, **0'ında** URL yok. Bu yüzden
+| # | Başlık / konu | Kaynak (alan adı / URL) | Not |
+|---|---|---|---|
+| 1 | Nissan Skyline (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
+| 2 | Hyundai Bayon (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
+| 3 | KYMCO üretim hazırlığı (tam başlık özetten gelmedi) | sağlanmadı | görünüşe göre mükerrer adayı |
+
+Kalan 8 kaydın bireysel başlık ve kaynak alan adı/URL'si ölçüm çıktısında
+(`/tmp/o2-prod-20261215-115805/replay.json`) yer alıyor; bu dosya sandbox'ta erişilemediğinden ve özetinde bireysel
+adlar bulunmadığından liste **ilk üç örnekle sınırlı**. Tam liste için `replay.json` kayıtlarının paylaşılması gerekir.
+
+**Exact URL / `source_variants`:** 112 cache kaydının hiçbirinde `source_variants` alanı dolu değil; hiçbir kayıtta
+varyant URL'si bulunmuyor. Bu yüzden
 exact URL varyant kontrolü mevcut cache üzerinde **kanıtlanmış bir katkı göstermiyor**; yakalayacağı/kaçıracağı
 üretim örneği yok. Tek exact-URL kanıtı, repo seed'indeki aynı URL'li kayıttır
 (`tests/fixtures/posted_news_ornek.json`, bkz. bölüm 3). Önce alanın neden boş kaldığı araştırılmalı.
