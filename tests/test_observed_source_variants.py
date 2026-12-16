@@ -2,7 +2,8 @@ import copy
 import fcntl
 import json
 import multiprocessing
-from datetime import datetime, timezone
+from contextlib import ExitStack
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -225,3 +226,215 @@ def test_singleton_and_same_representative_url_not_observed(tmp_path, monkeypatc
     path.write_text(json.dumps(data))
     _pipeline()
     assert json.loads(path.read_text()) == data
+
+
+# ── Gözlem: muhafazakâr eşleştirme ve filtre bağımsızlığı ────────────────────
+
+def _match_article(title, url, source):
+    return {'title': title, 'url': url, 'source': source}
+
+
+@pytest.mark.parametrize('left,right', [
+    ("Maserati CEO'su GranCabrio elektrikli 2026'da geliyor",
+     "Maserati'nin CEO'su GranCabrio elektrikli 2026'da satışta"),
+    ("Tesla FSD v13 güncellemesi Avrupa'da dağıtıldı",
+     "Tesla FSD v13 güncellemesi Avrupa'da kullanıma açıldı"),
+])
+def test_observation_matcher_accepts_true_story_pairs(left, right):
+    assert fetcher.is_observation_match(
+        _match_article(left, 'https://a.test/1', 'A'),
+        _match_article(right, 'https://b.test/2', 'B'))
+
+
+@pytest.mark.parametrize('left,right', [
+    ("Mercedes-AMG GLC 53 fiyatı belli oldu", "Nissan Skyline fiyatı belli oldu"),
+    ("Fiat Topolino fiyatı açıklandı", "Lucid Air fiyatı açıklandı"),
+    ("Yeni otomobil modeli tanıtıldı", "Yeni elektrikli modeli tanıtıldı"),
+])
+def test_observation_matcher_rejects_false_pairs(left, right):
+    first = _match_article(left, 'https://a.test/1', 'A')
+    second = _match_article(right, 'https://b.test/2', 'B')
+    assert not fetcher.is_observation_match(first, second)
+    # Bu çiftler yayın dedup'unu (is_duplicate_article) geçer; gözlem daha katı.
+    assert fetcher.is_duplicate_article(first, second)
+
+
+def test_observation_matcher_requires_different_source_and_canonical_url():
+    title = "Tesla FSD v13 güncellemesi Avrupa'da dağıtıldı"
+    left = _match_article(title, 'https://a.test/story', 'A')
+    assert fetcher.is_observation_match(
+        left, _match_article(title, 'https://b.test/story', 'B'))
+    # Aynı kaynak eşleşmez.
+    assert not fetcher.is_observation_match(
+        left, _match_article(title, 'https://b.test/story', 'A'))
+    # Aynı canonical URL (sondaki "/" farkı dahil) eşleşmez.
+    assert not fetcher.is_observation_match(
+        left, _match_article(title, 'https://a.test/story/', 'B'))
+    # Kaynak bilgisi doğrulanamazsa eşleşmez.
+    assert not fetcher.is_observation_match(
+        left, _match_article(title, 'https://b.test/story', ''))
+
+
+def test_observation_retention_uses_cache_max_age():
+    now = datetime.now(timezone.utc)
+    assert fetcher._observation_within_retention(
+        {'published_at': now.isoformat()})
+    assert not fetcher._observation_within_retention(
+        {'published_at': (now - timedelta(hours=news_cache.MAX_AGE_HOURS + 1)).isoformat()})
+    # Doğrulanabilir zaman damgası yoksa gözleme alınmaz.
+    assert not fetcher._observation_within_retention({'title': 'Zaman yok'})
+    # fetched_at yayın tarihi yokluğunda referans olur.
+    assert fetcher._observation_within_retention(
+        {'fetched_at': now.isoformat()})
+
+
+def _run_pipeline(time_filter=None, *, disable_write=False, relaxed_empty=False,
+                  test_mode=True, posted_drop_url=None, cooldown_drop_url=None):
+    """Gözlem boru hattı; zaman filtresi, yayın geçmişi ve yazma durumu ayarlanabilir."""
+    time_filter = time_filter or (lambda articles: articles)
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(fetcher, 'latest_source_health', return_value={}))
+        stack.enter_context(patch.object(fetcher, 'apply_keyword_filter', side_effect=lambda x: x))
+        stack.enter_context(patch.object(fetcher, 'apply_time_filter', side_effect=time_filter))
+        stack.enter_context(patch.object(fetcher, '_is_test_mode', return_value=test_mode))
+        stack.enter_context(patch.object(fetcher, '_detect_trends', side_effect=lambda x: x))
+        if relaxed_empty:
+            stack.enter_context(patch.object(fetcher, '_apply_time_filter_with_hours',
+                                             return_value=([], None)))
+        if not test_mode:
+            stack.enter_context(patch.object(fetcher, 'get_posted_news',
+                                             return_value={'posts': [{'url': 'https://history.test/old'}]}))
+            stack.enter_context(patch.object(
+                fetcher, 'is_already_posted',
+                side_effect=lambda url, title, posted, **kwargs: url == posted_drop_url))
+            stack.enter_context(patch.object(
+                fetcher, 'apply_shared_variant_cooldown_filter',
+                side_effect=lambda articles, metrics=None:
+                    [a for a in articles if a.get('link') != cooldown_drop_url]))
+        if disable_write:
+            stack.enter_context(patch.object(fetcher, 'write_observed_variants', return_value=0))
+        return fetcher.fetch_and_filter_news()
+
+
+def test_true_story_pairs_observed_end_to_end(tmp_path, monkeypatch):
+    path = tmp_path / 'news_cache.json'
+    monkeypatch.setattr(news_cache, 'CACHE_FILE', str(path))
+    now = datetime.now(timezone.utc).isoformat()
+
+    def item(url, title, source):
+        return {'url': url, 'title': title, 'source': source,
+                'published_at': now, 'fetched_at': now, 'text': title}
+
+    data = {'version': 1, 'updated_at': now, 'items': {
+        'maserati-a': item('https://a.test/maserati',
+                           "Maserati CEO'su GranCabrio elektrikli 2026'da geliyor", 'A'),
+        'maserati-b': item('https://b.test/maserati',
+                           "Maserati'nin CEO'su GranCabrio elektrikli 2026'da satışta", 'B'),
+        'tesla-a': item('https://a.test/tesla',
+                        "Tesla FSD v13 güncellemesi Avrupa'da dağıtıldı", 'C'),
+        'tesla-b': item('https://b.test/tesla',
+                        "Tesla FSD v13 güncellemesi Avrupa'da kullanıma açıldı", 'D'),
+    }}
+    path.write_text(json.dumps(data), encoding='utf8')
+
+    articles, _ = _run_pipeline()
+
+    saved = json.loads(path.read_text())
+    assert saved['items']['maserati-a']['observed_source_variants'] == [{
+        'url': 'https://b.test/maserati',
+        'title': "Maserati'nin CEO'su GranCabrio elektrikli 2026'da satışta",
+        'source': 'B'}]
+    assert saved['items']['tesla-a']['observed_source_variants'] == [{
+        'url': 'https://b.test/tesla',
+        'title': "Tesla FSD v13 güncellemesi Avrupa'da kullanıma açıldı",
+        'source': 'D'}]
+    assert 'observed_source_variants' not in saved['items']['maserati-b']
+    assert 'observed_source_variants' not in saved['items']['tesla-b']
+    # Gözlem verisi yayın akışına geri verilmez.
+    assert all('observed_source_variants' not in article for article in articles)
+
+
+def test_observation_recorded_before_time_filter_and_candidates_unchanged(tmp_path, monkeypatch):
+    path, data = _cache(tmp_path, monkeypatch)
+    # Zaman filtresi temsilciyi (ilk haberi) düşürür.
+    drop_first = lambda articles: articles[1:]
+    baseline = _run_pipeline(drop_first, disable_write=True)
+    result = _run_pipeline(drop_first)
+    assert result == baseline
+    assert len(result[0]) == 1
+    saved = json.loads(path.read_text())
+    expected = copy.deepcopy(data)
+    expected['items']['legacy-key']['observed_source_variants'] = [
+        _variant(title='Otomobil duyurusu', source='B')]
+    assert saved == expected
+    assert all('observed_source_variants' not in article for article in result[0])
+
+
+def test_observation_persists_when_time_filter_empties_pipeline(tmp_path, monkeypatch):
+    path, data = _cache(tmp_path, monkeypatch)
+    baseline = _run_pipeline(lambda articles: [], relaxed_empty=True, disable_write=True)
+    result = _run_pipeline(lambda articles: [], relaxed_empty=True)
+    assert baseline[0] == []
+    assert result == baseline
+    saved = json.loads(path.read_text())
+    expected = copy.deepcopy(data)
+    expected['items']['legacy-key']['observed_source_variants'] = [
+        _variant(title='Otomobil duyurusu', source='B')]
+    assert saved == expected
+
+
+@pytest.mark.parametrize('stage', ['posted', 'cooldown'])
+def test_observation_independent_of_posted_history_and_cooldown(tmp_path, monkeypatch, stage):
+    path, data = _cache(tmp_path, monkeypatch)
+    # Temsilci (a.test) yayın geçmişi veya cooldown tarafından elenir.
+    kwargs = {'test_mode': False}
+    if stage == 'posted':
+        kwargs['posted_drop_url'] = 'https://a.test/a'
+    else:
+        kwargs['cooldown_drop_url'] = 'https://a.test/a'
+    articles, _ = _run_pipeline(**kwargs)
+    assert [a['link'] for a in articles] == ['https://b.test/b']
+    saved = json.loads(path.read_text())
+    expected = copy.deepcopy(data)
+    expected['items']['legacy-key']['observed_source_variants'] = [
+        _variant(title='Otomobil duyurusu', source='B')]
+    assert saved == expected
+    assert all('observed_source_variants' not in article for article in articles)
+
+
+def test_observation_independent_of_is_duplicate_article(tmp_path, monkeypatch):
+    path, data = _cache(tmp_path, monkeypatch)
+    # Yayın dedup'u hiçbir şeyi gruplamasa bile gözlem yazılır.
+    with patch.object(fetcher, 'is_duplicate_article', return_value=False):
+        articles, _ = _run_pipeline()
+    assert len(articles) == 2
+    saved = json.loads(path.read_text())
+    expected = copy.deepcopy(data)
+    expected['items']['legacy-key']['observed_source_variants'] = [
+        _variant(title='Otomobil duyurusu', source='B')]
+    assert saved == expected
+    assert all('observed_source_variants' not in article for article in articles)
+
+
+def test_stale_articles_beyond_cache_retention_are_not_observed(tmp_path, monkeypatch):
+    path, data = _cache(tmp_path, monkeypatch)
+    stale = (datetime.now(timezone.utc) - timedelta(hours=news_cache.MAX_AGE_HOURS + 2)).isoformat()
+    for item in data['items'].values():
+        item['published_at'] = stale
+        item['fetched_at'] = stale
+    path.write_text(json.dumps(data), encoding='utf8')
+    _run_pipeline()
+    assert 'observed_source_variants' not in path.read_text()
+
+
+@pytest.mark.parametrize('mode', ['same_source', 'same_canonical_url'])
+def test_pipeline_never_observes_same_source_or_same_canonical_url(tmp_path, monkeypatch, mode):
+    path, data = _cache(tmp_path, monkeypatch)
+    other = data['items']['other']
+    if mode == 'same_source':
+        other['source'] = 'A'
+    else:
+        other['url'] = 'https://a.test/a/'
+    path.write_text(json.dumps(data), encoding='utf8')
+    _run_pipeline()
+    assert 'observed_source_variants' not in path.read_text()
