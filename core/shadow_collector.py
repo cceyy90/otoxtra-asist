@@ -46,7 +46,7 @@ LOCK_FILE = os.path.join(_BASE_DIR, "data", ".calisiyor.lock")
 # gibi Path'e ozel metotlar kullanir (str ile sessizce bozulurdu).
 _LOG_PATH = Path(_BASE_DIR) / "logs" / "otoxtra.log"
 _LOG_MAX_BYTES = 5 * 1024 * 1024
-_DEFAULT_TIMEOUT_MINUTES = 20.0
+_DEFAULT_TIMEOUT_MINUTES = 19.0
 
 
 class ShadowTimeout(BaseException):

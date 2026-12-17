@@ -63,6 +63,36 @@ def _birim(ad: str) -> configparser.ConfigParser:
     return cp
 
 
+def _systemd_sure_saniye(metin: str) -> float:
+    """systemd sure degerini (orn. '24min', '30', '30s', '1h 30min') saniyeye cevirir.
+
+    Birim belirtilmeyen sayisal degerler systemd sozlesmesine gore saniye kabul edilir.
+    """
+    ham = (metin or "").strip()
+    if not ham:
+        raise AssertionError("bos systemd sure degeri")
+    birimler = {
+        "": 1.0,
+        "s": 1.0, "sec": 1.0, "second": 1.0, "seconds": 1.0,
+        "m": 60.0, "min": 60.0, "minute": 60.0, "minutes": 60.0,
+        "h": 3600.0, "hr": 3600.0, "hour": 3600.0, "hours": 3600.0,
+    }
+    toplam = 0.0
+    konum = 0
+    for eslesme in re.finditer(r"(\d+(?:\.\d+)?)\s*([a-zA-Z]*)", ham):
+        if ham[konum:eslesme.start()].strip():
+            raise AssertionError(f"gecersiz systemd suresi: {metin!r}")
+        konum = eslesme.end()
+        sayi = float(eslesme.group(1))
+        birim = eslesme.group(2).lower()
+        if birim not in birimler:
+            raise AssertionError(f"bilinmeyen systemd sure birimi: {metin!r}")
+        toplam += sayi * birimler[birim]
+    if ham[konum:].strip() or toplam <= 0:
+        raise AssertionError(f"gecersiz systemd suresi: {metin!r}")
+    return toplam
+
+
 def _timer_oncalendar_satirlari(ad: str) -> list[str]:
     """systemd timer dosyasindaki tum OnCalendar= degerlerini sirayla dondurur.
 
@@ -488,33 +518,41 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
     def test_zaman_asimi_yedekleme_oncesinde_biter_ve_turlar_cakismaz(self):
         """Uc katmanli gercek guvenlik garantisi (Madde 5 + PR 1 gunduz/gece ritmi).
 
-        Katmanlar: ic alarm (20 dk, kontrollu kapanis) < systemd TimeoutStartSec
-        (25 dk sert olum siniri) < en kisa timer araligi (70 dk).
+        Katmanlar (saniye duyarliligiyla):
+          ic alarm (19 dk) < TimeoutStartSec (24 dk) < gercek en kotu surec sonlanma
+          suresi (TimeoutStartSec + TimeoutStopSec = 24 dk 30 sn = 1470 sn) < en kisa
+          timer araligi (60 dk = 3600 sn).
         Ayrica:
           - Tum hafta gunleri + yil donumunde (7 tam gun = 105 tur) takvim dogrulanir.
-          - Gece -> gunduz (05:25 -> 06:35) ve gunduz -> gece (23:25 -> 00:25)
+          - Gece -> gunduz (05:25 -> 06:30) ve gunduz -> gece (23:25 -> 00:25)
             gecislerinde ust uste binme veya asiri bosluk olusmaz.
-          - Hicbir toplama turu izleyen hedef yayin saatine (:00) veya 03:30 gunluk
-            yedek baslangicina en az 5 dk guvenlik payi birakmadan yaklasamaz.
+          - Hicbir toplama turunun GERCEK EN KOTU BITISI (TimeoutStartSec + TimeoutStopSec),
+            izleyen hedef yayin saatine (:00), gunduz saat basi (:00) penceresine veya
+            03:30 gunluk yedek baslangicina en az 5 dk (300 sn) guvenlik payi birakmadan
+            yaklasamaz.
         """
         servis = _birim("otoxtra-golge.service")
         yedek_timer = _birim("otoxtra-yedek.timer")
         ayarlar = json.loads((DEPO / "config" / "settings.json").read_text(encoding="utf-8"))
         hedef_saatler = sorted(set(ayarlar["posting"]["target_hours_tr"]))
 
-        # systemd sert siniri (dk) - takilan surec bundan sonra kesin olur
-        sure_metin = servis.get("Service", "TimeoutStartSec")
-        self.assertTrue(sure_metin.endswith("min"),
-                        msg=f"beklenmeyen TimeoutStartSec: {sure_metin}")
-        sert_dk = int(sure_metin[:-3])
+        # systemd TimeoutStartSec + TimeoutStopSec -> gercek en kotu surec sonlanmasi (sn)
+        start_sn = _systemd_sure_saniye(servis.get("Service", "TimeoutStartSec"))
+        self.assertTrue(
+            servis.has_option("Service", "TimeoutStopSec"),
+            msg="otoxtra-golge.service icinde acik TimeoutStopSec tanimli olmali",
+        )
+        stop_sn = _systemd_sure_saniye(servis.get("Service", "TimeoutStopSec"))
+        en_kotu_bitis_sn = start_sn + stop_sn
 
-        # Ic alarm (dk): gercek koddaki varsayilan, sert sinirden KISA olmali
-        # ki kontrollu kapanis (exit 124 + kilit birakma) sert kesintiden once gelsin
-        ic_dk = float(shadow_collector._DEFAULT_TIMEOUT_MINUTES)
-        self.assertLess(ic_dk, sert_dk,
-                        msg="ic alarm sert sinirden once devreye girmeli")
-        self.assertGreaterEqual(sert_dk - ic_dk, 3.0,
+        # Ic alarm (sn): gercek koddaki varsayilan, TimeoutStartSec'ten KISA olmali
+        # ki kontrollu kapanis (exit 124 + kilit birakma) SIGTERM'den once gelsin
+        ic_sn = float(shadow_collector._DEFAULT_TIMEOUT_MINUTES) * 60.0
+        self.assertLess(ic_sn, start_sn,
+                        msg="ic alarm TimeoutStartSec'ten once devreye girmeli")
+        self.assertGreaterEqual(start_sn - ic_sn, 180.0,
                                 msg="kontrollu kapanis icin en az 3 dk pay kalmali")
+        self.assertGreater(stop_sn, 0.0, msg="TimeoutStopSec pozitif olmali")
 
         # Coklu OnCalendar ifadelerini systemd-analyze ile yil donumu + 7 tam gun dogrula
         ifadeler = _timer_oncalendar_satirlari("otoxtra-golge.timer")
@@ -528,8 +566,8 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
 
         beklenen_gunluk_saat_dk = [
             (0, 25), (2, 55), (5, 25),
-            (6, 35), (8, 25), (9, 30), (11, 25), (12, 30), (14, 25),
-            (15, 35), (17, 25), (18, 30), (20, 25), (21, 35), (23, 25),
+            (6, 30), (8, 25), (9, 30), (11, 25), (12, 30), (14, 25),
+            (15, 30), (17, 25), (18, 30), (20, 25), (21, 30), (23, 25),
         ]
         beklenen_haftalik = [
             baslangic + timedelta(days=gun, hours=saat, minutes=dk)
@@ -538,63 +576,71 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         ]
         self.assertEqual(haftalik, beklenen_haftalik)
 
-        # Aralik analizi: turlar ust uste binmez ve sert sinirdan (25 dk) kesin uzundur
-        araliklar_dk = [
-            int((sonraki - onceki).total_seconds() // 60)
+        # Aralik analizi: turlar ust uste binmez ve gercek en kotu bitis + 5 dk paydan uzundur
+        araliklar_sn = [
+            (sonraki - onceki).total_seconds()
             for onceki, sonraki in zip(haftalik, haftalik[1:])
         ]
-        en_kisa_aralik_dk = min(araliklar_dk)
-        en_uzun_aralik_dk = max(araliklar_dk)
-        self.assertGreater(en_kisa_aralik_dk, sert_dk,
-                           msg="en kisa timer araligi TimeoutStartSec'ten uzun olmali")
-        self.assertGreaterEqual(en_kisa_aralik_dk, 60)
-        self.assertLessEqual(en_uzun_aralik_dk, 150)
+        en_kisa_aralik_sn = min(araliklar_sn)
+        en_uzun_aralik_sn = max(araliklar_sn)
+        pay_sn = 5 * 60.0  # en az 5 dk (300 sn) kesin guvenlik payi
+        self.assertGreaterEqual(
+            en_kisa_aralik_sn, en_kotu_bitis_sn + pay_sn,
+            msg="en kisa timer araligi (TimeoutStartSec + TimeoutStopSec + 5dk)'dan uzun olmali",
+        )
+        self.assertGreaterEqual(en_kisa_aralik_sn, 60 * 60.0)
+        self.assertLessEqual(en_uzun_aralik_sn, 150 * 60.0)
 
         # Gece (00:00-06:00) ve gece<->gunduz gecis dogrulamasi
         gece_turlari = [dk for s, dk in beklenen_gunluk_saat_dk if s < 6]
         self.assertEqual(len(gece_turlari), 3, msg="00:00-06:00 arasinda 3 gece turu olmali")
-        # 23:25 -> 00:25 (60 dk) ve 05:25 -> 06:35 (70 dk) gecisleri guvenli
+        # 23:25 -> 00:25 (60 dk) ve 05:25 -> 06:30 (65 dk) gecisleri guvenli
         self.assertEqual((24 * 60 + 25) - (23 * 60 + 25), 60)
-        self.assertEqual((6 * 60 + 35) - (5 * 60 + 25), 70)
+        self.assertEqual((6 * 60 + 30) - (5 * 60 + 25), 65)
 
-        # Hedef yayin saatleriyle (:00) sifir cakisma:
-        # Her toplama turu, kendisinden sonraki ilk hedef yayin saatinden en az 5 dk once biter.
-        pay_dk = 5
-        gunluk_toplama_dk = [s * 60 + dk for s, dk in beklenen_gunluk_saat_dk]
-        hedef_yayin_dk = [s * 60 for s in hedef_saatler] + [
-            24 * 60 + s * 60 for s in hedef_saatler
+        # Hedef yayin saatleriyle (:00) ve gunduz saat basi (:00) pencereleriyle sifir cakisma:
+        # Her toplama turunun GERCEK EN KOTU BITISI (TimeoutStartSec + TimeoutStopSec),
+        # kendisinden sonraki ilk hedef yayin saatinden en az 5 dk (300 sn) once tamamlanir.
+        gunluk_toplama_sn = [(s * 3600) + (dk * 60) for s, dk in beklenen_gunluk_saat_dk]
+        hedef_yayin_sn = [s * 3600 for s in hedef_saatler] + [
+            (24 + s) * 3600 for s in hedef_saatler
         ]
-        for tur_dk in gunluk_toplama_dk:
-            sonraki_yayin = min(y for y in hedef_yayin_dk if y > tur_dk)
+        for tur_sn in gunluk_toplama_sn:
+            gercek_en_kotu_bitis = tur_sn + en_kotu_bitis_sn
+            sonraki_yayin_sn = min(y for y in hedef_yayin_sn if y > tur_sn)
             self.assertLessEqual(
-                tur_dk + sert_dk + pay_dk, sonraki_yayin,
-                msg=(f"Toplama {tur_dk // 60:02d}:{tur_dk % 60:02d} + {sert_dk}dk + "
-                     f"{pay_dk}dk pay > hedef yayin "
-                     f"{(sonraki_yayin // 60) % 24:02d}:00"),
+                gercek_en_kotu_bitis + pay_sn, sonraki_yayin_sn,
+                msg=(f"Toplama {int(tur_sn // 3600):02d}:{int((tur_sn % 3600) // 60):02d} "
+                     f"+ {en_kotu_bitis_sn:.0f}sn (Start+Stop) + {pay_sn:.0f}sn pay > "
+                     f"hedef yayin {int((sonraki_yayin_sn // 3600) % 24):02d}:00"),
             )
-            # Gunduz (06:00+) turlarinin hicbiri sonraki saat basini (:00) da asmaz;
-            # gece 02:55 turu ise yalnizca hedef olmayan 03:00 saatini kapsar (03:20'de biter).
-            if tur_dk >= 6 * 60:
-                sonraki_saat_basi = ((tur_dk // 60) + 1) * 60
+            # Gunduz (06:00+) turlarinin hicbiri (06:30, 15:30, 21:30 dahil) sonraki saat
+            # basina (:00) bile yaklasmaz; her gunduz turu sonraki :00'dan en az 5 dk once
+            # kesin sonlanir. (Gece yalnizca 02:55 turu hedef olmayan 03:00'u gecer ve
+            # 03:19:30'da kesin sonlanir.)
+            if tur_sn >= 6 * 3600:
+                sonraki_saat_basi_sn = ((int(tur_sn) // 3600) + 1) * 3600
                 self.assertLessEqual(
-                    tur_dk + sert_dk, sonraki_saat_basi,
-                    msg=f"Gunduz toplama {tur_dk // 60:02d}:{tur_dk % 60:02d} sonraki :00'a tasiyor",
+                    gercek_en_kotu_bitis + pay_sn, sonraki_saat_basi_sn,
+                    msg=(f"Gunduz toplama {int(tur_sn // 3600):02d}:{int((tur_sn % 3600) // 60):02d} "
+                         f"+ {en_kotu_bitis_sn:.0f}sn (Start+Stop) + {pay_sn:.0f}sn pay > "
+                         f"sonraki saat basi {int((sonraki_saat_basi_sn // 3600) % 24):02d}:00"),
                 )
 
-        # 03:30 gunluk yedek baslangici: yedekten onceki son gece turu (02:55) + sert sinir + pay <= 03:30
+        # 03:30 gunluk yedek baslangici: yedekten onceki son gece turu (02:55) +
+        # (TimeoutStartSec + TimeoutStopSec) + 5 dk pay <= 03:30:00
         self.assertEqual(yedek_timer.get("Timer", "OnCalendar"), "*-*-* 03:30:00")
-        yedek_dk = 3 * 60 + 30
-        yedek_oncesi_tur_dk = max(t for t in gunluk_toplama_dk if t < yedek_dk)
-        self.assertEqual(yedek_oncesi_tur_dk, 2 * 60 + 55)
+        yedek_sn = (3 * 3600) + (30 * 60)
+        yedek_oncesi_tur_sn = max(t for t in gunluk_toplama_sn if t < yedek_sn)
+        self.assertEqual(yedek_oncesi_tur_sn, (2 * 3600) + (55 * 60))
         self.assertLessEqual(
-            yedek_oncesi_tur_dk + sert_dk + pay_dk, yedek_dk,
-            msg=(f"02:55 + {sert_dk}dk + {pay_dk}dk pay = "
-                 f"{yedek_oncesi_tur_dk + sert_dk + pay_dk}dk, 03:30 yedek basindan "
-                 f"({yedek_dk}dk) once bitmeli"),
+            yedek_oncesi_tur_sn + en_kotu_bitis_sn + pay_sn, yedek_sn,
+            msg=(f"02:55 + {en_kotu_bitis_sn:.0f}sn (Start+Stop) + {pay_sn:.0f}sn pay, "
+                 f"03:30 yedek basindan ({yedek_sn}sn) once bitmeli"),
         )
         # Yedekten sonraki ilk tur 05:25'tedir (~2 saat yedek penceresi birakir)
-        yedek_sonrasi_tur_dk = min(t for t in gunluk_toplama_dk if t > yedek_dk)
-        self.assertGreaterEqual(yedek_sonrasi_tur_dk - yedek_dk, 110)
+        yedek_sonrasi_tur_sn = min(t for t in gunluk_toplama_sn if t > yedek_sn)
+        self.assertGreaterEqual(yedek_sonrasi_tur_sn - yedek_sn, 110 * 60)
 
         # Kendini sinirlayan ic alarm gercek kodda mevcut
         golge_kod = (DEPO / "core" / "shadow_collector.py").read_text(encoding="utf-8")
@@ -1731,7 +1777,7 @@ class AnaHaberToplayiciRitimVeUctanUcaSozlesme(unittest.TestCase):
 
     def test_coklu_oncalendar_gunduz_gece_ritmi_ve_ay_yil_gecisleri(self):
         ifadeler = _timer_oncalendar_satirlari("otoxtra-golge.timer")
-        self.assertEqual(len(ifadeler), 4)
+        self.assertEqual(len(ifadeler), 3)
 
         # Subat sonu / Mart basi (ay gecisi) uzerinde de ayni gunluk 15 tur ritmi bozulmaz
         subat_zamanlari = _systemd_takvim_zamanlari(
@@ -1750,7 +1796,7 @@ class AnaHaberToplayiciRitimVeUctanUcaSozlesme(unittest.TestCase):
         self.assertEqual(int((gece[1] - gece[0]).total_seconds() // 60), 150)
         self.assertEqual(int((gece[2] - gece[1]).total_seconds() // 60), 150)
 
-        # Gunduz (06:00-24:00): 12 tur, ortalama 90 dk ritim, tum araliklar 65..115 dk bandinda
+        # Gunduz (06:00-24:00): 12 tur (06:30..23:25), ~92.3 dk ortalama ritim, 65..115 dk bandinda
         gunduz = [z for z in ilk_gun if z.hour >= 6]
         self.assertEqual(len(gunduz), 12)
         gunduz_araliklar = [
@@ -1760,7 +1806,7 @@ class AnaHaberToplayiciRitimVeUctanUcaSozlesme(unittest.TestCase):
             all(65 <= dk <= 115 for dk in gunduz_araliklar),
             msg=f"beklenmeyen gunduz araligi: {gunduz_araliklar}",
         )
-        self.assertAlmostEqual(sum(gunduz_araliklar) / len(gunduz_araliklar), 1010 / 11, places=2)
+        self.assertAlmostEqual(sum(gunduz_araliklar) / len(gunduz_araliklar), 1015 / 11, places=2)
 
 
 if __name__ == "__main__":

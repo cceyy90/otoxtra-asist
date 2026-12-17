@@ -1,21 +1,20 @@
 # otoXtra ana haber toplayıcısını gündüz/gece ritmiyle çalıştırır (günde 15 tur):
 #   - Gece (00:00–06:00, 150 dk aralık):  00:25, 02:55, 05:25
-#   - Gündüz (06:00–24:00, ~90 dk ritim): 06:35, 08:25, 09:30, 11:25, 12:30,
-#                                         14:25, 15:35, 17:25, 18:30, 20:25,
-#                                         21:35, 23:25
+#   - Gündüz (06:00–24:00, ~90 dk ritim): 06:30, 08:25, 09:30, 11:25, 12:30,
+#                                         14:25, 15:30, 17:25, 18:30, 20:25,
+#                                         21:30, 23:25
 #
 # Bu ritim ve offset'ler neden seçildi:
 #   - Yayıncı (otoxtra.timer) her saat başı (:00) çalışır; hedef yayın saatlerinde
 #     (08, 09, 10, 12, 13, 14, 19, 20, 21) data/.calisiyor.lock meşgulse calistir.sh
-#     flock -n ile o saati atlar. Bu nedenle tüm toplama turları (20 dk iç alarm /
-#     25 dk TimeoutStartSec) izleyen hedef yayın saatinden en az 5–10 dk ÖNCE kesin biter:
-#       * :25 turları en geç :50'de biter (09:00, 12:00, 21:00 yayınlarına 10 dk pay)
-#       * :30 turları (09:30, 12:30, 18:30) en geç :55'te biter (10:00, 13:00, 19:00
-#         hedef yayınlarına 5 dk pay)
-#       * :35 turları (06:35, 15:35, 21:35) izleyen saatte hedef yayın olmayan (07, 16, 22)
-#         pencerelerdedir; hedef yayın bittikten 30–35 dk sonra başlar.
-#   - Günlük yedek 03:30'dadır; gece 02:55 turu en geç 03:20'de biter (10 dk pay) ve
-#     sonraki tur (05:25) yedek penceresinin sonrasındadır.
+#     flock -n ile o saati atlar. Bu nedenle tüm toplama turları (19 dk iç alarm /
+#     24 dk TimeoutStartSec + 30 sn TimeoutStopSec = 24 dk 30 sn gerçek en kötü bitiş)
+#     izleyen saat başı (:00) ve hedef yayın pencerelerinden en az 5 dk 30 sn ÖNCE biter:
+#       * :25 turları en geç :49:30'da kesin sonlanır (:00 pencerelerine 10 dk 30 sn pay)
+#       * :30 turları (06, 09, 12, 15, 18, 21) en geç :54:30'da kesin sonlanır (:00
+#         saat başlarına ve 10:00, 13:00, 19:00 hedef yayınlarına 5 dk 30 sn pay)
+#   - Günlük yedek 03:30'dadır; gece 02:55 turu en geç 03:19:30'da kesin sonlanır
+#     (03:30 yedeğine 10 dk 30 sn pay) ve sonraki tur (05:25) yedek sonrasındadır.
 #   - 19 kaynak (9 X/Nitter; public instance rate-limit hassasiyeti) için gündüz ~90 dk,
 #     gece 150 dk aralık hem taze haber havuzu sağlar hem de nazik tarama ritmini korur.
 #   - Kaçan tur telafi edilmez (Persistent=false): açılışta yedek/kurtarma ile yarışmaz,
@@ -26,8 +25,7 @@ Description=otoXtra ana haber toplama zamanlayici (gunduz/gece ritmi)
 [Timer]
 OnCalendar=*-*-* 00,05,08,11,14,17,20,23:25:00
 OnCalendar=*-*-* 02:55:00
-OnCalendar=*-*-* 09,12,18:30:00
-OnCalendar=*-*-* 06,15,21:35:00
+OnCalendar=*-*-* 06,09,12,15,18,21:30:00
 Persistent=false
 Unit=otoxtra-golge.service
 
