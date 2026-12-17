@@ -20,14 +20,14 @@ ExecStartPre=/usr/bin/python3 /usr/local/libexec/otoxtra/surum_kurtarma.py
 Environment=HOME=/var/lib/otoxtra
 ExecStart=/bin/bash /opt/otoxtra/sunucu/golge_topla.sh
 # Toplama kendini SHADOW_COLLECT_TIMEOUT_MINUTES (varsayılan 19 dk) ile sınırlar;
-# TimeoutStartSec (24 dk) bu iç alarmdan 5 dk uzundur (kontrollü kapanışa pay).
-# systemd SIGTERM -> SIGKILL sonlandırma süresi TimeoutStopSec=30s dahil gerçek
-# en kötü bitiş süresi 24 dk 30 sn (1470 sn) olur; bu süre en kısa timer aralığından
+# TimeoutStartSec=24min (1440 sn) bu iç alarmdan 5 dk uzundur (kontrollü kapanışa pay).
+# TimeoutStartSec=24min + TimeoutStopSec=30 + AccuracySec=1s hesabı ile gerçek en kötü
+# bitiş süresi 1471 saniye / 24 dakika 31 saniye olur; bu süre en kısa timer aralığından
 # (60 dk) kısa ve tüm saat başı (:00) pencereleri ile 03:30 günlük yedekten en az
-# 5 dk 30 sn ÖNCE kesin süreç sonlanması sağlar:
-#   - :25 turları (00, 05, 08, 11, 14, 17, 20, 23) en geç :49:30'da biter (:00'a 10 dk 30 sn pay)
-#   - :30 turları (06, 09, 12, 15, 18, 21) en geç :54:30'da biter (tüm :00 pencerelerine 5 dk 30 sn pay)
-#   - 02:55 gece turu en geç 03:19:30'da biter (03:30 günlük yedeğe 10 dk 30 sn pay)
+# 5 dk 29 sn ÖNCE kesin süreç sonlanması sağlar:
+#   - :25 turları (00, 05, 08, 11, 14, 17, 20, 23) en geç :49:31'de biter (:00'a 10 dk 29 sn pay)
+#   - :30 turları (06, 09, 12, 15, 18, 21) en geç :54:31'de biter (tüm :00 pencerelerine 5 dk 29 sn pay)
+#   - 02:55 gece turu en geç 03:19:31'de biter (03:30 günlük yedeğe 10 dk 29 sn pay)
 TimeoutStartSec=24min
 TimeoutStopSec=30
 NoNewPrivileges=true
