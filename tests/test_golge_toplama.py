@@ -516,21 +516,25 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
                 self.assertFalse(res3["skipped"])
 
     def test_zaman_asimi_yedekleme_oncesinde_biter_ve_turlar_cakismaz(self):
-        """Uc katmanli gercek guvenlik garantisi (Madde 5 + PR 1 gunduz/gece ritmi).
+        """Uc katmanli zamanlama guvenligi ve ihtiyatli pencere hesabi (Madde 5 + PR 1).
 
-        Katmanlar (saniye duyarliligiyla):
-          ic alarm (19 dk) < TimeoutStartSec (24 dk) < gercek en kotu surec sonlanma
-          suresi (TimeoutStartSec + TimeoutStopSec + AccuracySec = 24 dakika 31 saniye
-          = 1471 sn) < en kisa timer araligi (60 dk = 3600 sn).
+        Teknik ayrim:
+          - TimeoutStartSec (24 dk) ve TimeoutStopSec (30 sn) servisin timeout ve
+            durdurma davranisini belirler (1470 sn).
+          - AccuracySec (1 sn) servis kapanis suresine eklenen bir sure degil,
+            systemd timer tetikleme hassasiyetidir.
+          - 1471 sn (24 dakika 31 saniye) degeri, planlanan tetikleme anina gore
+            yapilan ihtiyatli ust sinir zamanlama hesabidir (sistem yuku ve isletim
+            sistemi zamanlamasi nedeniyle mutlak surec sonlanma garantisi degildir;
+            eszamanlilik guvencesi ortak data/.calisiyor.lock kilididir).
         Ayrica:
           - Tum hafta gunleri + yil donumunde (7 tam gun = 105 tur) takvim dogrulanir.
           - Gece -> gunduz (05:25 -> 06:30) ve gunduz -> gece (23:25 -> 00:25)
             gecislerinde ust uste binme veya asiri bosluk olusmaz.
-          - Hicbir toplama turunun GERCEK EN KOTU BITISI
-            (TimeoutStartSec + TimeoutStopSec + AccuracySec), izleyen hedef yayin
-            saatine (:00), gunduz saat basi (:00) penceresine veya 03:30 gunluk yedek
-            baslangicina en az 5 dk (300 sn; gercekte >= 5 dk 29 sn) guvenlik payi
-            birakmadan yaklasamaz.
+          - Planlanan tetikleme anina gore ihtiyatli ust sinir (1471 sn), izleyen
+            hedef yayin saatine (:00), gunduz saat basi (:00) penceresine veya 03:30
+            gunluk yedek baslangicina en az 5 dk (300 sn; hesapta >= 5 dk 29 sn)
+            zamanlama payi birakir.
         """
         servis = _birim("otoxtra-golge.service")
         timer = _birim("otoxtra-golge.timer")
@@ -538,7 +542,7 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         ayarlar = json.loads((DEPO / "config" / "settings.json").read_text(encoding="utf-8"))
         hedef_saatler = sorted(set(ayarlar["posting"]["target_hours_tr"]))
 
-        # Timer AccuracySec acikca 1s olmali (varsayilan 1dk kayma olmasin)
+        # Timer AccuracySec=1s: timer tetikleme hassasiyetini belirler (varsayilan 1dk kayma olmasin)
         self.assertTrue(
             timer.has_option("Timer", "AccuracySec"),
             msg="otoxtra-golge.timer icinde acik AccuracySec tanimli olmali",
@@ -546,7 +550,8 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         accuracy_sn = _systemd_sure_saniye(timer.get("Timer", "AccuracySec"))
         self.assertEqual(accuracy_sn, 1.0)
 
-        # systemd TimeoutStartSec + TimeoutStopSec + AccuracySec -> gercek en kotu bitis (sn)
+        # Servis timeout/durdurma (TimeoutStartSec + TimeoutStopSec) + timer hassasiyeti (AccuracySec)
+        # -> planlanan tetikleme anina gore ihtiyatli zamanlama ust siniri (1471 sn)
         start_sn = _systemd_sure_saniye(servis.get("Service", "TimeoutStartSec"))
         self.assertTrue(
             servis.has_option("Service", "TimeoutStopSec"),
@@ -586,14 +591,14 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         ]
         self.assertEqual(haftalik, beklenen_haftalik)
 
-        # Aralik analizi: turlar ust uste binmez ve gercek en kotu bitis + 5 dk paydan uzundur
+        # Aralik analizi: turlar ust uste binmez ve ihtiyatli ust sinir + 5 dk paydan uzundur
         araliklar_sn = [
             (sonraki - onceki).total_seconds()
             for onceki, sonraki in zip(haftalik, haftalik[1:])
         ]
         en_kisa_aralik_sn = min(araliklar_sn)
         en_uzun_aralik_sn = max(araliklar_sn)
-        pay_sn = 5 * 60.0  # en az 5 dk (300 sn) kesin guvenlik payi
+        pay_sn = 5 * 60.0  # en az 5 dk (300 sn) zamanlama payi
         self.assertGreaterEqual(
             en_kisa_aralik_sn, en_kotu_bitis_sn + pay_sn,
             msg="en kisa timer araligi (TimeoutStartSec + TimeoutStopSec + 5dk)'dan uzun olmali",
@@ -608,10 +613,10 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
         self.assertEqual((24 * 60 + 25) - (23 * 60 + 25), 60)
         self.assertEqual((6 * 60 + 30) - (5 * 60 + 25), 65)
 
-        # Hedef yayin saatleriyle (:00) ve gunduz saat basi (:00) pencereleriyle sifir cakisma:
-        # Her toplama turunun GERCEK EN KOTU BITISI
+        # Hedef yayin saatleriyle (:00) ve gunduz saat basi (:00) pencereleriyle cakismama:
+        # Planlanan tetikleme anina gore ihtiyatli zamanlama ust siniri
         # (TimeoutStartSec + TimeoutStopSec + AccuracySec = 1471 sn),
-        # kendisinden sonraki ilk hedef yayin saatinden en az 5 dk (300 sn) once tamamlanir.
+        # kendisinden sonraki ilk hedef yayin saatinden en az 5 dk (300 sn) once kalir.
         gunluk_toplama_sn = [(s * 3600) + (dk * 60) for s, dk in beklenen_gunluk_saat_dk]
         hedef_yayin_sn = [s * 3600 for s in hedef_saatler] + [
             (24 + s) * 3600 for s in hedef_saatler
@@ -626,9 +631,9 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
                      f"hedef yayin {int((sonraki_yayin_sn // 3600) % 24):02d}:00"),
             )
             # Gunduz (06:00+) turlarinin hicbiri (06:30, 15:30, 21:30 dahil) sonraki saat
-            # basina (:00) bile yaklasmaz; her gunduz turu sonraki :00'dan en az 5 dk once
-            # kesin sonlanir. (Gece yalnizca 02:55 turu hedef olmayan 03:00'u gecer ve
-            # 03:19:31'de kesin sonlanir.)
+            # basina (:00) yaklasmaz; ihtiyatli zamanlama hesabinda her gunduz turu sonraki
+            # :00'dan en az 5 dk once kalir. (Gece yalnizca 02:55 turu hedef olmayan 03:00'u
+            # gecer; planlanan tetiklemeye gore ihtiyatli ust sinir ~03:19:31'dir.)
             if tur_sn >= 6 * 3600:
                 sonraki_saat_basi_sn = ((int(tur_sn) // 3600) + 1) * 3600
                 self.assertLessEqual(
@@ -638,8 +643,8 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
                          f"sonraki saat basi {int((sonraki_saat_basi_sn // 3600) % 24):02d}:00"),
                 )
 
-        # 03:30 gunluk yedek baslangici: yedekten onceki son gece turu (02:55) +
-        # (TimeoutStartSec + TimeoutStopSec + AccuracySec) + 5 dk pay <= 03:30:00
+        # 03:30 gunluk yedek baslangici: yedekten onceki son gece turu (02:55) icin
+        # planlanan tetikleme anina gore ihtiyatli ust sinir (1471 sn) + 5 dk pay <= 03:30:00
         self.assertEqual(yedek_timer.get("Timer", "OnCalendar"), "*-*-* 03:30:00")
         yedek_sn = (3 * 3600) + (30 * 60)
         yedek_oncesi_tur_sn = max(t for t in gunluk_toplama_sn if t < yedek_sn)
