@@ -26,6 +26,7 @@ Description=otoXtra ana haber toplama zamanlayici (gunduz/gece ritmi)
 OnCalendar=*-*-* 00,05,08,11,14,17,20,23:25:00
 OnCalendar=*-*-* 02:55:00
 OnCalendar=*-*-* 06,09,12,15,18,21:30:00
+AccuracySec=1s
 Persistent=false
 Unit=otoxtra-golge.service
 

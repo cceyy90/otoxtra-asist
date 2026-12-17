@@ -532,18 +532,27 @@ class ZamanlanmisGorevGuvenligi(unittest.TestCase):
             yaklasamaz.
         """
         servis = _birim("otoxtra-golge.service")
+        timer = _birim("otoxtra-golge.timer")
         yedek_timer = _birim("otoxtra-yedek.timer")
         ayarlar = json.loads((DEPO / "config" / "settings.json").read_text(encoding="utf-8"))
         hedef_saatler = sorted(set(ayarlar["posting"]["target_hours_tr"]))
 
-        # systemd TimeoutStartSec + TimeoutStopSec -> gercek en kotu surec sonlanmasi (sn)
+        # Timer AccuracySec acikca 1s olmali (varsayilan 1dk kayma olmasin)
+        self.assertTrue(
+            timer.has_option("Timer", "AccuracySec"),
+            msg="otoxtra-golge.timer icinde acik AccuracySec tanimli olmali",
+        )
+        accuracy_sn = _systemd_sure_saniye(timer.get("Timer", "AccuracySec"))
+        self.assertEqual(accuracy_sn, 1.0)
+
+        # systemd TimeoutStartSec + TimeoutStopSec + AccuracySec -> gercek en kotu bitis (sn)
         start_sn = _systemd_sure_saniye(servis.get("Service", "TimeoutStartSec"))
         self.assertTrue(
             servis.has_option("Service", "TimeoutStopSec"),
             msg="otoxtra-golge.service icinde acik TimeoutStopSec tanimli olmali",
         )
         stop_sn = _systemd_sure_saniye(servis.get("Service", "TimeoutStopSec"))
-        en_kotu_bitis_sn = start_sn + stop_sn
+        en_kotu_bitis_sn = start_sn + stop_sn + accuracy_sn
 
         # Ic alarm (sn): gercek koddaki varsayilan, TimeoutStartSec'ten KISA olmali
         # ki kontrollu kapanis (exit 124 + kilit birakma) SIGTERM'den once gelsin
@@ -692,6 +701,8 @@ class SystemdBirimTestleri(unittest.TestCase):
     def test_timer_baglari_zamani_ve_surekliligi(self):
         timer = _birim("otoxtra-golge.timer")
         self.assertEqual(timer.get("Timer", "Unit"), "otoxtra-golge.service")
+        self.assertTrue(timer.has_option("Timer", "AccuracySec"))
+        self.assertEqual(timer.get("Timer", "AccuracySec"), "1s")
         self.assertEqual(timer.get("Timer", "Persistent"), "false")
         self.assertIn("timers.target", timer.get("Install", "WantedBy"))
 
