@@ -77,10 +77,10 @@ otoXtra-bot/
 │
 ├── data/
 │   ├── posted_news.json              ← ⚠️ ELLE DOKUNMA — Paylaşılan haberler + istatistikler
-│   ├── news_cache.json               ← Gölge toplayıcı: ham feed haberleri önbelleği — tam haber nesnesi, zenginleştiren birleştirme (yeniden üretilebilir, 36 saat budanır)
-│   ├── shadow_metrics.json           ← Gölge toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
+│   ├── news_cache.json               ← Ana haber havuzu (core.shadow_collector): tam haber nesnesi, zenginleştiren birleştirme (yeniden üretilebilir, 36 saat budanır)
+│   ├── shadow_metrics.json           ← Ana haber toplama ölçümleri (sınırlı büyüyen kayıt; python -m core.shadow_collector --rapor)
 │   ├── shadow_metrics.json.lock      ← Ölçüm yazma kilidi (flock; .calisiyor.lock'tan ayrı; --rapor modu dokunmaz)
-│   ├── shadow_nitter_health.json     ← Gölge toplayıcıya ÖZEL Nitter sağlık/öncelik kaydı (normal akışa etkisiz)
+│   ├── shadow_nitter_health.json     ← Ana haber toplayıcıya ÖZEL bağımsız Nitter sağlık/öncelik kaydı (`nitter_health.json`'a dokunmaz)
 │   ├── nitter_health.json            ← ⚠️ ELLE DOKUNMA — Nitter instance sağlık/ban durumu (run'lar arası)
 │   └── telegram_updates_state.json   ← ⚠️ ELLE DOKUNMA — Telegram güncelleme durumu
 │
@@ -101,8 +101,11 @@ python -m core.orchestrator
          │   └─ Haftalık rapor gönderilecek mi? (Pazartesi kontrolü)
          │
          ├─ 1. FETCH — agent_fetcher.py (ve alt modülleri)
-         │   ├─ sources.json → RSS feed'leri çek (feedparser)
-         │   ├─ Nitter feed'leri özel işlenir (instance rotasyonu + failover, fetcher_nitter.py ile FxTwitter API)
+         │   ├─ [Ayrı zamanlayıcı: otoxtra-golge.timer] core.shadow_collector gündüz/gece ritmiyle
+         │   │    fetch_all_feeds() çalıştırır (X profil HTML + bağımsız shadow_nitter_health
+         │   │    failover + RSS) ve ham haberleri data/news_cache.json havuzuna yazar
+         │   ├─ Yayıncı (orchestrator -> fetch_and_filter_news) ağ isteği yapmaz; doğrudan
+         │   │    data/news_cache.json havuzunu ve shadow_metrics kaynak sağlığını okur
          │   ├─ Zaman filtresi (max_article_age_hours)
          │   ├─ Keyword filtresi (include/exclude keywords)
          │   ├─ Tekrar kontrolü (URL + başlık benzerliği + topic fingerprint)

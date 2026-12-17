@@ -1,21 +1,24 @@
 """
-core/shadow_collector.py - Bagimsiz Golge Haber Toplayici
+core/shadow_collector.py - Ana Haber Toplayici (Golge Toplama Mimarisi)
 
 Kurallar:
+  - OtoXtra'nin resmi ve tek ana haber toplama mekanizmasidir; kaynaklari agdan
+    yalnizca bu modul (fetch_all_feeds uzerinden) tarar, yayinci ise haberleri
+    dogrudan news_cache.json havuzundan okur.
   - Mevcut data/.calisiyor.lock kilidini non-blocking flock ile kullanir; kilit mesgulse atlar.
   - Normal yayin akisinin hicbir bilesenine (calistirici, yayinci, Telegram bildirimi,
     last_check_time, pipeline.json ve posted_news.json) yan etki olusturmaz.
-  - Yalnizca news_cache.json, data/shadow_metrics.json ve golge toplayiciya OZEL
+  - Yalnizca news_cache.json, data/shadow_metrics.json ve bu toplayiciya OZEL
     data/shadow_nitter_health.json dosyalarina yazar.
     (/kontrol modunda ek olarak yalnizca gecici dizinlere yazar; bkz. kontrol_denetimi.)
   - fetch_all_feeds() yanindaki source_health kayitlari shadow_metrics.json'a islenir;
     nitter instance saglik kayitlarina (data/nitter_health.json) yan etki yapmaz.
-  - Golge cekisi sirasinda nitter instance sonuclari normal saglik kaydinin yerine
+  - Cekis sirasinda nitter instance sonuclari normal saglik kaydinin yerine
     core.shadow_nitter_health kaydina yazilir; instance onceligi yalnizca bu
     bagimsiz kayittan uretilir (normal sistemin saglik dosyasi okunmaz/yazilmaz).
 
 Kullanim:
-    python -m core.shadow_collector           # tek golge toplama (systemd: otoxtra-golge.service)
+    python -m core.shadow_collector           # tek toplama turu (systemd: otoxtra-golge.service)
     python -m core.shadow_collector --rapor   # olcum kayitlarini yazdirir, toplama yapmaz
 
     Nitter instance onceligi bu calismada `core.shadow_nitter_health` kaydindan
@@ -43,7 +46,7 @@ LOCK_FILE = os.path.join(_BASE_DIR, "data", ".calisiyor.lock")
 # gibi Path'e ozel metotlar kullanir (str ile sessizce bozulurdu).
 _LOG_PATH = Path(_BASE_DIR) / "logs" / "otoxtra.log"
 _LOG_MAX_BYTES = 5 * 1024 * 1024
-_DEFAULT_TIMEOUT_MINUTES = 30.0
+_DEFAULT_TIMEOUT_MINUTES = 20.0
 
 
 class ShadowTimeout(BaseException):

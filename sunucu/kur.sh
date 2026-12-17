@@ -2,8 +2,8 @@
 # otoXtra sunucu kurulumu. Boş bir Ubuntu 24.04 sunucuda root olarak çalıştır:
 #   bash kur.sh
 # Güvenle tekrar çalıştırılabilir (zaten yapılmış adımları atlar).
-# Zamanlayıcılar systemd ile kurulur (sunucu/systemd/): saatlik çalıştırma, günlük yedek,
-# sürekli çalışan Telegram operasyon servisi, gölge haber toplama (otoxtra-golge.timer).
+# Zamanlayıcılar systemd ile kurulur (sunucu/systemd/): saatlik yayın kontrolü, günlük yedek,
+# sürekli çalışan Telegram operasyon servisi, gündüz/gece ana haber toplama (otoxtra-golge.timer).
 # Eski cron kurulumu varsa kaldırılır (çift çalışma olmasın).
 set -euo pipefail
 
@@ -132,8 +132,8 @@ echo "Sağlık denetimi (salt okunur): sudo -u ${KULLANICI} ${HEDEF}/sunucu/kont
 echo "Zamanlayıcılar: systemctl list-timers 'otoxtra*'   Operasyon servisi: systemctl status otoxtra-ops"
 echo "Kurulum zamanlayıcıları başlatmaz; önceden etkin olanların durumu değiştirilmez."
 echo "İlk etkinleştirme, sağlık kontrolü ve onaydan sonra:"
-echo "   sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer"
-echo "Gölge haber toplama (opsiyonel, bağımsız):"
-echo "   sudo systemctl enable --now otoxtra-golge.timer"
-echo "Sıradaki adım (paylaşım yapmadan deneme):"
+echo "   sudo systemctl enable --now otoxtra-golge.timer otoxtra.timer otoxtra-yedek.timer"
+echo "(Ana haber havuzu otoxtra-golge.timer tarafından doldurulur; yayın akışı haberleri bu havuzdan okur.)"
+echo "Sıradaki adım (önce bir toplama turu, ardından paylaşım yapmadan deneme):"
+echo "   sudo -u ${KULLANICI} bash ${HEDEF}/sunucu/golge_topla.sh"
 echo "   sudo -u ${KULLANICI} ${HEDEF}/sunucu/calistir.sh --simdi --tum-test"
