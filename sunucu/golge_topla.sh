@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Gölge haber toplayıcı çalıştırıcı (otoxtra-golge.timer -> otoxtra-golge.service).
-# Normal yayın akışından BAĞIMSIZDIR: yalnızca ham feed'leri news_cache.json'a yazar
-# ve ölçüm kaydını data/shadow_metrics.json'a işler. Telegram göndermez, yayına dokunmaz.
+# Ana haber toplayıcı çalıştırıcı (otoxtra-golge.timer -> otoxtra-golge.service).
+# Gölge toplama mimarisiyle çalışır: yalnızca ham feed'leri news_cache.json'a yazar
+# ve ölçüm kaydını data/shadow_metrics.json'a işler. Telegram göndermez, yayına dokunmaz;
+# yayıncı haberleri ağdan tekrar çekmez, bu havuzdan okur.
 # Elle de çalıştırılabilir:  bash sunucu/golge_topla.sh
 #
 # Kilit (data/.calisiyor.lock): runner/güncelleme/yedek ile AYNI dosya; kilidi

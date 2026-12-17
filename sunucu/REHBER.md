@@ -54,15 +54,16 @@ bash /opt/otoxtra/sunucu/kur.sh
 ## 4) Sağlık kontrolü ve deneme
 Önce `sudo -u otoxtra /opt/otoxtra/sunucu/kontrol.sh` ile yerel salt okunur raporu incele. Yeni kurulumda yedek veya yayın kaydı olmaması uyarı/bilinmiyor verebilir; bunlar gerçek yayın kanıtı değildir. Ağ ve kimlik denetimleri için sırasıyla `--ag` ve `--kimlik` kullanılabilir. Servis durumunu `systemctl status otoxtra-ops` ve `systemctl list-timers 'otoxtra*'` ile kontrol et.
 
-Aşağıdaki deneme sosyal medyada paylaşım yapmaz ancak Telegram bildirimi gönderebilir:
+Aşağıdaki adımlar önce ana haber havuzunu doldurur, ardından sosyal medyada paylaşım yapmadan deneme çalıştırır (Telegram bildirimi gönderebilir):
 ```
+sudo -u otoxtra bash /opt/otoxtra/sunucu/golge_topla.sh
 sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi --tum-test
 ```
 Telegram'a deneme bildirimi gelebilir; hata olup olmadığını incele. Yapılandırma ve sağlık kontrolünü onayladıktan sonra zamanlayıcıları ayrıca etkinleştir:
 ```
-sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer
+sudo systemctl enable --now otoxtra-golge.timer otoxtra.timer otoxtra-yedek.timer
 ```
-İlk kurulumdan sonra ancak bu komut verilirse bot hedef saatlerde (06, 07, 08, 09, 11, 13, 15, 17, 19, 20) kendi çalışır. Yeniden başlatmada kaçırılmış yayın telafi edilmez; etkin yayın zamanlayıcısı sonraki planlı saatte çalışır. Etkin yedek zamanlayıcısı ise kaçırılmış yedeği açılışta telafi edebilir. `/opt/otoxtra` çalışma deposudur; silmeyin.
+İlk kurulumdan sonra ancak bu komut verilirse `otoxtra-golge.timer` gündüz/gece ritmiyle haber havuzunu (`data/news_cache.json`) doldurur ve `otoxtra.timer` hedef saatlerde (`config/settings.json` → `posting.target_hours_tr`) havuzdan okuyarak kendi çalışır. Yeniden başlatmada kaçırılmış toplama ve yayın turları telafi edilmez (`Persistent=false`); etkin zamanlayıcılar sonraki planlı saatte çalışır. Etkin yedek zamanlayıcısı ise kaçırılmış yedeği açılışta telafi edebilir. `/opt/otoxtra` çalışma deposudur; silmeyin.
 
 ---
 
@@ -70,11 +71,12 @@ sudo systemctl enable --now otoxtra.timer otoxtra-yedek.timer
 | Ne yapmak istiyorsun | Komut |
 |---|---|
 | Son logları gör | `tail -n 60 /opt/otoxtra/logs/otoxtra.log` |
+| Haber havuzunu hemen güncelle (yayın yapmaz) | `sudo -u otoxtra bash /opt/otoxtra/sunucu/golge_topla.sh` |
 | Bot hemen çalışsın (gerçek paylaşım) | `sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi` |
 | Paylaşmadan tam deneme | `sudo -u otoxtra /opt/otoxtra/sunucu/calistir.sh --simdi --tum-test` |
 | Anahtar değiştir | `nano /var/lib/otoxtra/.env` |
-| Zamanlayıcıları geçici durdur | `sudo systemctl stop otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service` |
-| Zamanlayıcıları tekrar aç | `sudo systemctl start otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service` |
+| Zamanlayıcıları geçici durdur | `sudo systemctl stop otoxtra.timer otoxtra-golge.timer otoxtra-yedek.timer otoxtra-ops.service` |
+| Zamanlayıcıları tekrar aç | `sudo systemctl start otoxtra-golge.timer otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service` |
 | Zamanlayıcı durumu ve sonraki çalışma | `systemctl list-timers 'otoxtra*'` |
 | Servis günlüğü (Telegram komutları, saatlik çalışma) | `journalctl -u otoxtra-ops -n 100` / `journalctl -u otoxtra -n 100` |
 | Yedek günlüğü | `journalctl -u otoxtra-yedek -n 100` |
@@ -115,7 +117,7 @@ Bot sohbetine (yalnızca kendi sohbetinden) şu komutları yazabilirsin. Başka 
 ---
 
 ## Başka sunucuya geçmek
-**Önemli:** Eski ve yeni sunucu aynı anda çalışırsa haberler iki kez paylaşılır. Yeni sunucu çalışmaya başlayınca eskisinin zamanlayıcılarını kapat: `sudo systemctl disable --now otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service`
+**Önemli:** Eski ve yeni sunucu aynı anda çalışırsa haberler iki kez paylaşılır. Yeni sunucu çalışmaya başlayınca eskisinin zamanlayıcılarını kapat: `sudo systemctl disable --now otoxtra.timer otoxtra-golge.timer otoxtra-yedek.timer otoxtra-ops.service`
 
 ### Yol A: GitHub'a ulaşılıyorsa (en kolay)
 1. Yeni sunucuyu al, bağlan, **2. adımdaki ilk iki komutu** çalıştır (`apt-get...` ve `git clone...`).
@@ -130,8 +132,8 @@ bash /opt/otoxtra/sunucu/kur.sh
 
 **Geri yükleme güvenlik kuralları (OTX-105):**
 - **Zamanlayıcı açıksa geri yükleme reddedilir.** Önce zamanlayıcıyı kendin durdur:
-  `sudo systemctl disable --now otoxtra.timer otoxtra-yedek.timer otoxtra-ops.service`,
-  sonra `pgrep -af core.runner` ile çalışan bot olmadığını doğrula.
+  `sudo systemctl disable --now otoxtra.timer otoxtra-golge.timer otoxtra-yedek.timer otoxtra-ops.service`,
+  sonra `pgrep -af 'core\.(runner|shadow_collector)'` ile çalışan bot veya toplayıcı olmadığını doğrula.
   Ardından komutu `--zamanlayici-durdurdum` ile çalıştır:
   `bash .../sunucu/geri_yukle.sh /root/DOSYA.tar.gz.enc --zamanlayici-durdurdum`
 - **Doğrulama önce gelir:** arşivdeki her dosya (mutlak yol, `..`, sembolik/sert bağ, aygıt/FIFO) ve

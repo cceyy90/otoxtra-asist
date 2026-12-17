@@ -1,26 +1,36 @@
-# otoXtra gölge haber toplamayı 2 saatte bir (çift saatlerde :50) çalıştırır:
-# 00:50, 02:50, 04:50 ... 22:50 (günde 12 tur).
+# otoXtra ana haber toplayıcısını gündüz/gece ritmiyle çalıştırır (günde 15 tur):
+#   - Gece (00:00–06:00, 150 dk aralık):  00:25, 02:55, 05:25
+#   - Gündüz (06:00–24:00, ~90 dk ritim): 06:30, 08:25, 09:30, 11:25, 12:30,
+#                                         14:25, 15:30, 17:25, 18:30, 20:25,
+#                                         21:30, 23:25
 #
-# Bu aralık/offset neden seçildi:
-#   - Normal saatlik yayın dakika 00'da başlar, en fazla ~35 dk sürer; :50 onun dışındadır
-#     ve gölge turu normal yayınla yarışmaz (kilit doluysa zaten güvenle atlar).
-#   - Günlük yedek 03:30'dadır; çift saat takvimi gölge turunu yedekten önce bitirir
-#     (02:50) ve sonraki tur (04:50) yedek penceresinin sonrasındadır.
-#   - 19 feed (9 nitter; public nitter örnekleri rate-limit hassasiyeti taşır) için
-#     2 saatlik aralık yeterince naziktir; aşırı sık yoklama ban/rate-limit riskini artırır.
-#   - 36 saatlik önbellek penceresi ve kalite/puanlama analizleri için günde 12 ham
-#     örnek fazlasıyla yeterli veri biriktirir (günde ~40+ pencere gözlemi).
-#   - Kacan tur telafi edilmez (Persistent=false): açılışta yedek/veri kurtarma ile
-#     yarış halinde toplama yapılmaz, sonraki planlı tur yeterlidir.
-#
-# Turlar üst üste binmez: systemd aynı anda tek oneshot çalıştırır, toplayıcı kendini
-# 30 dk ile sınırlar, TimeoutStartSec üst sınırı aralıktan kısadır ve toplayıcı ortak
-# kilidi non-blocking alır (kilit doluysa atlar).
+# Bu ritim ve offset'ler neden seçildi:
+#   - Yayıncı (otoxtra.timer) her saat başı (:00) çalışır; hedef yayın saatlerinde
+#     (08, 09, 10, 12, 13, 14, 19, 20, 21) data/.calisiyor.lock meşgulse calistir.sh
+#     flock -n ile o saati atlar. Servisin timeout ve durdurma sınırlarını
+#     TimeoutStartSec=24min + TimeoutStopSec=30 (1470 sn) belirler; AccuracySec=1s ise
+#     servis kapanış süresine eklenmez, yalnızca timer tetikleme hassasiyetini belirler.
+#     Planlanan tetikleme anına göre yapılan ihtiyatlı zamanlama hesabında (1471 sn /
+#     24 dk 31 sn; işletim sistemi ve yük koşulları nedeniyle mutlak bitiş garantisi
+#     değildir) izleyen saat başı (:00) ve hedef yayın pencerelerine geniş pay kalır:
+#       * :25 turları: ihtiyatlı üst sınır ~:49:31 (:00 pencerelerine ~10 dk 29 sn pay)
+#       * :30 turları (06, 09, 12, 15, 18, 21): ihtiyatlı üst sınır ~:54:31 (:00 saat
+#         başlarına ve 10:00, 13:00, 19:00 hedef yayınlarına ~5 dk 29 sn pay)
+#   - Günlük yedek 03:30'dadır; gece 02:55 turunun planlanan tetikleme anına göre
+#     ihtiyatlı üst sınırı ~03:19:31 olup 03:30 yedeğine ~10 dk 29 sn pay bırakır ve
+#     sonraki tur (05:25) yedek sonrasındadır.
+#   - 19 kaynak (9 X/Nitter; public instance rate-limit hassasiyeti) için gündüz ~90 dk,
+#     gece 150 dk aralık hem taze haber havuzu sağlar hem de nazik tarama ritmini korur.
+#   - Kaçan tur telafi edilmez (Persistent=false): açılışta yedek/kurtarma ile yarışmaz,
+#     sonraki planlı tur ve 36 saatlik havuz yeterlidir.
 [Unit]
-Description=otoXtra golge haber toplama zamanlayici
+Description=otoXtra ana haber toplama zamanlayici (gunduz/gece ritmi)
 
 [Timer]
-OnCalendar=*-*-* 0..22/2:50:00
+OnCalendar=*-*-* 00,05,08,11,14,17,20,23:25:00
+OnCalendar=*-*-* 02:55:00
+OnCalendar=*-*-* 06,09,12,15,18,21:30:00
+AccuracySec=1s
 Persistent=false
 Unit=otoxtra-golge.service
 
