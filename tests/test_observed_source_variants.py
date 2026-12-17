@@ -427,6 +427,82 @@ def test_stale_articles_beyond_cache_retention_are_not_observed(tmp_path, monkey
     assert 'observed_source_variants' not in path.read_text()
 
 
+# ── Üretimde görülen gerçek başlık çiftleri ───────────────────────────────────
+
+_REAL_MASERATI = (
+    "Maserati'nin yeni CEO'su Enrico Galliera oldu!",
+    "Stellantis, Maserati’nin CEO’luğuna Enrico Galliera’yı atadı",
+)
+
+_REAL_TESLA_APPROVED = (
+    "Tesla Assisted Driving AB Genelinde Onay Aldı",
+    "Tesla FSD AB genelinde onay aldı",
+)
+
+_REAL_TESLA_LONG = (
+    "Avrupa Birliği ülkeleri, Tesla’nın FSD sisteminin birlik genelinde "
+    "kullanılmasını onayladı"
+)
+
+
+def test_real_production_pairs_are_accepted():
+    """Gerçek aynı-haber çiftleri gözlem eşleştiricisinden geçer."""
+    for left, right in (_REAL_MASERATI, _REAL_TESLA_APPROVED):
+        assert fetcher.is_observation_match(
+            _match_article(left, 'https://a.test/1', 'A'),
+            _match_article(right, 'https://b.test/2', 'B'))
+
+
+def test_real_long_tesla_title_not_matched_under_current_spec():
+    """Bilinçli mevcut davranış: uzun üçüncü Tesla başlığı spec'e göre eşleşmez.
+
+    Onaylı gözlem spec'i Jaccard >= 0.50 (ve >= 2 ortak anlamlı kelime)
+    şart koşar. Uzun başlık Jaccard'ı düşürür: kısa↔uzun = 0.143 / 0.250
+    (ortak: tesla+genelinde / tesla+fsd+genelinde) < 0.50. Üretim kodu
+    değiştirilmediği için bu çiftler eşleşme sayılmaz.
+    """
+    for short in _REAL_TESLA_APPROVED:
+        assert not fetcher.is_observation_match(
+            _match_article(short, 'https://a.test/1', 'A'),
+            _match_article(_REAL_TESLA_LONG, 'https://b.test/2', 'B'))
+
+
+def test_real_pairs_observed_end_to_end(tmp_path, monkeypatch):
+    """Gerçek başlıklarla uçtan uca gözlem: eşleşenler yazılır, eşleşmeyen yazılmaz."""
+    path = tmp_path / 'news_cache.json'
+    monkeypatch.setattr(news_cache, 'CACHE_FILE', str(path))
+    now = datetime.now(timezone.utc).isoformat()
+
+    def item(url, title, source):
+        return {'url': url, 'title': title, 'source': source,
+                'published_at': now, 'fetched_at': now, 'text': title}
+
+    data = {'version': 1, 'updated_at': now, 'items': {
+        'm1': item('https://prod.test/m1', _REAL_MASERATI[0], 'A'),
+        'm2': item('https://prod.test/m2', _REAL_MASERATI[1], 'B'),
+        't1': item('https://prod.test/t1', _REAL_TESLA_APPROVED[0], 'C'),
+        't2': item('https://prod.test/t2', _REAL_TESLA_APPROVED[1], 'D'),
+        't3': item('https://prod.test/t3', _REAL_TESLA_LONG, 'E'),
+    }}
+    path.write_text(json.dumps(data), encoding='utf8')
+
+    articles, _ = _run_pipeline()
+
+    saved = json.loads(path.read_text())
+    assert saved['items']['m1']['observed_source_variants'] == [
+        {'url': 'https://prod.test/m2', 'title': _REAL_MASERATI[1], 'source': 'B'}]
+    assert saved['items']['t1']['observed_source_variants'] == [
+        {'url': 'https://prod.test/t2', 'title': _REAL_TESLA_APPROVED[1], 'source': 'D'}]
+    # Eşleşmeyen uzun başlık gözlem üretmez; diğer kayıtlar değişmez.
+    for key in ('m2', 't2', 't3'):
+        assert 'observed_source_variants' not in saved['items'][key]
+    # Yayın akışı değişmez: mevcut yayın dedup'u (is_duplicate_article) uzun
+    # başlığı Tesla temsilcisine katar (5 -> 2 aday); gözlem verisi akışa
+    # geri verilmez.
+    assert len(articles) == 2
+    assert all('observed_source_variants' not in article for article in articles)
+
+
 @pytest.mark.parametrize('mode', ['same_source', 'same_canonical_url'])
 def test_pipeline_never_observes_same_source_or_same_canonical_url(tmp_path, monkeypatch, mode):
     path, data = _cache(tmp_path, monkeypatch)
