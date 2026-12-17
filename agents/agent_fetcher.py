@@ -16,12 +16,13 @@ from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
-from core.news_cache import read_articles, write_observed_variants
+from core.news_cache import MAX_AGE_HOURS, canonicalize_url, read_articles, write_observed_variants
 from core.shadow_metrics import latest_source_health
 from core.helpers import (
-    _fingerprint_similarity, clean_html, generate_topic_fingerprint,
-    get_last_check_time, get_last_post_time, get_posted_news, get_turkey_now,
-    is_already_posted, is_duplicate_article, is_shared_variant_in_cooldown,
+    _fingerprint_similarity, _NORMALIZED_STOP_WORDS, _TR_MAP, clean_html,
+    generate_topic_fingerprint, get_last_check_time, get_last_post_time,
+    get_posted_news, get_turkey_now, is_already_posted, is_duplicate_article,
+    is_shared_variant_in_cooldown,
 )
 from core.logger import log
 from core.state_manager import set_stage
@@ -895,6 +896,143 @@ def _publisher_article_from_cache(item: dict) -> dict:
     return article
 
 
+# ── GÖZLEM EŞLEŞTİRME (observed_source_variants) ──────────────────────────────
+# Yayın dedup'undan (is_duplicate_article) TAMAMEN AYRI, muhafazakâr eşleştirme.
+# Gözlem yalnızca güçlü kanıt sayar; eşikler config'te değildir çünkü gözlem
+# yayın kararlarını hiçbir şekilde etkilemez.
+_OBS_JACCARD_THRESHOLD = 0.50
+_OBS_MIN_COMMON_KEYWORDS = 2
+_OBS_MIN_KEYWORD_LENGTH = 3
+
+def _observation_keywords(title: str) -> set:
+    """Gözlem için anlamlı başlık kelimeleri.
+
+    Türkçe karakterler normalize edilir; genel ifadeler (durak kelimeler)
+    çıkarılır ki yalnızca klişe benzerlikler eşleşme sayılmasın.
+    """
+    normalized = (title or "").lower().translate(_TR_MAP)
+    return {word for word in re.findall(r"[a-z0-9]+", normalized)
+            if len(word) >= _OBS_MIN_KEYWORD_LENGTH and word not in _NORMALIZED_STOP_WORDS}
+
+def is_observation_match(article1: dict, article2: dict) -> bool:
+    """Gözlem varyantı için muhafazakâr eşleştirme.
+
+    Şartlar (hepsi birlikte sağlanmalı):
+      - farklı kaynak VE farklı canonical URL,
+      - anlamlı başlık kelimelerinin Jaccard örtüşmesi >= 0.50,
+      - en az 2 ortak anlamlı kelime.
+
+    `is_duplicate_article` kullanılmaz; yayın dedup eşikleri (0.45/0.40)
+    burada geçerli değildir.
+    """
+    url1 = canonicalize_url(str(article1.get("url") or article1.get("link") or ""))
+    url2 = canonicalize_url(str(article2.get("url") or article2.get("link") or ""))
+    if not url1 or not url2 or url1 == url2:
+        return False
+    source1 = str(article1.get("source_name") or article1.get("source") or "").strip().casefold()
+    source2 = str(article2.get("source_name") or article2.get("source") or "").strip().casefold()
+    if not source1 or not source2 or source1 == source2:
+        return False
+    keywords1 = _observation_keywords(str(article1.get("title") or ""))
+    keywords2 = _observation_keywords(str(article2.get("title") or ""))
+    if not keywords1 or not keywords2:
+        return False
+    common = keywords1 & keywords2
+    if len(common) < _OBS_MIN_COMMON_KEYWORDS:
+        return False
+    return len(common) / len(keywords1 | keywords2) >= _OBS_JACCARD_THRESHOLD
+
+def _observation_reference_time(article: dict):
+    """Cache yaş referansı: önce published_at, yoksa fetched_at (prune ile aynı öncelik)."""
+    for field in ("published_at", "fetched_at"):
+        value = str(article.get(field) or "").strip()
+        if not value:
+            continue
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    return None
+
+def _observation_within_retention(article: dict) -> bool:
+    """Cache'in mevcut yaş/retention sınırı (MAX_AGE_HOURS) içinde mi?
+
+    Doğrulanabilir bir zaman damgası yoksa veya sınır dışıysa gözleme alınmaz;
+    sınırsız/eshab haber gözlemi biriktirilmez.
+    """
+    reference = _observation_reference_time(article)
+    if reference is None:
+        return False
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=MAX_AGE_HOURS)
+    return reference >= cutoff
+
+def _build_observation_updates(articles: list[dict], provenance: dict) -> list[tuple]:
+    """Doğrulanmış gözlem eşleşmelerinden (cache_key, snapshot, variants) üretir.
+
+    Temsilci, `remove_duplicates` ile aynı öncelik kuralıyla seçilir; her üye
+    temsilciyle BİRE bir yeniden doğrulanır. Farklı kaynak/farklı canonical URL
+    dışındaki hiçbir eşleşme kaydedilmez.
+    """
+    updates = []
+    used = [False] * len(articles)
+    for i, anchor in enumerate(articles):
+        if used[i]:
+            continue
+        group = [anchor]
+        used[i] = True
+        for j in range(i + 1, len(articles)):
+            if used[j]:
+                continue
+            if is_observation_match(anchor, articles[j]):
+                group.append(articles[j])
+                used[j] = True
+        if len(group) < 2:
+            continue
+        representative = max(group, key=lambda a: _PRIORITY_ORDER.get(a.get("source_priority", "low"), 0))
+        identity = provenance.get(id(representative))
+        if not identity:
+            continue
+        representative_url = canonicalize_url(str(representative.get("link") or representative.get("url") or ""))
+        variants = []
+        for member in group:
+            if member is representative:
+                continue
+            if not is_observation_match(representative, member):
+                continue
+            url = str(member.get("link") or member.get("url") or "").strip()
+            if not url or canonicalize_url(url) == representative_url:
+                continue
+            variants.append({
+                "url": url,
+                "title": member.get("title") or "",
+                "source": member.get("source_name") or member.get("source") or "",
+            })
+        if variants:
+            updates.append((*identity, variants))
+    return updates
+
+def _collect_observed_variants(articles: list[dict], provenance: dict) -> None:
+    """Keyword filtresinden hemen sonra çalışır; yayın adaylarını DEĞİŞTİRMEZ.
+
+    Zaman, yayın geçmişi ve cooldown filtrelerinden bağımsızdır. Cache snapshot
+    kontrolü, ortak kilit ve atomik yazma `write_observed_variants` içinde
+    korunur; kilit meşguliyeti veya yazma hatası yalnızca gözleme atlanır,
+    yayın akışı devam eder.
+    """
+    if not provenance or len(articles) < 2:
+        return
+    try:
+        fresh = [article for article in articles if _observation_within_retention(article)]
+        updates = _build_observation_updates(fresh, provenance)
+        if updates:
+            write_observed_variants(updates)
+    except Exception as exc:
+        log(f"[NEWS_CACHE] Gozlem kaydedilemedi: {exc}", "WARNING")
+
+
 def fetch_and_filter_news() -> tuple[list[dict], dict]:
     articles = []
     provenance = {}
@@ -919,6 +1057,11 @@ def fetch_and_filter_news() -> tuple[list[dict], dict]:
         source_health["_metrics"] = metrics
         return [], source_health
     log(f"pipeline.keyword: {len(articles)}")
+
+    # Gözlem toplama: keyword filtresinden hemen sonra ve publisher'ın zaman /
+    # yayın geçmişi / cooldown filtrelerinden bağımsızdır. Haber nesneleri
+    # yalnızca okunur; aday listesi ve sırası değişmez.
+    _collect_observed_variants(articles, provenance)
 
     original_after_keyword = list(articles)
     metrics["stage_status"]["time"] = "executed"
@@ -972,30 +1115,9 @@ def fetch_and_filter_news() -> tuple[list[dict], dict]:
 
     metrics["stage_status"]["duplicate"] = "executed"
     before_dup = len(articles)
-    observations = []
-    if provenance:
-        articles = remove_duplicates(articles, observations=observations)
-        try:
-            updates = []
-            for best, group in observations:
-                identity = provenance.get(id(best))
-                if not identity:
-                    continue
-                best_url = str(best.get("link") or best.get("url") or "").strip()
-                variants = []
-                for member in group:
-                    url = str(member.get("link") or member.get("url") or "").strip()
-                    if url and url != best_url:
-                        variants.append({"url": url, "title": member.get("title") or "",
-                                         "source": member.get("source_name") or member.get("source") or ""})
-                if variants:
-                    updates.append((*identity, variants))
-            if updates:
-                write_observed_variants(updates)
-        except Exception as exc:
-            log(f"[NEWS_CACHE] Gozlem kaydedilemedi: {exc}", "WARNING")
-    else:
-        articles = remove_duplicates(articles)
+    # Gözlem bu aşamada toplanmaz: gözlem, keyword filtresinden sonra ve
+    # is_duplicate_article'dan bağımsız olarak yukarıda kaydedildi.
+    articles = remove_duplicates(articles)
     metrics["after_duplicate"] = len(articles)
     log(f"pipeline.duplicate: {before_dup} -> {len(articles)}")
 
