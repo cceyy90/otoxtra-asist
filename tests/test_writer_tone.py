@@ -73,11 +73,17 @@ class TestPromptsFile(unittest.TestCase):
         example_section = writer.split("=== ÖRNEK TON")[1]
         self.assertNotIn("asıl mesele", example_section.lower())
 
-    def test_other_prompts_untouched(self):
+    def test_scorer_and_writer_prompts_keep_their_json_contracts(self):
         prompts = _prompts()
-        # viral_scorer: JSON dizisi sözleşmesi korunuyor.
-        self.assertIn("SADECE VE SADECE GECERLI JSON DIZISI DON", prompts["viral_scorer"])
-        self.assertIn('"sira"', prompts["viral_scorer"])
+        scorer = prompts["viral_scorer"]
+        self.assertIn('"id"', scorer)
+        self.assertIn('"sira"', scorer)
+        self.assertIn("okur_faydasi", scorer)
+        self.assertIn("haber_degeri", scorer)
+        self.assertIn("Viral etkileşim", scorer)
+        eligibility = prompts["automotive_eligibility"]
+        self.assertIn("eligible", eligibility)
+        self.assertIn("uncertain", eligibility)
         # story_card_writer: başlık + alt metin JSON sözleşmesi korunuyor.
         self.assertIn('{"baslik": "...", "alt_metin": "..."}', prompts["story_card_writer"])
 

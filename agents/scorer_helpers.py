@@ -1,319 +1,169 @@
-"""
-agents/scorer_helpers.py - Skorer Yardımcı Fonksiyonlar ve Eşleştirme (v5.3)
-v1.2: DRY prensibi - _safe_int merkezi helpers'tan çekiliyor.
-"""
+"""Skorer için katı AI yanıtı doğrulama ve eşleştirme yardımcıları."""
+from __future__ import annotations
+
+import hashlib
 import os
 import unicodedata
 from typing import Any, Dict, List, Optional, Set, Tuple
-from core.helpers import is_similar_title, _safe_int
+
+from core.helpers import _safe_int
 from core.logger import log
 
-# ── Sabitler ─────────────────────────────────────────────────────────────────
-BATCH_SIZE: int = 8
-BATCH_DELAY_SECONDS: int = 3
-UNSCORED_DEFAULT: int = 0
+BATCH_SIZE = 8
+BATCH_DELAY_SECONDS = 3
+_SCORER_MAX_TOKENS = 4000
+_ELIGIBILITY_MAX_TOKENS = 2400
 
-CROSS_VALIDATE_THRESHOLD: float = 0.35
-
-FALLBACK_SCORE_HIGH: int = 35
-FALLBACK_SCORE_MEDIUM: int = 30
-FALLBACK_SCORE_LOW: int = 25
-
-FRESHNESS_TIERS: List[Tuple[int, int]] = [
-    (1, 10),
-    (3, 7),
-    (6, 4),
-    (12, 1),
-]
-FRESHNESS_OLD_MALUS: int = -4
-TREND_BONUS_CAP: int = 18
-
-_STRICT_SCALE_APPEND: str = (
-    "\n\nKRITIK EK KURAL:\n"
-    "- puan alani SADECE 0-100 arasi TAM SAYI olmali.\n"
-    "- 1-10 olcegi KESINLIKLE kullanma.\n"
-    "- Ondalik puan kullanma.\n"
-    "- Bu kurala uymazsan cevap gecersiz sayilacak.\n"
-)
-_JSON_REPAIR_APPEND: str = (
-    "\n\nKRITIK CEVAP FORMATI:\n"
-    "- SADECE GECERLI JSON don.\n"
-    "- Markdown, aciklama, kod blogu kullanma.\n"
-    "- Cikti yalnizca JSON dizi olmali.\n"
-    "- Her ogede: sira, baslik, puan, gerekce, detay alanlari olmali.\n"
-    "- detay icinde su anahtarlar olmali: guncellik, etkilesim_potansiyeli, benzersizlik, gundem_gucu, paylasilabilirlik.\n"
-)
-
-_SCORER_MAX_TOKENS: int = 4000
-
+# Tek puan kaynağı: AI breakdown. Bonuslar bu toplamı değiştirmez.
 _SCORE_COMPONENTS: Dict[str, int] = {
-    "guncellik": 20,
-    "etkilesim_potansiyeli": 25,
-    "benzersizlik": 20,
-    "gundem_gucu": 20,
-    "paylasilabilirlik": 15,
-}
-_LEGACY_DETAIL_MAP: Dict[str, str] = {
-    "guncel": "guncellik",
-    "paylasim": "paylasilabilirlik",
-    "ozgunluk": "benzersizlik",
-    "etki": "gundem_gucu",
-    "duygu": "etkilesim_potansiyeli",
+    "okur_faydasi": 30,
+    "haber_degeri": 25,
+    "kanit_acikligi": 20,
+    "yeni_bilgi": 15,
+    "zaman_duyarliligi": 10,
 }
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# ÇEVRESEL KONTROL & MATEMATİK YARDIMCILARI
-# ═══════════════════════════════════════════════════════════════════════════════
 
 def _is_score_breakdown_enabled() -> bool:
-    value: str = os.environ.get("DEBUG_SCORE_BREAKDOWN", "false").strip().lower()
+    value = os.environ.get("DEBUG_SCORE_BREAKDOWN", "false").strip().lower()
     return value in ("1", "true", "yes", "on")
 
+
 def _allow_skip_as_success() -> bool:
+    # Mevcut orchestrator skip/error davranışını koru.
     return False
 
-def _safe_score_number(value: Any, default: int = 0) -> int:
-    try:
-        if isinstance(value, str):
-            cleaned = value.strip().replace(",", ".")
-            if cleaned == "":
-                return default
-            return int(round(float(cleaned)))
-        if isinstance(value, (int, float)):
-            return int(round(float(value)))
-    except Exception:
-        pass
-    return default
 
-def _clamp_score(value: int) -> int:
-    return max(0, min(100, value))
+def _strict_int(value: Any) -> bool:
+    return type(value) is int
 
-def _extract_raw_ai_score(ai_result: Dict[str, Any]) -> int:
-    raw: Any = None
-    for key in ("puan", "score", "skor"):
-        if key in ai_result:
-            raw = ai_result.get(key)
-            break
-    return _safe_score_number(raw, UNSCORED_DEFAULT)
 
-def _normalize_ai_score(ai_result: Dict[str, Any]) -> int:
-    numeric: int = _extract_raw_ai_score(ai_result)
-    return _clamp_score(numeric)
+def _ensure_article_id(article: Dict[str, Any]) -> str:
+    """Haber URL'si ve başlığından çağrılar arasında kararlı, opak ID üret."""
+    current = article.get("editorial_id")
+    if isinstance(current, str) and current.startswith("news-"):
+        return current
+    identity = "\x1f".join((str(article.get("link") or article.get("url") or ""),
+                            str(article.get("title") or "")))
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+    article["editorial_id"] = f"news-{digest}"
+    return article["editorial_id"]
 
-def _is_probably_ten_scale(scores: List[int]) -> bool:
-    positives: List[int] = [s for s in scores if s > 0]
-    if not positives:
-        return False
-    return max(positives) <= 10
+
+def _normalize_ai_results(parsed: Any) -> Optional[List[Any]]:
+    """Scorer sözleşmesi JSON dizisidir; tek nesne/dict yanıtını kabul etme."""
+    return parsed if isinstance(parsed, list) else None
+
+
+def _split_into_batches(articles: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
+    return [articles[i:i + BATCH_SIZE] for i in range(0, len(articles), BATCH_SIZE)]
+
 
 def _format_articles_numbered(articles: List[Dict[str, Any]]) -> str:
     lines: List[str] = []
-    for i, article in enumerate(articles, start=1):
-        title = article.get("title", "No title").strip()
-        summary = article.get("summary", "No summary").strip()
-        if len(summary) > 150:
-            summary = summary[:147] + "..."
-        lines.append(f"{i}. Baslik: {title} | Ozet: {summary}")
+    for index, article in enumerate(articles, start=1):
+        title = str(article.get("title") or "Başlık yok").strip()
+        summary = str(article.get("summary") or "").strip()
+        if len(summary) > 900:
+            summary = summary[:897] + "..."
+        lines.append(
+            f"ID: {_ensure_article_id(article)} | sira: {index} | "
+            f"Baslik: {title} | Ozet: {summary}"
+        )
     return "\n".join(lines)
 
-def _split_into_batches(articles: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
-    return [articles[i: i + BATCH_SIZE] for i in range(0, len(articles), BATCH_SIZE)]
 
-def _mark_unscored_batch(batch: List[Dict[str, Any]], reason: str, all_scored: List[Dict[str, Any]]) -> None:
-    for article in batch:
-        article["base_ai_score"] = UNSCORED_DEFAULT
-        article["score"] = UNSCORED_DEFAULT
-        article["score_breakdown"] = {key: 0 for key in _SCORE_COMPONENTS}
-        article["score_reason"] = reason
-        all_scored.append(article)
+def _match_ai_results_to_articles(
+    ai_results: List[Dict[str, Any]], articles: List[Dict[str, Any]],
+) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
+    """Yalnız tam ID + sıra eşleşmesi; başlık/fuzzy eşleşmesi puan taşıyamaz."""
+    article_by_id: Dict[str, Dict[str, Any]] = {}
+    duplicate_article_ids: Set[str] = set()
+    for article in articles:
+        article_id = _ensure_article_id(article)
+        if article_id in article_by_id:
+            duplicate_article_ids.add(article_id)
+        article_by_id[article_id] = article
 
-def _normalize_ai_results(parsed: Any) -> Optional[List[Any]]:
-    if isinstance(parsed, dict):
-        return [parsed]
-    if isinstance(parsed, list):
-        return parsed
-    return None
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# AI EŞLEŞTİRME FONKSİYONLARI
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def _match_by_order(ai_result: Dict[str, Any], articles: List[Dict[str, Any]], used_indices: Set[int]) -> Tuple[Optional[Dict[str, Any]], Optional[int]]:
-    sira: Any = ai_result.get("sira")
-    if sira is None:
-        return None, None
-
-    try:
-        index: int = int(sira) - 1
-    except (ValueError, TypeError):
-        log(f"[SCORER] Invalid sira value: {sira}", "WARNING")
-        return None, None
-
-    if not (0 <= index < len(articles)) or index in used_indices:
-        return None, None
-
-    ai_title: str = (ai_result.get("baslik", "") or "").strip()
-    article_title: str = (articles[index].get("title", "") or "").strip()
-
-    if not ai_title:
-        log(f"[SCORER] Order match accepted (no AI title): sira={sira} -> {article_title[:60]}", "INFO")
-        return articles[index], index
-
-    if is_similar_title(ai_title, article_title, threshold=CROSS_VALIDATE_THRESHOLD):
-        log(f"[SCORER] Order match accepted: sira={sira}", "INFO")
-        return articles[index], index
-
-    def _normalize_str(s: str) -> str:
-        return unicodedata.normalize("NFC", s).lower().strip()
-
-    if _normalize_str(ai_title) == _normalize_str(article_title):
-        log(f"[SCORER] Order match accepted (unicode normalized): sira={sira}", "INFO")
-        return articles[index], index
-
-    log(
-        f"[SCORER] Order match REJECTED: sira={sira}, "
-        f"AI='{ai_title[:50]}' vs Article='{article_title[:50]}'",
-        "WARNING",
-    )
-    return None, None
-
-def _match_by_exact_title(ai_result: Dict[str, Any], articles: List[Dict[str, Any]], used_indices: Set[int]) -> Tuple[Optional[Dict[str, Any]], Optional[int]]:
-    ai_title: str = (ai_result.get("baslik", "") or "").strip()
-    if not ai_title:
-        return None, None
-
-    def _norm(s: str) -> str:
-        return unicodedata.normalize("NFC", s).lower().strip()
-
-    ai_norm: str = _norm(ai_title)
-    for i, article in enumerate(articles):
-        if i in used_indices:
+    results_by_id: Dict[str, List[Dict[str, Any]]] = {}
+    for result in ai_results:
+        if not isinstance(result, dict):
+            log("[SCORER] AI result is not an object; rejected", "WARNING")
             continue
-        article_norm: str = _norm(article.get("title", ""))
-        if ai_norm == article_norm:
-            log(f"[SCORER] Exact title match: '{ai_title[:40]}'", "INFO")
-            return article, i
-    return None, None
-
-def _calculate_title_similarity(title1: str, title2: str) -> float:
-    if not title1 or not title2:
-        return 0.0
-    words1: Set[str] = set(title1.lower().split())
-    words2: Set[str] = set(title2.lower().split())
-    if not words1 or not words2:
-        return 0.0
-    intersection: Set[str] = words1.intersection(words2)
-    union: Set[str] = words1.union(words2)
-    return len(intersection) / len(union) if union else 0.0
-
-def _match_by_fuzzy_title(ai_result: Dict[str, Any], articles: List[Dict[str, Any]], used_indices: Set[int]) -> Tuple[Optional[Dict[str, Any]], Optional[int]]:
-    ai_title: str = (ai_result.get("baslik", "") or "").strip()
-    if not ai_title:
-        return None, None
-
-    FUZZY_THRESHOLD: float = 0.5
-    best_match: Optional[Dict[str, Any]] = None
-    best_index: Optional[int] = None
-    best_similarity: float = 0.0
-
-    for i, article in enumerate(articles):
-        if i in used_indices:
+        article_id = result.get("id")
+        if not isinstance(article_id, str) or not article_id:
+            log("[SCORER] AI result missing stable id; rejected", "WARNING")
             continue
-        article_title: str = article.get("title", "").strip()
-        if is_similar_title(ai_title, article_title, threshold=FUZZY_THRESHOLD):
-            similarity: float = _calculate_title_similarity(ai_title, article_title)
-            if similarity > best_similarity:
-                best_similarity = similarity
-                best_match = article
-                best_index = i
+        results_by_id.setdefault(article_id, []).append(result)
 
-    if best_match:
-        log(
-            f"[SCORER] Fuzzy match: similarity={best_similarity:.2f}, "
-            f"AI='{ai_title[:40]}' -> Article='{best_match.get('title', '')[:40]}'",
-            "INFO",
-        )
-        return best_match, best_index
+    unexpected_ids = set(results_by_id) - set(article_by_id)
+    if unexpected_ids:
+        log("[SCORER] AI returned unexpected article IDs; rejecting entire batch", "WARNING")
+        for article in articles:
+            article["scoring_error"] = "ai_unexpected_id"
+        return []
 
-    return None, None
-
-def _match_ai_results_to_articles(ai_results: List[Dict[str, Any]], articles: List[Dict[str, Any]]) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
     matched: List[Tuple[Dict[str, Any], Dict[str, Any]]] = []
-    used_indices: Set[int] = set()
-    log(f"[SCORER] Matching {len(ai_results)} AI results to {len(articles)} articles", "INFO")
-
-    for idx, ai_result in enumerate(ai_results, start=1):
-        if not isinstance(ai_result, dict):
-            log(f"[SCORER] Skipping non-dict AI result #{idx}", "WARNING")
+    for index, article in enumerate(articles, start=1):
+        article_id = _ensure_article_id(article)
+        rows = results_by_id.get(article_id, [])
+        if article_id in duplicate_article_ids:
+            article["scoring_error"] = "duplicate_input_id"
             continue
-
-        matched_article, matched_index = _match_by_order(ai_result, articles, used_indices)
-
-        if matched_article is None:
-            matched_article, matched_index = _match_by_exact_title(ai_result, articles, used_indices)
-
-        if matched_article is None:
-            matched_article, matched_index = _match_by_fuzzy_title(ai_result, articles, used_indices)
-
-        if matched_article is not None and matched_index is not None:
-            matched.append((ai_result, matched_article))
-            used_indices.add(matched_index)
-        else:
-            ai_title: str = (ai_result.get("baslik", "") or "")[:60]
-            ai_sira: Any = ai_result.get("sira", "?")
-            log(f"[SCORER] UNMATCHED AI result #{idx}: sira={ai_sira}, title='{ai_title}'", "WARNING")
-
-    match_rate: float = (len(matched) / len(ai_results) * 100) if ai_results else 0
-    log(f"[SCORER] Match rate: {len(matched)}/{len(ai_results)} ({match_rate:.1f}%)", "INFO")
+        if len(rows) != 1:
+            article["scoring_error"] = "ai_missing_result" if not rows else "ai_duplicate_id"
+            log(f"[SCORER] {article_id}: {article['scoring_error']}", "WARNING")
+            continue
+        result = rows[0]
+        if not _strict_int(result.get("sira")) or result["sira"] != index:
+            article["scoring_error"] = "ai_order_id_mismatch"
+            log(f"[SCORER] {article_id}: sira/id mismatch", "WARNING")
+            continue
+        matched.append((result, article))
     return matched
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# PUAN DÖKÜMÜ (BREAKDOWN) FONKSİYONLARI
-# ═══════════════════════════════════════════════════════════════════════════════
 
-def _clamp_component(value: int, maximum: int) -> int:
-    return max(0, min(maximum, value))
+def _normalize_title(value: str) -> str:
+    return unicodedata.normalize("NFC", value.strip())
 
-def _normalize_detail_key(raw_key: str) -> str:
-    key: str = (raw_key or "").strip().lower()
-    replacements: Dict[str, str] = {"ı": "i", "ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c"}
-    for src, dst in replacements.items():
-        key = key.replace(src, dst)
-    key = key.replace(" ", "_").replace("-", "_")
-    return _LEGACY_DETAIL_MAP.get(key, key)
 
-def _extract_score_breakdown(ai_result: Dict[str, Any], base_score: int) -> Dict[str, int]:
-    detail: Any = ai_result.get("detay") or ai_result.get("alt_skorlar") or ai_result.get("breakdown") or {}
+def _validate_score_result(
+    result: Dict[str, Any], article: Dict[str, Any],
+) -> Tuple[bool, str, Optional[Dict[str, int]], Optional[int]]:
+    expected_fields = {"id", "sira", "baslik", "puan", "gerekce", "detay"}
+    if set(result) != expected_fields:
+        return False, "ai_score_schema_invalid", None, None
+    if result.get("id") != _ensure_article_id(article):
+        return False, "ai_score_id_mismatch", None, None
+    title = result.get("baslik")
+    if not isinstance(title, str) or _normalize_title(title) != _normalize_title(str(article.get("title") or "")):
+        return False, "ai_score_title_mismatch", None, None
+    score = result.get("puan")
+    if not _strict_int(score) or not 0 <= score <= 100:
+        return False, "ai_score_out_of_range_or_type", None, None
+    reason = result.get("gerekce")
+    if not isinstance(reason, str) or not reason.strip():
+        return False, "ai_score_reason_missing", None, None
+    detail = result.get("detay")
+    if not isinstance(detail, dict) or set(detail) != set(_SCORE_COMPONENTS):
+        return False, "ai_score_breakdown_invalid", None, None
     normalized: Dict[str, int] = {}
-    if isinstance(detail, dict):
-        for raw_key, raw_value in detail.items():
-            key: str = _normalize_detail_key(str(raw_key))
-            if key not in _SCORE_COMPONENTS:
-                continue
-            normalized[key] = _clamp_component(_safe_score_number(raw_value, 0), _SCORE_COMPONENTS[key])
-    if normalized:
-        for key, maximum in _SCORE_COMPONENTS.items():
-            normalized.setdefault(key, 0)
-        return normalized
-    weighted: Dict[str, int] = {}
-    remaining: int = _clamp_score(base_score)
-    for idx, (key, maximum) in enumerate(_SCORE_COMPONENTS.items()):
-        if idx == len(_SCORE_COMPONENTS) - 1:
-            value: int = min(maximum, remaining)
-        else:
-            value = int(round(base_score * (maximum / 100)))
-            value = min(maximum, value, remaining)
-        weighted[key] = value
-        remaining -= value
-    return weighted
+    for key, maximum in _SCORE_COMPONENTS.items():
+        value = detail.get(key)
+        if not _strict_int(value) or not 0 <= value <= maximum:
+            return False, f"ai_component_invalid:{key}", None, None
+        normalized[key] = value
+    component_total = sum(normalized.values())
+    if component_total != score:
+        return False, "ai_score_component_total_mismatch", None, None
+    return True, "", normalized, score
 
-def _breakdown_total(breakdown: Dict[str, int]) -> int:
-    return _clamp_score(sum(_safe_int(breakdown.get(k, 0), 0) for k in _SCORE_COMPONENTS))
 
-def _apply_component_delta(article: Dict[str, Any], key: str, delta: int) -> None:
-    breakdown: Any = article.get("score_breakdown")
-    if not isinstance(breakdown, dict) or key not in _SCORE_COMPONENTS:
-        return
-    breakdown[key] = _clamp_component(_safe_int(breakdown.get(key, 0), 0) + delta, _SCORE_COMPONENTS[key])
-    article["score_breakdown"] = breakdown
-    article["score"] = _breakdown_total(breakdown)
+def _mark_unscored(article: Dict[str, Any], reason: str) -> None:
+    """Hata metadata'sı; hiçbir puan/fallback değeri üretmez."""
+    article.pop("score", None)
+    article.pop("base_ai_score", None)
+    article.pop("score_breakdown", None)
+    article["scoring_status"] = "invalid"
+    article["scoring_error"] = reason
+    article["score_reason"] = reason

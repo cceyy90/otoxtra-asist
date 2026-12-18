@@ -9,7 +9,12 @@
     "Opel", "Skoda", "Mazda", "Nissan", "Mitsubishi",
     "Porsche", "Ferrari", "Lamborghini", "Cupra", "Dacia",
     "MG", "Chery", "Geely", "Jetour", "Omoda", "Leapmotor",
-    "menzil", "otonom", "sürücüsüz", "Euro NCAP", "facelift"
+    "menzil", "otonom", "sürücüsüz", "Euro NCAP", "facelift",
+    "batarya", "lityum", "şarj", "şarj istasyonu", "şarj ağı", "katı hal",
+    "enerji depolama", "araç yazılımı", "otomotiv yazılımı", "araç içi yapay zeka",
+    "sürüş destek", "otonom sürüş", "motorsporları", "Formula 1", "Formula E", "F1", "ralli",
+    "otomotiv mevzuatı", "araç mevzuatı", "motorlu taşıt mevzuatı",
+    "FSD", "Full Self-Driving", "tam otonom sürüş", "araç içi yapay zekâ"
   ],
   "exclude_keywords": [
     "kaza", "çarpıştı", "yaralı", "ölü", "ölüm", "öldü",
@@ -27,7 +32,7 @@
     "panik anları", "kaldırıma çıktı", "kaldırıma çıkan",
     "uçuruma yuvarlandı", "hurdaya döndü", "kullanılamaz hale", "savaş alanına", "ceza yediler", "ceza kesildi",
     "polis kovalamacası", "polisten kaçtı", "kaçış", "takip sonucu", "hackledi", "hacker", "serbest bırakıldı", "skandal", "isyan etti", "vuruldu",
-    "Nvidia", "ekran kartı", "GPU", "işlemci", "CPU", "RAM", "bellek", "grafik kartı", "RTX", "RX", "yapay zeka çipi", "veri merkezi", "iş birliği", "işbirliği", "sponsored", "reklam",
+    "ekran kartı", "GPU", "işlemci", "CPU", "RAM", "bellek", "grafik kartı", "RTX", "RX", "sponsored", "reklam",
     "tanıtım içeriği", "destekleyen", "partner içerik"
   ]
 }
