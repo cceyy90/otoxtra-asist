@@ -75,8 +75,9 @@ class TestPromptsFile(unittest.TestCase):
 
     def test_other_prompts_untouched(self):
         prompts = _prompts()
-        # viral_scorer: JSON dizisi sözleşmesi korunuyor.
+        # viral_scorer: request_id + sira kimlik sözleşmesi ve JSON dizisi korunuyor.
         self.assertIn("SADECE VE SADECE GECERLI JSON DIZISI DON", prompts["viral_scorer"])
+        self.assertIn('"request_id"', prompts["viral_scorer"])
         self.assertIn('"sira"', prompts["viral_scorer"])
         # story_card_writer: başlık + alt metin JSON sözleşmesi korunuyor.
         self.assertIn('{"baslik": "...", "alt_metin": "..."}', prompts["story_card_writer"])

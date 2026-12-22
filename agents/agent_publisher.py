@@ -17,6 +17,7 @@ import os
 import random
 import tempfile
 import requests
+from datetime import datetime, timezone
 from typing import Optional
 
 from core.config_loader import load_config
@@ -34,7 +35,8 @@ from core.helpers import (
     save_posted_news,
 )
 from core.logger import log
-from core.state_manager import get_stage, set_stage
+from core.scoring_policy import active_threshold
+from core.state_manager import get_pipeline, get_stage, set_stage
 from platforms import facebook as fb_platform
 from platforms import telegram as tg_platform
 from platforms import threads as threads_platform
@@ -91,16 +93,10 @@ def _check_daily_limit(posted_data: dict, max_daily_posts: int) -> bool:
 
 def _get_publish_threshold() -> int:
     try:
-        scoring_config = load_config("scoring")
-        thresholds = scoring_config.get("thresholds", {}) if isinstance(scoring_config, dict) else {}
-        publish_score = _safe_int(thresholds.get("publish_score", 35), 35)
-        slow_day_score = _safe_int(thresholds.get("slow_day_score", 25), 25)
-        posted_data = get_posted_news()
-        today_post_count = get_today_post_count(posted_data)
-        threshold = slow_day_score if today_post_count < 2 else publish_score
-        return threshold
+        today_post_count = get_today_post_count(get_posted_news(), default=None)
     except Exception:
-        return 35
+        today_post_count = None
+    return active_threshold(today_post_count)
 
 
 def _score_based_skip_percent(score: int) -> int:
@@ -547,18 +543,129 @@ def _build_story_card(
         return None
 
 
+def _parse_pipeline_time(value: object) -> Optional[datetime]:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _publisher_preflight(pipeline: object) -> tuple[bool, str, dict, dict]:
+    """Validate the active score->write->image chain before any publish branch."""
+    if not isinstance(pipeline, dict):
+        return False, "publisher_preflight_error:missing_pipeline", {}, {}
+    run_id = pipeline.get("run_id")
+    if not isinstance(run_id, str) or not run_id.strip() or pipeline.get("status") != "running":
+        return False, "publisher_preflight_error:inactive_pipeline", {}, {}
+
+    stages = pipeline.get("stages")
+    if not isinstance(stages, dict):
+        return False, "publisher_preflight_error:missing_stages", {}, {}
+    for name in ("fetch", "score", "write", "image"):
+        stage = stages.get(name)
+        if not isinstance(stage, dict) or stage.get("status") != "done":
+            return False, f"publisher_preflight_error:{name}_not_done", {}, {}
+    publish_stage = stages.get("publish")
+    if not isinstance(publish_stage, dict) or publish_stage.get("status") != "waiting":
+        return False, "publisher_preflight_error:publish_not_waiting", {}, {}
+
+    timeout_minutes = max(1, _safe_int(os.environ.get("BOT_TIMEOUT_MINUTES", 35), 35))
+    now = get_turkey_now().astimezone(timezone.utc)
+    started_at = _parse_pipeline_time(pipeline.get("started_at"))
+    if started_at is None:
+        return False, "publisher_preflight_error:invalid_pipeline_timestamp", {}, {}
+    age_seconds = (now - started_at).total_seconds()
+    if age_seconds < 0 or age_seconds > timeout_minutes * 60:
+        return False, "publisher_preflight_error:stale_pipeline", {}, {}
+
+    # A recent pipeline start alone is insufficient if a required completed
+    # stage was restored from an older run. Every completed stage must have a
+    # fresh timestamp within this run's time window.
+    for name in ("fetch", "score", "write", "image"):
+        parsed_time = _parse_pipeline_time(stages[name].get("updated_at"))
+        if parsed_time is None:
+            return False, f"publisher_preflight_error:{name}_timestamp_missing", {}, {}
+        stage_age = (now - parsed_time).total_seconds()
+        if (
+            stage_age < 0
+            or stage_age > timeout_minutes * 60
+            or parsed_time < started_at
+        ):
+            return False, f"publisher_preflight_error:{name}_stale", {}, {}
+
+    score_output = stages["score"].get("output")
+    image_output = stages["image"].get("output")
+    if not isinstance(score_output, dict) or score_output.get("skipped") is True:
+        return False, "publisher_preflight_error:missing_score_output", {}, {}
+    if not isinstance(image_output, dict):
+        return False, "publisher_preflight_error:missing_image_output", {}, {}
+    scored_article = score_output.get("selected_article")
+    image_article = image_output.get("article")
+    if not isinstance(scored_article, dict) or not isinstance(image_article, dict):
+        return False, "publisher_preflight_error:missing_selected_article", {}, {}
+
+    score = scored_article.get("score")
+    if (
+        scored_article.get("score_valid") is not True
+        or type(score) is not int
+        or not 0 <= score <= 100
+    ):
+        return False, "publisher_preflight_error:scorer_score_not_verified", {}, {}
+
+    request_id = scored_article.get("gate_request_id")
+    if (
+        scored_article.get("gate_passed") is not True
+        or not isinstance(request_id, str)
+        or not request_id.strip()
+    ):
+        return False, "publisher_preflight_error:scorer_gate_not_verified", {}, {}
+    if image_article.get("gate_passed") is not True or image_article.get("gate_request_id") != request_id:
+        return False, "publisher_preflight_error:image_gate_mismatch", {}, {}
+    if (
+        image_article.get("score_valid") is not True
+        or type(image_article.get("score")) is not int
+        or image_article.get("score") != score
+    ):
+        return False, "publisher_preflight_error:image_score_mismatch", {}, {}
+
+    for key in ("link", "title"):
+        scored_value = scored_article.get(key)
+        image_value = image_article.get(key)
+        if (
+            not isinstance(scored_value, str) or not scored_value.strip()
+            or not isinstance(image_value, str) or not image_value.strip()
+            or image_value != scored_value
+        ):
+            return False, f"publisher_preflight_error:image_{key}_mismatch", {}, {}
+    return True, "", image_output, image_article
+
+
+def _reject_publish_preflight(reason: str) -> bool:
+    log(reason, "ERROR")
+    set_stage("publish", "error", error=reason)
+    return False
+
+
 def run() -> bool:
     log("-" * 55)
     log("agent_publisher basliyor")
     log("-" * 55)
 
-    image_stage = get_stage("image")
-    if image_stage.get("status") != "done":
-        set_stage("publish", "error", error="image asamasi tamamlanmamis")
-        return False
+    try:
+        pipeline = get_pipeline()
+    except Exception as exc:
+        return _reject_publish_preflight(
+            f"publisher_preflight_error:pipeline_read_failed:{type(exc).__name__}"
+        )
+    preflight_ok, preflight_error, image_output, article = _publisher_preflight(pipeline)
+    if not preflight_ok:
+        return _reject_publish_preflight(preflight_error)
 
-    image_output = image_stage.get("output", {})
-    article = image_output.get("article", {})
     post_text_content = image_output.get("post_text", "")
     # v6.5: Story card için özel üretilmiş başlık/alt metin (varsa).
     story_title = (image_output.get("story_card_title", "") or "").strip()

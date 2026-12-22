@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
@@ -46,16 +47,31 @@ class TumTestPlatformVerification(unittest.TestCase):
             image.write_bytes(b'fake')
             story = Path(tmp) / 'story.jpg'
             story.write_bytes(b'fake')
+            article = {
+                'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
+                'score_valid': True, 'gate_passed': True, 'gate_request_id': 'test-gate-1',
+            }
             stage = {'status': 'done', 'output': {
-                'article': {'title': 'sahte', 'score': 90}, 'post_text': 'sahte',
+                'article': article, 'post_text': 'sahte',
                 'image_source': 'rss', 'image_paths': [str(image)],
             }}
+            now = datetime.now(timezone.utc).isoformat()
+            pipeline = {
+                'run_id': 'verification-run', 'status': 'running', 'started_at': now,
+                'stages': {
+                    'fetch': {'status': 'done', 'output': {'articles': [article]}, 'updated_at': now},
+                    'score': {'status': 'done', 'output': {'selected_article': article, 'skipped': False}, 'updated_at': now},
+                    'write': {'status': 'done', 'output': {'article': article}, 'updated_at': now},
+                    'image': {'status': 'done', 'output': stage['output'], 'updated_at': now},
+                    'publish': {'status': 'waiting', 'output': None, 'updated_at': now},
+                },
+            }
             settings = {'posting': {'max_daily_posts': 10},
                         'facebook': {'enabled': True}, 'instagram': {'enabled': True},
                         'threads': {'enabled': True, 'mode': 'text_and_image'}}
             runner.apply_flags(runner.parse_args(['--tum-test']))
             for name, value in [
-                ('get_stage', stage), ('load_config', settings), ('get_posted_news', {}),
+                ('get_stage', stage), ('get_pipeline', pipeline), ('load_config', settings), ('get_posted_news', {}),
                 ('_build_story_card', str(story)), ('_build_health_report', 'ok'),
                 ('get_today_action_count', 1), ('get_today_post_count', 1),
                 ('_send_telegram_notification', True),

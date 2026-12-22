@@ -501,8 +501,11 @@ def is_already_posted(url: str, title: str, posted_data: Dict[str, Any],
         if posted_fp and fingerprint and _fingerprint_similarity(fingerprint, posted_fp) >= fp_threshold: return True
     return False
 
-def get_today_post_count(posted_data: Dict[str, Any]) -> int:
-    return posted_data.get("daily_counts", {}).get(get_today_str(), 0)
+def get_today_post_count(posted_data: Dict[str, Any], default: Any = 0) -> Any:
+    daily_counts = posted_data.get("daily_counts", {})
+    if not isinstance(daily_counts, dict):
+        return default
+    return daily_counts.get(get_today_str(), default)
 
 def get_last_post_time(posted_data: Dict[str, Any]) -> Optional[datetime]:
     """En son basariyla yapilan paylasimin zamanini dondurur.

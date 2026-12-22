@@ -15,6 +15,7 @@ Urun kodu bu dosyada degistirilmez; platformlar ve dosya sistemi sahtedir.
 """
 import os
 import unittest
+from datetime import datetime, timezone
 from unittest import mock
 
 from agents import agent_fetcher as fetcher
@@ -192,10 +193,14 @@ class _YayinKosucu(unittest.TestCase):
             "instagram": {"enabled": False},
             "threads": {"enabled": False},
         }
+        article = self._makale()
+        article["score_valid"] = True
+        article["gate_passed"] = True
+        article["gate_request_id"] = "pr2-test-variant"
         image_stage = {
             "status": "done",
             "output": {
-                "article": self._makale(),
+                "article": article,
                 "post_text": "Paylasim metni",
                 "image_source": "no_image",
                 "image_paths": [],
@@ -207,12 +212,25 @@ class _YayinKosucu(unittest.TestCase):
         def _asama(ad):
             return image_stage if ad == "image" else {"status": "done", "output": {}}
 
+        now = datetime.now(timezone.utc).isoformat()
+        pipeline = {
+            "run_id": "variant-test-run", "status": "running", "started_at": now,
+            "stages": {
+                "fetch": {"status": "done", "output": {"articles": [article]}, "updated_at": now},
+                "score": {"status": "done", "output": {"selected_article": dict(article), "skipped": False}, "updated_at": now},
+                "write": {"status": "done", "output": {"article": dict(article)}, "updated_at": now},
+                "image": {"status": "done", "output": image_stage["output"], "updated_at": now},
+                "publish": {"status": "waiting", "output": None, "updated_at": now},
+            },
+        }
+
         threads = mock.MagicMock()
         threads.post_text.return_value = threads_id
         threads.post_with_image.return_value = threads_id
         threads.post_carousel.return_value = threads_id
 
         with mock.patch.object(publisher, "get_stage", side_effect=_asama), \
+             mock.patch.object(publisher, "get_pipeline", return_value=pipeline), \
              mock.patch.object(publisher, "set_stage", return_value=True), \
              mock.patch.object(publisher, "load_config", return_value=ayarlar), \
              mock.patch.object(publisher, "get_posted_news", return_value=posted), \

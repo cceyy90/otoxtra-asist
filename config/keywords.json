@@ -9,7 +9,16 @@
     "Opel", "Skoda", "Mazda", "Nissan", "Mitsubishi",
     "Porsche", "Ferrari", "Lamborghini", "Cupra", "Dacia",
     "MG", "Chery", "Geely", "Jetour", "Omoda", "Leapmotor",
-    "menzil", "otonom", "sürücüsüz", "Euro NCAP", "facelift"
+    "menzil", "otonom", "sürücüsüz", "Euro NCAP", "facelift",
+    "battery", "batarya", "pil", "charging", "şarj",
+    "vehicle software", "automotive software", "car software", "araç yazılım",
+    "otomobil yazılım", "otomotiv yazılım", "software-defined vehicle", "yazılım tanımlı araç",
+    "in-car AI", "in-vehicle AI", "automotive AI", "vehicle AI", "araç içi yapay zeka",
+    "otomotiv yapay zeka", "full self-driving", "full self driving", "FSD", "Formula 1", "Formula One",
+    "automotive legislation", "vehicle legislation", "automotive regulation", "vehicle regulation",
+    "araç mevzuatı", "otomotiv mevzuatı", "araç düzenlemesi", "otomotiv düzenlemesi",
+    "araç ÖTV", "otomobil ÖTV", "oto ÖTV", "ÖTV matrah", "ÖTV dilim", "ÖTV indirim", "ÖTV zam",
+    "RAM 1500", "Lexus", "NVIDIA DRIVE Thor"
   ],
   "exclude_keywords": [
     "kaza", "çarpıştı", "yaralı", "ölü", "ölüm", "öldü",
@@ -28,6 +37,7 @@
     "uçuruma yuvarlandı", "hurdaya döndü", "kullanılamaz hale", "savaş alanına", "ceza yediler", "ceza kesildi",
     "polis kovalamacası", "polisten kaçtı", "kaçış", "takip sonucu", "hackledi", "hacker", "serbest bırakıldı", "skandal", "isyan etti", "vuruldu",
     "Nvidia", "ekran kartı", "GPU", "işlemci", "CPU", "RAM", "bellek", "grafik kartı", "RTX", "RX", "yapay zeka çipi", "veri merkezi", "iş birliği", "işbirliği", "sponsored", "reklam",
-    "tanıtım içeriği", "destekleyen", "partner içerik"
+    "tanıtım içeriği", "destekleyen", "partner içerik",
+    "data center", "data-center", "datacenter"
   ]
 }

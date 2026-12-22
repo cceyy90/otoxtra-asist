@@ -35,6 +35,7 @@ def _build_skip_output(meta: dict) -> dict:
         "top_articles": meta.get("top_articles", []),
         "scored_count": _safe_int(meta.get("scored_count", 0), 0),
         "cooldown_candidates": meta.get("cooldown_candidates", []),
+        "gate_summary": meta.get("gate_summary", {}),
     }
 
 def _build_success_output(best_article: dict, meta: dict) -> dict:
@@ -53,6 +54,7 @@ def _build_success_output(best_article: dict, meta: dict) -> dict:
         "top_articles": meta.get("top_articles", []),
         "scored_count": _safe_int(meta.get("scored_count", 0), 0),
         "cooldown_candidates": meta.get("cooldown_candidates", []),
+        "gate_summary": meta.get("gate_summary", {}),
     }
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -80,6 +82,13 @@ def run() -> bool:
     try:
         best_article, meta = filter_and_score(articles)
 
+        if meta.get("operational_error"):
+            error = str(meta.get("operational_error_reason") or "scoring_operational_error:unknown")
+            output = {"operational_error": True, "gate_summary": meta.get("gate_summary", {})}
+            set_stage("score", "error", output=output, error=error)
+            log(f"[SCORER] Operational failure: {error}", "ERROR")
+            return False
+
         if best_article is None:
             skip_output = _build_skip_output(meta)
             if _allow_skip_as_success():
@@ -93,6 +102,7 @@ def run() -> bool:
             set_stage(
                 "score",
                 "error",
+                output=skip_output,
                 error=(
                     f"{skip_output['skip_reason']} "
                     f"(threshold={skip_output['threshold']}, top_score={skip_output['top_score']})"

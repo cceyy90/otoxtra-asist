@@ -2,10 +2,13 @@
 agents/scorer_helpers.py - Skorer Yardımcı Fonksiyonlar ve Eşleştirme (v5.3)
 v1.2: DRY prensibi - _safe_int merkezi helpers'tan çekiliyor.
 """
+import json
 import os
+import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Set, Tuple
-from core.helpers import is_similar_title, _safe_int
+
+from core.helpers import clean_html, is_similar_title, _safe_int, _TR_MAP
 from core.logger import log
 
 # ── Sabitler ─────────────────────────────────────────────────────────────────
@@ -30,6 +33,7 @@ TREND_BONUS_CAP: int = 18
 
 _STRICT_SCALE_APPEND: str = (
     "\n\nKRITIK EK KURAL:\n"
+    "- request_id alanini girdideki tam degerle aynen kopyala; eksik ya da farkli olmasi cevabi gecersiz yapar.\n"
     "- puan alani SADECE 0-100 arasi TAM SAYI olmali.\n"
     "- 1-10 olcegi KESINLIKLE kullanma.\n"
     "- Ondalik puan kullanma.\n"
@@ -40,7 +44,8 @@ _JSON_REPAIR_APPEND: str = (
     "- SADECE GECERLI JSON don.\n"
     "- Markdown, aciklama, kod blogu kullanma.\n"
     "- Cikti yalnizca JSON dizi olmali.\n"
-    "- Her ogede: sira, baslik, puan, gerekce, detay alanlari olmali.\n"
+    "- Her ogede: request_id, sira, baslik, puan, gerekce, detay alanlari olmali.\n"
+    "- request_id girdideki degerle aynen eslesmeli; baska bir alanla eslestirme yapma.\n"
     "- detay icinde su anahtarlar olmali: guncellik, etkilesim_potansiyeli, benzersizlik, gundem_gucu, paylasilabilirlik.\n"
 )
 
@@ -88,20 +93,22 @@ def _safe_score_number(value: Any, default: int = 0) -> int:
 def _clamp_score(value: int) -> int:
     return max(0, min(100, value))
 
-def _extract_raw_ai_score(ai_result: Dict[str, Any]) -> int:
-    raw: Any = None
+def _extract_raw_ai_score(ai_result: Dict[str, Any]) -> Any:
+    """Return the first present score alias without coercion or fallback."""
     for key in ("puan", "score", "skor"):
         if key in ai_result:
-            raw = ai_result.get(key)
-            break
-    return _safe_score_number(raw, UNSCORED_DEFAULT)
+            return ai_result[key]
+    return None
 
 def _normalize_ai_score(ai_result: Dict[str, Any]) -> int:
-    numeric: int = _extract_raw_ai_score(ai_result)
-    return _clamp_score(numeric)
+    """Strictly validate the authoritative score alias (no coercion/clamping)."""
+    raw = _extract_raw_ai_score(ai_result)
+    if type(raw) is not int or not 0 <= raw <= 100:
+        raise ValueError("invalid_score")
+    return raw
 
-def _is_probably_ten_scale(scores: List[int]) -> bool:
-    positives: List[int] = [s for s in scores if s > 0]
+def _is_probably_ten_scale(scores: List[Any]) -> bool:
+    positives: List[int] = [s for s in scores if type(s) is int and s > 0]
     if not positives:
         return False
     return max(positives) <= 10
@@ -109,23 +116,27 @@ def _is_probably_ten_scale(scores: List[int]) -> bool:
 def _format_articles_numbered(articles: List[Dict[str, Any]]) -> str:
     lines: List[str] = []
     for i, article in enumerate(articles, start=1):
+        request_id = article.get("gate_request_id", "")
+        if not isinstance(request_id, str):
+            request_id = ""
         title = article.get("title", "No title").strip()
         summary = article.get("summary", "No summary").strip()
         if len(summary) > 150:
             summary = summary[:147] + "..."
-        lines.append(f"{i}. Baslik: {title} | Ozet: {summary}")
+        lines.append(f"{i}. request_id: {json.dumps(request_id, ensure_ascii=False)} | Baslik: {title} | Ozet: {summary}")
     return "\n".join(lines)
 
 def _split_into_batches(articles: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
     return [articles[i: i + BATCH_SIZE] for i in range(0, len(articles), BATCH_SIZE)]
 
 def _mark_unscored_batch(batch: List[Dict[str, Any]], reason: str, all_scored: List[Dict[str, Any]]) -> None:
+    """Mark invalid scorer output without manufacturing a publishable score."""
     for article in batch:
-        article["base_ai_score"] = UNSCORED_DEFAULT
-        article["score"] = UNSCORED_DEFAULT
-        article["score_breakdown"] = {key: 0 for key in _SCORE_COMPONENTS}
+        article["score_valid"] = False
         article["score_reason"] = reason
-        all_scored.append(article)
+        for key in ("base_ai_score", "score", "score_breakdown", "freshness_bonus",
+                    "trend_bonus_raw", "trend_bonus"):
+            article.pop(key, None)
 
 def _normalize_ai_results(parsed: Any) -> Optional[List[Any]]:
     if isinstance(parsed, dict):
@@ -275,37 +286,71 @@ def _clamp_component(value: int, maximum: int) -> int:
     return max(0, min(maximum, value))
 
 def _normalize_detail_key(raw_key: str) -> str:
-    key: str = (raw_key or "").strip().lower()
-    replacements: Dict[str, str] = {"ı": "i", "ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c"}
+    key = unicodedata.normalize("NFC", str(raw_key or "")).strip()
+    key = key.replace("I", "ı").replace("İ", "i").lower().replace("i\u0307", "i")
+    replacements = {"ı": "i", "ğ": "g", "ü": "u", "ş": "s", "ö": "o", "ç": "c"}
     for src, dst in replacements.items():
         key = key.replace(src, dst)
-    key = key.replace(" ", "_").replace("-", "_")
+    key = re.sub(r"[\s-]+", "_", key)
     return _LEGACY_DETAIL_MAP.get(key, key)
 
-def _extract_score_breakdown(ai_result: Dict[str, Any], base_score: int) -> Dict[str, int]:
-    detail: Any = ai_result.get("detay") or ai_result.get("alt_skorlar") or ai_result.get("breakdown") or {}
-    normalized: Dict[str, int] = {}
-    if isinstance(detail, dict):
-        for raw_key, raw_value in detail.items():
-            key: str = _normalize_detail_key(str(raw_key))
-            if key not in _SCORE_COMPONENTS:
-                continue
-            normalized[key] = _clamp_component(_safe_score_number(raw_value, 0), _SCORE_COMPONENTS[key])
-    if normalized:
-        for key, maximum in _SCORE_COMPONENTS.items():
-            normalized.setdefault(key, 0)
-        return normalized
+def _historical_breakdown(base_score: int) -> Dict[str, int]:
     weighted: Dict[str, int] = {}
-    remaining: int = _clamp_score(base_score)
+    remaining = base_score
     for idx, (key, maximum) in enumerate(_SCORE_COMPONENTS.items()):
         if idx == len(_SCORE_COMPONENTS) - 1:
-            value: int = min(maximum, remaining)
+            value = min(maximum, remaining)
         else:
             value = int(round(base_score * (maximum / 100)))
             value = min(maximum, value, remaining)
         weighted[key] = value
         remaining -= value
     return weighted
+
+def _strict_score_breakdown(ai_result: Dict[str, Any], base_score: int) -> Dict[str, int]:
+    detail = None
+    for alias in ("detay", "alt_skorlar", "breakdown"):
+        if alias not in ai_result or ai_result[alias] is None:
+            continue
+        candidate = ai_result[alias]
+        if not isinstance(candidate, dict):
+            raise ValueError("invalid_breakdown_shape")
+        if candidate:
+            detail = candidate
+            break
+
+    if detail is None:
+        return _historical_breakdown(base_score)
+
+    recognized: Dict[str, int] = {}
+    for raw_key, raw_value in detail.items():
+        key = _normalize_detail_key(raw_key)
+        if key not in _SCORE_COMPONENTS:
+            raise ValueError("unknown_breakdown_component")
+        if key in recognized:
+            raise ValueError("duplicate_normalized_component")
+        if type(raw_value) is not int or not 0 <= raw_value <= _SCORE_COMPONENTS[key]:
+            raise ValueError("invalid_breakdown_component")
+        recognized[key] = raw_value
+
+    if set(recognized) != set(_SCORE_COMPONENTS):
+        raise ValueError("partial_breakdown")
+    if sum(recognized.values()) != base_score:
+        raise ValueError("breakdown_total_mismatch")
+    return recognized
+
+def _extract_score_breakdown(ai_result: Dict[str, Any], base_score: int) -> Dict[str, int]:
+    """Return a strict breakdown or the historical distribution for no detail."""
+    if type(base_score) is not int or not 0 <= base_score <= 100:
+        raise ValueError("invalid_score")
+    return _strict_score_breakdown(ai_result, base_score)
+
+def validate_scorer_result(ai_result: Any) -> tuple[int, Dict[str, int]]:
+    """Validate score and its selected breakdown without coercion or clamping."""
+    if not isinstance(ai_result, dict):
+        raise ValueError("invalid_result_row")
+    score = _normalize_ai_score(ai_result)
+    return score, _strict_score_breakdown(ai_result, score)
 
 def _breakdown_total(breakdown: Dict[str, int]) -> int:
     return _clamp_score(sum(_safe_int(breakdown.get(k, 0), 0) for k in _SCORE_COMPONENTS))
@@ -317,3 +362,256 @@ def _apply_component_delta(article: Dict[str, Any], key: str, delta: int) -> Non
     breakdown[key] = _clamp_component(_safe_int(breakdown.get(key, 0), 0) + delta, _SCORE_COMPONENTS[key])
     article["score_breakdown"] = breakdown
     article["score"] = _breakdown_total(breakdown)
+
+
+# ── PR-2: strict automotive eligibility gate ─────────────────────────────────
+GATE_DECISIONS = frozenset({"eligible", "ineligible", "uncertain"})
+GATE_BASES = frozenset({
+    "vehicle_product",
+    "vehicle_technology",
+    "automotive_industry",
+    "automotive_policy",
+    "motorsport",
+})
+GATE_RESERVED_FIELDS = frozenset({
+    "gate_passed", "gate_request_id", "gate_decision", "gate_basis",
+    "gate_evidence_quote", "gate_evidence", "gate_validated_at",
+})
+
+# This is the existing automotive brand include set, not a model database.
+_GATE_BRAND_ANCHORS = (
+    "toyota", "bmw", "mercedes", "volkswagen", "vw", "audi", "ford",
+    "renault", "fiat", "hyundai", "kia", "honda", "tesla", "byd", "togg",
+    "volvo", "peugeot", "citroen", "opel", "skoda", "mazda", "nissan",
+    "mitsubishi", "porsche", "ferrari", "lamborghini", "cupra", "dacia",
+    "mg", "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
+)
+_GATE_VEHICLE_ANCHORS = (
+    "arac*", "otomobil*", "otomotiv*", "araba*", "vehicle*", "automobile*",
+    "truck*", "suv", "sedan*", "hatchback*", "crossover*", "motorlu tasit*",
+) + _GATE_BRAND_ANCHORS
+_GATE_PRODUCT_EVENTS = (
+    "model*", "versiyon*", "version*", "price*", "fiyat*", "tanit*", "duyur*",
+    "lansman*", "sale*", "satis*", "deliv*", "teslim*", "uretim*", "production*",
+    "introduced", "launched", "reveal*", "unveil*", "new model", "new vehicle",
+)
+_GATE_TECHNOLOGY_TERMS = (
+    "battery*", "batarya*", "pil", "pili", "piller", "charging*", "sarj*",
+    "vehicle software", "automotive software", "car software", "arac* yazilim*",
+    "otomobil* yazilim*", "otomotiv* yazilim*", "software-defined vehicle",
+    "yazilim tanimli arac*", "in-car ai", "in-vehicle ai", "automotive ai",
+    "vehicle ai", "arac ici yapay zeka", "otomotiv yapay zeka", "full self-driving",
+    "full self driving", "fsd", "otonom*", "autonom*", "self driving",
+)
+_GATE_INDUSTRY_TERMS = (
+    "uretim*", "fabrika*", "satis*", "teslim*", "yatirim*", "pazar*",
+    "production*", "factory*", "sale*", "delivery*", "investment*", "market*",
+)
+_GATE_POLICY_TERMS = (
+    "automotive legislation", "vehicle legislation", "automotive regulation",
+    "vehicle regulation", "arac* mevzuat*", "otomotiv* mevzuat*",
+    "arac* duzenleme*", "otomotiv* duzenleme*", "otv", "otv matrah*",
+    "otv dilim*", "otv indirim*", "otv zam*", "motorlu tasitlar vergisi",
+    "motor vehicle tax",
+)
+_GATE_MOTORSPORT_TERMS = (
+    "yaris*", "grand prix", "fia", "takim*", "pilot*", "race*", "racing",
+    "team*", "driver*", "championship*", "formula one race",
+)
+
+_GATE_BOILERPLATE_PATTERNS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"\bjust a moment\b",
+    r"\bchecking your browser(?: before accessing)?\b",
+    r"\bverify (?:that )?you are human\b",
+    r"\benable javascript and cookies to continue\b",
+    r"\bcomplete (?:the )?(?:security )?challenge to continue\b",
+    r"\bperforming security verification\b",
+    r"\byou have been blocked\b.{0,100}\bray id\b",
+    r"\baccess denied\b.{0,100}\bray id\b",
+    r"\bproof[- ]of[- ]work\b.{0,100}\bchallenge\b",
+    r"\bcaptcha\b.{0,100}\b(?:verify|continue|submit)\b",
+))
+
+
+def _gate_match_text(value: str) -> str:
+    text = unicodedata.normalize("NFC", str(value or ""))
+    text = text.replace("I", "ı").replace("İ", "i").lower().replace("i\u0307", "i")
+    text = text.translate(_TR_MAP)
+    text = text.replace("’", "'").replace("‘", "'").replace("ʼ", "'")
+    text = re.sub(r"[‐‑‒–—―−]", "-", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _gate_term_pattern(term: str) -> re.Pattern:
+    normalized = _gate_match_text(term)
+    parts = []
+    for token in normalized.split():
+        allow_suffix = token.endswith("*")
+        if allow_suffix:
+            token = token[:-1]
+        parts.append(re.escape(token) + (r"[a-z0-9]{0,12}" if allow_suffix else ""))
+    escaped = r"[\s-]+".join(parts)
+    return re.compile(r"(?<![a-z0-9])" + escaped + r"(?![a-z0-9])")
+
+
+def _gate_has_term(value: str, terms: tuple[str, ...]) -> bool:
+    normalized = _gate_match_text(value)
+    return any(_gate_term_pattern(term).search(normalized) for term in terms)
+
+
+def _gate_basis_evidence_matches(basis: str, quote: str) -> bool:
+    if basis == "vehicle_product":
+        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_PRODUCT_EVENTS)
+    if basis == "vehicle_technology":
+        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_TECHNOLOGY_TERMS)
+    if basis == "automotive_industry":
+        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_INDUSTRY_TERMS)
+    if basis == "automotive_policy":
+        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_POLICY_TERMS)
+    if basis == "motorsport":
+        formula = _gate_has_term(quote, ("formula 1", "formula one"))
+        competition = _gate_has_term(quote, _GATE_MOTORSPORT_TERMS)
+        return formula and competition
+    return False
+
+
+def _clean_gate_text(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    try:
+        text = clean_html(value)
+    except Exception:
+        text = value
+    text = unicodedata.normalize("NFC", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _is_gate_access_wall(text: str) -> bool:
+    if any(pattern.search(text or "") for pattern in _GATE_BOILERPLATE_PATTERNS):
+        return True
+    normalized = _gate_match_text(text)
+    if "anubis" in normalized and any(term in normalized for term in (
+        "captcha", "proof of work", "anti bot", "bot protection", "complete the challenge",
+    )):
+        return True
+    return False
+
+
+def prepare_gate_article(article: dict, min_summary_length: int = 30) -> dict:
+    """Prepare exactly the title/body the gate may inspect; title is not evidence."""
+    title = _clean_gate_text(article.get("title", ""))[:300]
+    minimum = max(0, min_summary_length if type(min_summary_length) is int else 30)
+    for key in ("summary", "text"):
+        candidate = _clean_gate_text(article.get(key, ""))
+        if not candidate or _is_gate_access_wall(candidate):
+            continue
+        if len(candidate) < minimum or sum(char.isalnum() for char in candidate) < 20:
+            continue
+        # NFC precedes slicing so the 900 limit is Unicode code points. Whitespace
+        # is normalized before sending and identically before quote comparison.
+        source_text = unicodedata.normalize("NFC", candidate)[:900]
+        if len(source_text) < minimum or sum(char.isalnum() for char in source_text) < 20:
+            continue
+        return {"title": title, "source_text": source_text, "reason": ""}
+    return {"title": title, "source_text": "", "reason": "insufficient_or_boilerplate_source"}
+
+
+def _normalize_evidence_quote(value: str) -> str:
+    text = unicodedata.normalize("NFC", str(value or ""))
+    text = text.replace("’", "'").replace("‘", "'").replace("ʼ", "'")
+    text = re.sub(r"[‐‑‒–—―−]", "-", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def validate_gate_evidence(basis: Any, quote: Any, source_text: str) -> bool:
+    if not isinstance(basis, str) or basis not in GATE_BASES or not isinstance(quote, str):
+        return False
+    normalized_source = _normalize_evidence_quote(source_text[:900])
+    normalized_quote = _normalize_evidence_quote(quote)
+    if not normalized_quote or normalized_quote not in normalized_source:
+        return False
+    words = re.findall(r"[^\W_]+", normalized_quote, flags=re.UNICODE)
+    if len(words) < 3 or sum(char.isalnum() for char in normalized_quote) < 20:
+        return False
+    return _gate_basis_evidence_matches(basis, normalized_quote)
+
+
+def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[str, Any]]) -> dict:
+    """Strictly validate gate rows by request ID; never fuzzy-match titles."""
+    result = {
+        "eligible": [], "ineligible": 0, "uncertain": 0,
+        "row_errors": 0, "rejected_rows": 0, "batch_valid": False,
+        "top_level_error": "",
+    }
+    if not isinstance(raw_response, str) or not raw_response.strip():
+        result["top_level_error"] = "empty_response"
+        return result
+    try:
+        parsed = json.loads(raw_response)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        result["top_level_error"] = "invalid_json"
+        return result
+    if not isinstance(parsed, list):
+        result["top_level_error"] = "expected_json_array"
+        return result
+
+    expected_by_id = {
+        item["request_id"]: item for item in expected_items
+        if isinstance(item, dict) and isinstance(item.get("request_id"), str)
+    }
+    rows_by_id: dict[str, list] = {}
+    for row in parsed:
+        if not isinstance(row, dict):
+            result["row_errors"] += 1
+            result["rejected_rows"] += 1
+            continue
+        request_id = row.get("request_id")
+        if not isinstance(request_id, str) or request_id not in expected_by_id:
+            result["row_errors"] += 1
+            result["rejected_rows"] += 1
+            continue
+        rows_by_id.setdefault(request_id, []).append(row)
+
+    for request_id, expected in expected_by_id.items():
+        rows = rows_by_id.get(request_id, [])
+        if len(rows) != 1:
+            result["row_errors"] += 1
+            result["rejected_rows"] += max(1, len(rows))
+            continue
+        row = rows[0]
+        sira = row.get("sira")
+        if type(sira) is not int or sira != expected.get("sira"):
+            result["row_errors"] += 1
+            result["rejected_rows"] += 1
+            continue
+        decision = row.get("karar")
+        if not isinstance(decision, str) or decision not in GATE_DECISIONS:
+            result["row_errors"] += 1
+            result["rejected_rows"] += 1
+            continue
+        if decision == "eligible":
+            basis = row.get("basis")
+            quote = row.get("evidence_quote")
+            if not validate_gate_evidence(basis, quote, expected.get("source_text", "")):
+                result["row_errors"] += 1
+                result["rejected_rows"] += 1
+                continue
+            result["eligible"].append({
+                "request_id": request_id,
+                "sira": sira,
+                "basis": basis,
+                "evidence_quote": quote,
+            })
+        else:
+            if row.get("basis") not in (None, "") or row.get("evidence_quote") not in (None, ""):
+                result["row_errors"] += 1
+                result["rejected_rows"] += 1
+                continue
+            if decision == "ineligible":
+                result["ineligible"] += 1
+            else:
+                result["uncertain"] += 1
+
+    result["batch_valid"] = result["row_errors"] == 0
+    return result

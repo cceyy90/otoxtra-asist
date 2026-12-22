@@ -1,0 +1,54 @@
+{
+  "kind": "synthetic",
+  "notice": "Synthetic unit-test input only; not a real news fixture and not merge acceptance evidence.",
+  "cases": [
+    {
+      "name": "vehicle_product",
+      "title": "Toyota announces a new model",
+      "summary": "Toyota announced the new model after publishing its official price for buyers.",
+      "decision": "eligible",
+      "basis": "vehicle_product",
+      "evidence_quote": "Toyota announced the new model after publishing its official price for buyers."
+    },
+    {
+      "name": "vehicle_technology",
+      "title": "Tesla improves battery charging",
+      "summary": "Tesla announced vehicle software that improves battery charging performance for drivers.",
+      "decision": "eligible",
+      "basis": "vehicle_technology",
+      "evidence_quote": "Tesla announced vehicle software that improves battery charging performance for drivers."
+    },
+    {
+      "name": "automotive_industry",
+      "title": "Ford expands factory production",
+      "summary": "Ford expanded production at its factory after a major investment in the local market.",
+      "decision": "eligible",
+      "basis": "automotive_industry",
+      "evidence_quote": "Ford expanded production at its factory after a major investment in the local market."
+    },
+    {
+      "name": "automotive_policy",
+      "title": "Automotive tax change",
+      "summary": "Türkiye otomobil ÖTV düzenlemesi changes vehicle tax costs for buyers this month.",
+      "decision": "eligible",
+      "basis": "automotive_policy",
+      "evidence_quote": "Türkiye otomobil ÖTV düzenlemesi changes vehicle tax costs for buyers this month."
+    },
+    {
+      "name": "motorsport",
+      "title": "Formula One Grand Prix update",
+      "summary": "Formula One race teams prepare for the Grand Prix this weekend after the FIA briefing.",
+      "decision": "eligible",
+      "basis": "motorsport",
+      "evidence_quote": "Formula One race teams prepare for the Grand Prix this weekend after the FIA briefing."
+    },
+    {
+      "name": "epic_games_negative",
+      "title": "Epic Games Store announces a game giveaway",
+      "summary": "Epic Games Store announced a new game giveaway for PC players this week.",
+      "decision": "ineligible",
+      "basis": null,
+      "evidence_quote": null
+    }
+  ]
+}

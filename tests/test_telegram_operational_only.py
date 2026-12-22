@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -61,6 +62,20 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
                 self._run_orchestrator(False)
             self.assertEqual(state.read_bytes(), original)
 
+    def _valid_pipeline(self, stage):
+        article = stage["output"]["article"]
+        now = datetime.now(timezone.utc).isoformat()
+        return {
+            "run_id": "telegram-test-run", "status": "running", "started_at": now,
+            "stages": {
+                "fetch": {"status": "done", "output": {"articles": [article]}, "updated_at": now},
+                "score": {"status": "done", "output": {"selected_article": dict(article), "skipped": False}, "updated_at": now},
+                "write": {"status": "done", "output": {"article": dict(article)}, "updated_at": now},
+                "image": {"status": "done", "output": stage["output"], "updated_at": now},
+                "publish": {"status": "waiting", "output": None, "updated_at": now},
+            },
+        }
+
     def _run_publisher(self, test_mode, no_record=False):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {
             'IG_USER_ID': 'fake', 'IG_ACCESS_TOKEN': 'fake',
@@ -71,9 +86,13 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
             story = Path(tmp) / 'story.jpg'
             story.write_bytes(b'fake story')
             stage = {'status': 'done', 'output': {
-                'article': {'title': 'sahte', 'score': 90}, 'post_text': 'sahte metin',
+                'article': {
+                    'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
+                    'score_valid': True, 'gate_passed': True, 'gate_request_id': 'telegram-test-gate',
+                }, 'post_text': 'sahte metin',
                 'image_source': 'rss', 'image_path': str(image),
             }}
+            pipeline = self._valid_pipeline(stage)
             settings = {'posting': {'max_daily_posts': 10},
                         'threads': {'enabled': True, 'mode': 'text_and_image'},
                         'instagram': {'enabled': True}, 'facebook': {'enabled': True}}
@@ -86,6 +105,7 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
                     return 'fake-id'
                 return result
             with mock.patch.object(publisher, 'get_stage', return_value=stage), \
+                 mock.patch.object(publisher, 'get_pipeline', return_value=pipeline), \
                  mock.patch.object(publisher, 'set_stage'), \
                  mock.patch.object(publisher, 'load_config', return_value=settings), \
                  mock.patch.object(publisher, 'get_posted_news', return_value={}), \
@@ -125,11 +145,16 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
 
     def test_image_test_never_sends_telegram_photo(self):
         stage = {'status': 'done', 'output': {
-            'article': {'title': 'sahte'}, 'post_text': 'sahte', 'image_source': 'rss'
+            'article': {
+                'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
+                'score_valid': True, 'gate_passed': True, 'gate_request_id': 'telegram-image-test-gate',
+            }, 'post_text': 'sahte', 'image_source': 'rss'
         }}
+        pipeline = self._valid_pipeline(stage)
         for flags in (['--gorsel-test'], ['--tum-test', '--gorsel-test']):
             with self.subTest(flags=flags), mock.patch.dict(os.environ, {}, clear=True), \
                  mock.patch.object(publisher, 'get_stage', return_value=stage), \
+                 mock.patch.object(publisher, 'get_pipeline', return_value=pipeline), \
                  mock.patch.object(publisher, 'set_stage') as update, \
                  mock.patch.object(publisher, '_send_test_image_to_telegram') as send:
                 runner.apply_flags(runner.parse_args(flags))
