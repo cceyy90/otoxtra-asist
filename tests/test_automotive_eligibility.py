@@ -186,6 +186,36 @@ class AutomotiveGateEvidenceTests(unittest.TestCase):
                 self.assertTrue(validate_gate_evidence("vehicle_product", quote, quote))
 
 
+    def test_fuel_tobacco_and_alcohol_excise_is_not_automotive_policy(self):
+        """Araç markası geçse bile ÖTV'nin konusu yakıt/tütün/alkol ise reddedilir."""
+        for quote in (
+            "Toyota, motorin ÖTV zammının ardından fiyat listesini güncelledi.",
+            "Toyota ve otomobil bayileri ÖTV zammı motorine yansıdığını belirtti.",
+            "Araç sahipleri motorin ÖTV zammına tepki gösterdi.",
+            "Otomobil sahiplerinin benzin ÖTV zammına ilişkin açıklaması geldi.",
+            "Akaryakıt ÖTV düzenlemesi araç fiyatlarını etkiledi.",
+            "Sigara ÖTV dilimi ve alkol ÖTV zammı araç filosu şirketlerini de etkiledi.",
+            "Tütün ÖTV matrahı otomobil satışlarını etkilemedi.",
+            "Araç filoları için ÖTV'si motorine yansıyan zam açıklandı.",
+        ):
+            with self.subTest(quote=quote):
+                self.assertFalse(validate_gate_evidence("automotive_policy", quote, quote))
+
+    def test_genuine_automotive_policy_survives_unrelated_fuel_mention(self):
+        """Yakıt kelimesinin metinde geçmesi gerçek otomotiv kanıtını düşürmez."""
+        for basis, quote in (
+            ("automotive_policy",
+             "Toyota, akaryakıt fiyatlarındaki artışa rağmen elektrikli araç ÖTV indirimini duyurdu."),
+            ("automotive_policy",
+             "ÖTV indirimi sonrası benzinli araç satışları arttı ve üretim hızlandı."),
+            ("automotive_policy", "Araç ÖTV matrahı ve otomobil ÖTV dilimi yeniden belirlendi."),
+            ("vehicle_product",
+             "Toyota, motorin fiyatlarındaki artışa rağmen yeni SUV modelini tanıttı ve fiyat açıkladı."),
+        ):
+            with self.subTest(quote=quote):
+                self.assertTrue(validate_gate_evidence(basis, quote, quote))
+
+
 class AutomotiveGateResponseTests(unittest.TestCase):
     def setUp(self):
         self.source = "Toyota announced the new model after publishing its official price for buyers."

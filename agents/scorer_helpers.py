@@ -432,6 +432,35 @@ _GATE_POLICY_TERMS = (
     "otv dilim*", "otv indirim*", "otv zam*", "motorlu tasitlar vergisi",
     "motor vehicle tax",
 )
+# ÖTV'nin doğrudan akaryakıt/tütün/alkol ürününe bağlandığı dar kalıplar.
+# "benzinli araç", "lpg'li" gibi sıfat kullanımları listede YOKTUR; bu yüzden
+# metnin herhangi bir yerinde yakıt kelimesi geçmesi gerçek otomotiv politika
+# kanıtını düşürmez. Yalnızca yakıt/tütün/alkol adının ÖTV ile bitişik olduğu
+# kalıplar elenir ("motorin ÖTV", "ÖTV zammı motorine").
+_GATE_FUEL_EXCISE_FORMS = (
+    "akaryakit", "akaryakita", "akaryakiti", "akaryakidin", "akaryakitta", "akaryakittan",
+    "benzin", "benzine", "benzini", "benzinin", "benzinde", "benzinden",
+    "motorin", "motorine", "motorini", "motorinin", "motorinde", "motorinden",
+    "mazot", "mazota", "mazotu", "mazotun", "mazotta", "mazottan",
+    "tutun", "tutune", "tutunu", "tutunun", "tutunde", "tutunden",
+    "sigara", "sigaraya", "sigarayi", "sigaranin", "sigarada", "sigaradan",
+    "alkol", "alkole", "alkolu", "alkolun", "alkolde", "alkolden",
+)
+_GATE_EXCISE_ACTIONS = (
+    "matrah", "dilim", "indirim", "zam", "oran", "tarife", "artis", "duzenleme",
+    "degisiklik", "karar", "vergisi",
+)
+_GATE_FUEL_OTV_PATTERNS = (
+    re.compile(
+        r"(?<![a-z0-9])(?:" + "|".join(_GATE_FUEL_EXCISE_FORMS) + r")\s+"
+        r"(?:(?:" + "|".join(_GATE_EXCISE_ACTIONS) + r")[a-z]{0,8}\s+)?otv(?![a-z0-9])"
+    ),
+    re.compile(
+        r"(?<![a-z0-9])otv(?:['\u2019]?[a-z]{0,8})?\s+"
+        r"(?:(?:" + "|".join(_GATE_EXCISE_ACTIONS) + r")[a-z]{0,8}\s+)?"
+        r"(?:" + "|".join(_GATE_FUEL_EXCISE_FORMS) + r")(?![a-z0-9])"
+    ),
+)
 _GATE_MOTORSPORT_TERMS = (
     "yaris*", "grand prix", "fia", "takim*", "pilot*", "race*", "racing",
     "team*", "driver*", "championship*", "formula one race",
@@ -497,6 +526,16 @@ def _gate_has_vehicle_anchor(value: str) -> bool:
     return False
 
 
+def _gate_policy_is_fuel_excise(quote: str) -> bool:
+    """ÖTV doğrudan akaryakıt/tütün/alkol ürününe mi bağlanmış?
+
+    Dar bağlam: yakıt/tütün/alkol adı ÖTV ile bitişik olmalı (yakıt ÖTV,
+    ÖTV zammı motorine). Başka yerde geçen yakıt kelimesi kanıtı düşürmez.
+    """
+    normalized = _gate_match_text(quote)
+    return any(pattern.search(normalized) for pattern in _GATE_FUEL_OTV_PATTERNS)
+
+
 def _gate_basis_evidence_matches(basis: str, quote: str) -> bool:
     if basis == "vehicle_product":
         return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_PRODUCT_EVENTS)
@@ -505,6 +544,10 @@ def _gate_basis_evidence_matches(basis: str, quote: str) -> bool:
     if basis == "automotive_industry":
         return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_INDUSTRY_TERMS)
     if basis == "automotive_policy":
+        # Araç markası geçse bile haberin konusu akaryakıt/tütün/alkol ÖTV'si
+        # ise otomotiv politikası kanıtı sayılmaz.
+        if _gate_policy_is_fuel_excise(quote):
+            return False
         return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_POLICY_TERMS)
     if basis == "motorsport":
         formula = _gate_has_term(quote, ("formula 1", "formula one"))
