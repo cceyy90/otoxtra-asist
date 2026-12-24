@@ -502,10 +502,26 @@ def is_already_posted(url: str, title: str, posted_data: Dict[str, Any],
     return False
 
 def get_today_post_count(posted_data: Dict[str, Any], default: Any = 0) -> Any:
+    """Bugünkü paylaşım sayısını döndürür.
+
+    Okunamayan veri ile "henüz paylaşım yok" durumu ayrı tutulur:
+
+    * `daily_counts` geçerli bir sözlükse ve bugünün anahtarı yoksa sayı 0'dır.
+      Bu, ilk paylaşımda slow-day eşiğinin (örn. 30) uygulanmasını sağlar.
+    * Sözlük eksik/bozuk ise veya bugünün değeri geçerli bir sayaç değilse
+      (bool, negatif, string, float) veri okunamadı kabul edilir ve `default`
+      döner; böylece çağıranlar mevcut publish_score fallback davranışını korur.
+    """
     daily_counts = posted_data.get("daily_counts", {})
     if not isinstance(daily_counts, dict):
         return default
-    return daily_counts.get(get_today_str(), default)
+    today = get_today_str()
+    if today not in daily_counts:
+        return 0
+    value = daily_counts[today]
+    if type(value) is not int or value < 0:
+        return default
+    return value
 
 def get_last_post_time(posted_data: Dict[str, Any]) -> Optional[datetime]:
     """En son basariyla yapilan paylasimin zamanini dondurur.

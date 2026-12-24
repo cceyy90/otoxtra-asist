@@ -48,6 +48,7 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
         "uncertain": 0,
         "rejected_rows": 0,
         "source_uncertain": 0,
+        "source_insufficient": 0,
         "error_reasons": [],
     }
     if not articles:
@@ -71,8 +72,11 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
             article.pop(field, None)
         prepared_article = prepare_gate_article(article, min_length)
         if not prepared_article["source_text"]:
+            # Kalite kaynaklı eleme: kaynak metni yok, çok kısa veya boilerplate.
+            # Sistem arızası değildir; ayrı sayaç ve log ile görünür kılınır.
             summary["uncertain"] += 1
             summary["source_uncertain"] += 1
+            summary["source_insufficient"] += 1
             summary["rejected_rows"] += 1
             continue
         request_id = f"pr2-{index:06d}"
@@ -86,6 +90,12 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
 
     batches = _split_into_batches(prepared)
     summary["total_batches"] = len(batches)
+    if summary["source_insufficient"]:
+        log(
+            "[GATE] Source evidence rejected: "
+            f"insufficient_or_boilerplate_source={summary['source_insufficient']}",
+            "INFO",
+        )
     if not batches:
         return [], summary
 
@@ -326,6 +336,32 @@ def _score_batch(batch: list, prompt: str, batch_num: int) -> tuple[Optional[lis
     return None, repaired_reason or fail_reason
 
 
+def _drop_mixed_scale_rows(retry_pairs: list, pre_invalid_reasons: dict, batch_num: int) -> list:
+    """Strict retry karışık ölçek dönerse 10 ölçeğinde kalan satırları düşürür.
+
+    Örnek: ilk cevap [8, 7] (10 ölçeği), retry cevabı [80, 7]. 80 geçerlidir,
+    ancak 7 hâlâ 10 ölçeğindedir ve geçersiz sayılır. Mevcut sözleşmede 0
+    geçerli kalır; yalnızca 1-10 aralığı 10 ölçeği kanıtıdır.
+    """
+    kept = []
+    dropped = 0
+    for pair in retry_pairs:
+        ai_result, article = pair
+        raw_score = _extract_raw_ai_score(ai_result)
+        if type(raw_score) is int and 1 <= raw_score <= 10:
+            pre_invalid_reasons[id(article)] = "ai_invalid_scale_10"
+            dropped += 1
+            continue
+        kept.append(pair)
+    if dropped:
+        log(
+            f"[SCORER] Batch {batch_num}: Mixed score scale after strict retry; "
+            f"dropped {dropped} row(s)",
+            "ERROR",
+        )
+    return kept
+
+
 def run_viral_scoring(articles: list) -> list:
     eligible_articles = [
         article for article in articles
@@ -423,6 +459,10 @@ def run_viral_scoring(articles: list) -> list:
                             else:
                                 pre_invalid_reasons[id(article)] = "ai_invalid_scale_10"
                         retry_pairs = zero_pairs
+                    else:
+                        retry_pairs = _drop_mixed_scale_rows(
+                            retry_pairs, pre_invalid_reasons, batch_num
+                        )
 
             # Previously validated rows are never replaced by a repair/scale
             # response. Only rows needing retry are eligible for replacement.
@@ -653,6 +693,14 @@ def filter_and_score(articles: list) -> Tuple[Optional[dict], dict]:
             return None, {
                 "operational_error": True,
                 "operational_error_reason": f"automotive_gate_operational_error:{reasons}",
+                "gate_summary": gate_summary,
+            }
+        # Tüm adaylar kaynak yetersizliği/boilerplate nedeniyle elendiyse kalite
+        # skip'i korunur; neden ayrı bir skip reason ile görünür kılınır.
+        if gate_summary.get("source_insufficient") == len(articles):
+            return None, {
+                "skipped": True,
+                "skip_reason": "No article above threshold (source evidence insufficient or boilerplate)",
                 "gate_summary": gate_summary,
             }
         return None, {

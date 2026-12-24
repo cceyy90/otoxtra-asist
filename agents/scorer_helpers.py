@@ -379,17 +379,35 @@ GATE_RESERVED_FIELDS = frozenset({
 })
 
 # This is the existing automotive brand include set, not a model database.
+# "mg" is deliberately absent: alone it is a unit (milligram); only explicit
+# MG brand/model context counts (see _GATE_MG_BRAND).
 _GATE_BRAND_ANCHORS = (
     "toyota", "bmw", "mercedes", "volkswagen", "vw", "audi", "ford",
     "renault", "fiat", "hyundai", "kia", "honda", "tesla", "byd", "togg",
     "volvo", "peugeot", "citroen", "opel", "skoda", "mazda", "nissan",
     "mitsubishi", "porsche", "ferrari", "lamborghini", "cupra", "dacia",
-    "mg", "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
+    "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
 )
-_GATE_VEHICLE_ANCHORS = (
-    "arac*", "otomobil*", "otomotiv*", "araba*", "vehicle*", "automobile*",
+# Controlled Turkish inflections of "araç". The former "arac*" wildcard also
+# matched "aracılığıyla" (by means of) and instrument/tool usage such as
+# "yatırım aracı".
+_GATE_VEHICLE_NOUN_FORMS = (
+    "arac", "araci", "araca", "aracin", "aracta", "aractan", "aracla",
+    "araclar", "araclari", "araclarin", "araclara", "araclarda",
+    "araclardan", "araclarini", "araclarinin", "araclarina",
+)
+_GATE_VEHICLE_ANCHORS = _GATE_VEHICLE_NOUN_FORMS + (
+    "otomobil*", "otomotiv*", "araba*", "vehicle*", "automobile*",
     "truck*", "suv", "sedan*", "hatchback*", "crossover*", "motorlu tasit*",
 ) + _GATE_BRAND_ANCHORS
+# Heads that turn "araç" into an instrument/tool instead of a vehicle.
+_GATE_TOOL_HEADS = (
+    "yatirim", "yatirimlar", "finansal", "finans",
+    "dil modeli", "dil modelleri", "yazilim", "gelistirici", "gelistirme",
+)
+_GATE_MG_BRAND = re.compile(
+    r"(?<![a-z0-9])mg(?:[1-9](?![a-z0-9])|[\s-]+(?:motor|zs|hs|cyberster|marvel\s*r)(?![a-z0-9]))"
+)
 _GATE_PRODUCT_EVENTS = (
     "model*", "versiyon*", "version*", "price*", "fiyat*", "tanit*", "duyur*",
     "lansman*", "sale*", "satis*", "deliv*", "teslim*", "uretim*", "production*",
@@ -459,15 +477,35 @@ def _gate_has_term(value: str, terms: tuple[str, ...]) -> bool:
     return any(_gate_term_pattern(term).search(normalized) for term in terms)
 
 
+def _gate_has_vehicle_anchor(value: str) -> bool:
+    """Vehicle anchor check that excludes instrument/tool usage of "araç"."""
+    normalized = _gate_match_text(value)
+    if _GATE_MG_BRAND.search(normalized):
+        return True
+    for term in _GATE_VEHICLE_ANCHORS:
+        pattern = _gate_term_pattern(term)
+        if term not in _GATE_VEHICLE_NOUN_FORMS:
+            if pattern.search(normalized):
+                return True
+            continue
+        for match in pattern.finditer(normalized):
+            # "yatırım aracı", "dil modeli aracı", "yazılım aracı",
+            # "geliştirici aracı" otomotiv kanıtı değildir.
+            preceding = normalized[max(0, match.start() - 45):match.start()]
+            if not any(_gate_term_pattern(head).search(preceding) for head in _GATE_TOOL_HEADS):
+                return True
+    return False
+
+
 def _gate_basis_evidence_matches(basis: str, quote: str) -> bool:
     if basis == "vehicle_product":
-        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_PRODUCT_EVENTS)
+        return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_PRODUCT_EVENTS)
     if basis == "vehicle_technology":
-        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_TECHNOLOGY_TERMS)
+        return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_TECHNOLOGY_TERMS)
     if basis == "automotive_industry":
-        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_INDUSTRY_TERMS)
+        return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_INDUSTRY_TERMS)
     if basis == "automotive_policy":
-        return _gate_has_term(quote, _GATE_VEHICLE_ANCHORS) and _gate_has_term(quote, _GATE_POLICY_TERMS)
+        return _gate_has_vehicle_anchor(quote) and _gate_has_term(quote, _GATE_POLICY_TERMS)
     if basis == "motorsport":
         formula = _gate_has_term(quote, ("formula 1", "formula one"))
         competition = _gate_has_term(quote, _GATE_MOTORSPORT_TERMS)
@@ -537,6 +575,25 @@ def validate_gate_evidence(basis: Any, quote: Any, source_text: str) -> bool:
     return _gate_basis_evidence_matches(basis, normalized_quote)
 
 
+_SINGLE_JSON_FENCE = re.compile(
+    r"\A```(?:json)?[ \t]*\r?\n?(?P<body>.*?)\r?\n?```\Z",
+    re.DOTALL | re.IGNORECASE,
+)
+
+
+def _strip_single_json_fence(raw_response: str) -> str:
+    """Yanıtın TAMAMI tek bir dış ```json fence ise fence'i kaldırır.
+
+    Serbest metin içinden JSON kazınmaz: fence dışında kalan bir karakter
+    varsa yanıt olduğu gibi döner ve ayrıştırma mevcut fail-closed
+    davranışıyla başarısız olur.
+    """
+    match = _SINGLE_JSON_FENCE.match(raw_response.strip())
+    if not match:
+        return raw_response
+    return match.group("body").strip()
+
+
 def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[str, Any]]) -> dict:
     """Strictly validate gate rows by request ID; never fuzzy-match titles."""
     result = {
@@ -548,7 +605,7 @@ def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[st
         result["top_level_error"] = "empty_response"
         return result
     try:
-        parsed = json.loads(raw_response)
+        parsed = json.loads(_strip_single_json_fence(raw_response))
     except (json.JSONDecodeError, TypeError, ValueError):
         result["top_level_error"] = "invalid_json"
         return result

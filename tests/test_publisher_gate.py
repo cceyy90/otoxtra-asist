@@ -20,6 +20,7 @@ class PublisherGateTests(unittest.TestCase):
             "manual_priority": False,
             "gate_passed": True,
             "gate_request_id": "pr2-000001",
+            "gate_decision": "eligible",
             "gate_basis": "vehicle_product",
             "gate_evidence_quote": "Toyota announced the new model and its official price today.",
         }
@@ -183,6 +184,50 @@ class PublisherGateTests(unittest.TestCase):
         pipeline["stages"]["image"]["output"]["article"]["gate_passed"] = "true"
         self._run_rejected(pipeline)
 
+    def test_gate_decision_must_be_eligible_for_every_stage(self):
+        for stage_name, holder in (
+            ("score", lambda pipeline: pipeline["stages"]["score"]["output"]["selected_article"]),
+            ("write", lambda pipeline: pipeline["stages"]["write"]["output"]["article"]),
+            ("image", lambda pipeline: pipeline["stages"]["image"]["output"]["article"]),
+        ):
+            for decision in (None, "ineligible", "uncertain", "ELIGIBLE", ""):
+                pipeline = copy.deepcopy(self.pipeline)
+                article = holder(pipeline)
+                if decision is None:
+                    article.pop("gate_decision", None)
+                else:
+                    article["gate_decision"] = decision
+                with self.subTest(stage=stage_name, decision=decision):
+                    self._run_rejected(pipeline)
+
+    def test_writer_article_identity_must_match_scorer_article(self):
+        mutations = (
+            ("gate_request_id", "other-request"),
+            ("link", "https://example.invalid/other"),
+            ("title", "Different title"),
+            ("score", 79),
+            ("gate_passed", None),
+            ("gate_decision", "uncertain"),
+        )
+        for key, value in mutations:
+            pipeline = copy.deepcopy(self.pipeline)
+            writer_article = pipeline["stages"]["write"]["output"]["article"]
+            if value is None:
+                writer_article.pop(key, None)
+            else:
+                writer_article[key] = value
+            with self.subTest(key=key):
+                self._run_rejected(pipeline)
+
+    def test_missing_writer_article_is_rejected(self):
+        pipeline = copy.deepcopy(self.pipeline)
+        pipeline["stages"]["write"]["output"].pop("article", None)
+        self._run_rejected(pipeline)
+
+        pipeline = copy.deepcopy(self.pipeline)
+        pipeline["stages"]["write"]["output"] = None
+        self._run_rejected(pipeline)
+
     def test_preflight_precedes_image_test_flags_quota_and_manual_priority(self):
         pipeline = copy.deepcopy(self.pipeline)
         pipeline["stages"]["score"]["output"]["selected_article"]["gate_passed"] = False
@@ -243,7 +288,7 @@ class PublisherGateTests(unittest.TestCase):
         score_article = self.pipeline["stages"]["score"]["output"]["selected_article"]
         writer_article = self.pipeline["stages"]["write"]["output"]["article"]
         image_article = self.pipeline["stages"]["image"]["output"]["article"]
-        for field in ("score", "score_valid", "gate_passed", "gate_request_id", "link", "title"):
+        for field in ("score", "score_valid", "gate_passed", "gate_decision", "gate_request_id", "link", "title"):
             self.assertEqual(writer_article[field], score_article[field])
             self.assertEqual(image_article[field], score_article[field])
 
@@ -280,7 +325,7 @@ class PublisherGateTests(unittest.TestCase):
             stack.enter_context(mock.patch.object(agent_image, "prepare_images", return_value=[]))
             self.assertTrue(agent_image.run())
         image_output = next(kwargs["output"] for args, kwargs in image_updates if args[:2] == ("image", "done"))
-        for field in ("score", "score_valid", "gate_passed", "gate_request_id", "link", "title"):
+        for field in ("score", "score_valid", "gate_passed", "gate_decision", "gate_request_id", "link", "title"):
             self.assertEqual(writer_article[field], score_article[field])
             self.assertEqual(image_output["article"][field], score_article[field])
 

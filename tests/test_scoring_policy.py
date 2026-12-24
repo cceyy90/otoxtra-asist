@@ -51,22 +51,38 @@ class ScoringPolicyTests(unittest.TestCase):
             self.assertEqual(agent_publisher._get_publish_threshold(), 40)
             self.assertEqual(scorer_engine._get_active_threshold(), 40)
 
-    def test_missing_or_malformed_daily_count_is_not_treated_as_zero_for_thresholds(self):
+    def test_missing_today_key_is_zero_posts_and_uses_slow_day_threshold(self):
+        # Günlük sayaç sözlüğü geçerli ama bugünün anahtarı yoksa henüz paylaşım
+        # yapılmamıştır: sayı 0 kabul edilir ve ilk paylaşım slow-day eşiğini
+        # (varsayılan 30) kullanır.
         config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
         today = "2026-12-21"
         with mock.patch.object(helpers, "get_today_str", return_value=today), \
              mock.patch.object(config_loader, "load_config", return_value=config):
-            self.assertIsNone(helpers.get_today_post_count({"daily_counts": {}}, default=None))
+            self.assertEqual(helpers.get_today_post_count({"daily_counts": {}}, default=None), 0)
+            self.assertEqual(helpers.get_today_post_count({"daily_counts": {}}, default=0), 0)
             self.assertEqual(helpers.get_today_post_count({"daily_counts": {today: 0}}, default=None), 0)
+
+            for posted_data in ({}, {"daily_counts": {}}):
+                with self.subTest(posted_data=posted_data), \
+                     mock.patch.object(scorer_engine, "get_posted_news", return_value=posted_data), \
+                     mock.patch.object(agent_publisher, "get_posted_news", return_value=posted_data):
+                    self.assertEqual(scorer_engine._get_active_threshold(), 30)
+                    self.assertEqual(agent_publisher._get_publish_threshold(), 30)
+
+    def test_unreadable_or_corrupt_daily_count_keeps_publish_score_fallback(self):
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        today = "2026-12-21"
+        with mock.patch.object(helpers, "get_today_str", return_value=today), \
+             mock.patch.object(config_loader, "load_config", return_value=config):
             self.assertIsNone(helpers.get_today_post_count({"daily_counts": None}, default=None))
 
             for posted_data in (
-                {},
-                {"daily_counts": {}},
                 {"daily_counts": None},
                 {"daily_counts": {today: "0"}},
                 {"daily_counts": {today: True}},
                 {"daily_counts": {today: -1}},
+                {"daily_counts": {today: 2.5}},
             ):
                 with self.subTest(posted_data=posted_data), \
                      mock.patch.object(scorer_engine, "get_posted_news", return_value=posted_data), \
@@ -74,10 +90,13 @@ class ScoringPolicyTests(unittest.TestCase):
                     self.assertEqual(scorer_engine._get_active_threshold(), 40)
                     self.assertEqual(agent_publisher._get_publish_threshold(), 40)
 
-            with mock.patch.object(scorer_engine, "get_posted_news", return_value={"daily_counts": {today: 0}}), \
-                 mock.patch.object(agent_publisher, "get_posted_news", return_value={"daily_counts": {today: 0}}):
-                self.assertEqual(scorer_engine._get_active_threshold(), 30)
-                self.assertEqual(agent_publisher._get_publish_threshold(), 30)
+    def test_missing_today_key_respects_custom_thresholds(self):
+        config = {"thresholds": {"publish_score": 57, "slow_day_score": 36}}
+        with mock.patch.object(config_loader, "load_config", return_value=config), \
+             mock.patch.object(scorer_engine, "get_posted_news", return_value={"daily_counts": {}}), \
+             mock.patch.object(agent_publisher, "get_posted_news", return_value={"daily_counts": {}}):
+            self.assertEqual(scorer_engine._get_active_threshold(), 36)
+            self.assertEqual(agent_publisher._get_publish_threshold(), 36)
 
     def test_both_threshold_callers_use_configured_publish_score_when_count_read_fails(self):
         config = {"thresholds": {"publish_score": 57, "slow_day_score": 36}}

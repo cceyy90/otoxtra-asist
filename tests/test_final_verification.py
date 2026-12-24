@@ -50,6 +50,7 @@ class TumTestPlatformVerification(unittest.TestCase):
             article = {
                 'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
                 'score_valid': True, 'gate_passed': True, 'gate_request_id': 'test-gate-1',
+                'gate_decision': 'eligible',
             }
             stage = {'status': 'done', 'output': {
                 'article': article, 'post_text': 'sahte',

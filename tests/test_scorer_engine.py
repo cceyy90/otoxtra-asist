@@ -256,6 +256,70 @@ class ScorerEngineGateTests(unittest.TestCase):
             self.assertIn('request_id: "gate-2"', prompt)
             self.assertNotIn('request_id: "gate-1"', prompt)
 
+    def test_mixed_scale_strict_retry_keeps_only_full_scale_rows(self):
+        first = _article(1, title="Full scale article", gate_passed=True, gate_request_id="gate-1")
+        second = _article(2, title="Still ten scale article", gate_passed=True, gate_request_id="gate-2")
+        ten_scale_breakdown = {
+            "guncellik": 1, "etkilesim_potansiyeli": 1, "benzersizlik": 1,
+            "gundem_gucu": 1, "paylasilabilirlik": 1,
+        }
+        full_scale_breakdown = {
+            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
+            "gundem_gucu": 15, "paylasilabilirlik": 10,
+        }
+        initial = json.dumps([
+            _scorer_row(1, first["title"], 8, ten_scale_breakdown, request_id="gate-1"),
+            _scorer_row(2, second["title"], 7, ten_scale_breakdown, request_id="gate-2"),
+        ])
+        mixed_retry = json.dumps([
+            _scorer_row(1, first["title"], 80, full_scale_breakdown, request_id="gate-1"),
+            _scorer_row(2, second["title"], 7, ten_scale_breakdown, request_id="gate-2"),
+        ])
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai", side_effect=[initial, mixed_retry]), \
+             mock.patch.object(scorer_engine.time, "sleep"):
+            scored = scorer_engine.run_viral_scoring([first, second])
+
+        # 80 geçerli; 7 hâlâ 10 ölçeğinde olduğu için geçersiz sayılır.
+        self.assertEqual(scored, [first])
+        self.assertTrue(first["score_valid"])
+        self.assertEqual(first["base_ai_score"], 80)
+        self.assertFalse(second["score_valid"])
+        self.assertNotIn("score", second)
+        self.assertEqual(second["score_reason"], "ai_invalid_scale_10")
+
+    def test_mixed_scale_retry_does_not_reject_zero_rows(self):
+        first = _article(1, title="Zero retry article", gate_passed=True, gate_request_id="gate-1")
+        second = _article(2, title="Full retry article", gate_passed=True, gate_request_id="gate-2")
+        zero_breakdown = {key: 0 for key in BREAKDOWN_72}
+        full_scale_breakdown = {
+            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
+            "gundem_gucu": 15, "paylasilabilirlik": 10,
+        }
+        ten_scale_breakdown = {
+            "guncellik": 1, "etkilesim_potansiyeli": 1, "benzersizlik": 1,
+            "gundem_gucu": 1, "paylasilabilirlik": 1,
+        }
+        initial = json.dumps([
+            _scorer_row(1, first["title"], 6, ten_scale_breakdown, request_id="gate-1"),
+            _scorer_row(2, second["title"], 7, ten_scale_breakdown, request_id="gate-2"),
+        ])
+        mixed_retry = json.dumps([
+            _scorer_row(1, first["title"], 0, zero_breakdown, request_id="gate-1"),
+            _scorer_row(2, second["title"], 80, full_scale_breakdown, request_id="gate-2"),
+        ])
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai", side_effect=[initial, mixed_retry]), \
+             mock.patch.object(scorer_engine.time, "sleep"):
+            scored = scorer_engine.run_viral_scoring([first, second])
+
+        # 0 mevcut sözleşmede geçerlidir; karışık ölçek kuralı onu düşürmez.
+        self.assertEqual(len(scored), 2)
+        self.assertTrue(first["score_valid"])
+        self.assertEqual(first["score"], 0)
+        self.assertTrue(second["score_valid"])
+        self.assertEqual(second["base_ai_score"], 80)
+
     def test_scorer_matching_requires_request_id_unique_integer_order_and_exact_title(self):
         articles = [
             _article(1, title="İlk  başlık", gate_request_id="gate-1"),
@@ -440,6 +504,38 @@ class ScorerEngineGateTests(unittest.TestCase):
         candidates = scorer_engine._build_cooldown_candidates(scored, scored[0])
         self.assertEqual(len(candidates), 3)
         self.assertNotIn(scored[0]["title"], [candidate["title"] for candidate in candidates])
+
+
+    def test_single_json_fence_response_from_provider_is_accepted(self):
+        article = _article(1)
+        body = json.dumps([_gate_row(1)])
+        fenced = f"```json\n{body}\n```"
+        score_json = json.dumps([_scorer_row(1, article["title"], request_id="pr2-000001")])
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai", side_effect=[fenced, score_json]), \
+             mock.patch.object(scorer_engine.time, "sleep"), \
+             mock.patch.object(scorer_engine, "get_posted_news", return_value={"daily_counts": {}}):
+            passed, summary = scorer_engine.run_automotive_gate([article])
+        self.assertEqual(passed, [article])
+        self.assertEqual(summary["eligible"], 1)
+        self.assertEqual(summary["failed_batches"], 0)
+
+    def test_all_insufficient_source_is_quality_skip_with_distinct_reason(self):
+        articles = [
+            _article(1, summary="kısa", text="kısa"),
+            _article(2, summary="", text=""),
+        ]
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai") as ask:
+            selected, meta = scorer_engine.filter_and_score(articles)
+
+        self.assertIsNone(selected)
+        self.assertTrue(meta["skipped"])
+        self.assertFalse(meta.get("operational_error", False))
+        self.assertIn("source evidence insufficient", meta["skip_reason"])
+        self.assertEqual(meta["gate_summary"]["source_insufficient"], 2)
+        self.assertEqual(meta["gate_summary"]["failed_batches"], 0)
+        ask.assert_not_called()
 
 
 class ScorerStageStatusTests(unittest.TestCase):

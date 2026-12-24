@@ -42,6 +42,7 @@ class _PublisherTemel(unittest.TestCase):
             "topic_fingerprint": "fp-1",
             "gate_passed": True,
             "gate_request_id": "pr2-test-1",
+            "gate_decision": "eligible",
         }
         self.image_output = {
             "article": self.article,

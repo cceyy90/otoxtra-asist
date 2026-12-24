@@ -599,7 +599,33 @@ _SHORT_EXCLUDE_WORDS = {"ram", "cpu", "gpu", "rtx", "rx"}
 _OCCURRENCE_SCOPED_INCLUDES = frozenset({
     "fsd", "ram 1500", "nvidia drive thor", "araç ötv", "otomobil ötv",
     "oto ötv", "ötv matrah", "ötv dilim", "ötv indirim", "ötv zam",
+    # "pil" ve "mg" kısa/genel alt dizelerdir: yalnızca aşağıdaki kontrollü
+    # kalıplarla eşleşir (pilav/pilot/piliç, 100 mg gibi eşleşmeler elenir).
+    "pil", "mg",
+    # "motorin" (dizel yakıt) "motor" alt dizesini taşır; yalnızca "motor"
+    # kontrolünde yakıt kelimesi maskelenir (aşağıdaki _MOTORIN_PATTERN).
+    "motor",
 })
+# Dizel yakıt "motorin" ve çekimleri (motorine, motorini, motorinin,
+# motorin'in ...). "motor" anahtar kelimesi değerlendirilirken bu kelime
+# maskelenir; motor/otomobil motoru haberleri etkilenmez.
+_MOTORIN_PATTERN = re.compile(r"(?<![a-z0-9])motorin(?:['’]?[a-z]{0,8})")
+# "pil" substring'i pilav/pilot/piliç gibi kelimeleri de yakalar; yalnızca
+# kontrollü Türkçe çekimler tam kelime olarak kabul edilir.
+_PIL_INFLECTIONS = (
+    "pil", "pili", "pilin", "pile", "pilde", "pilden", "pille",
+    "piller", "pilleri", "pillerin", "pillere", "pillerde", "pillerden",
+    "pillerle", "pilimiz", "pilimizi", "pillerimiz",
+)
+_PIL_PATTERN = re.compile(
+    r"(?<![a-z0-9])(?:" + "|".join(re.escape(term) for term in _PIL_INFLECTIONS) + r")(?![a-z0-9])"
+)
+# "mg" tek başına marka kanıtı değildir (mg = miligram). Yalnızca açık
+# marka/model bağlamı MG Motor olarak kabul edilir. Sayısal modeller bitişik
+# yazılır (MG4, MG5); "500 mg 4 doz" gibi dozaj metinleri eşleşmez.
+_MG_BRAND = re.compile(
+    r"(?<![a-z0-9])mg(?:[1-9](?![a-z0-9])|[\s-]+(?:motor|zs|hs|cyberster|marvel\s*r)(?![a-z0-9]))"
+)
 _FSD_VEHICLE_ANCHORS = (
     "arac", "otomobil", "araba", "otomotiv", "vehicle", "automobile",
     "car", "truck", "suv", "sedan", "hatchback", "crossover",
@@ -607,7 +633,12 @@ _FSD_VEHICLE_ANCHORS = (
     "renault", "fiat", "hyundai", "kia", "honda", "tesla", "byd",
     "togg", "volvo", "peugeot", "citroen", "opel", "skoda", "mazda",
     "nissan", "mitsubishi", "porsche", "ferrari", "lamborghini", "cupra",
-    "dacia", "mg", "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
+    "dacia", "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
+)
+_VEHICLE_ANCHOR_PATTERN = re.compile(
+    r"(?<![a-z0-9])(?:"
+    + "|".join(re.escape(anchor) for anchor in _FSD_VEHICLE_ANCHORS)
+    + r")(?![a-z0-9])"
 )
 _INSURANCE_WORD = re.compile(r"\b(?:sigorta\w*|kasko\w*)", re.IGNORECASE)
 _INSURANCE_AD_CTA = re.compile(
@@ -651,16 +682,19 @@ def _contains_any_nonexempt_short_exclusion(text: str, keyword: str) -> bool:
     return any(not _span_is_exempt(match, allowed_spans) for match in matches)
 
 
+def _has_vehicle_anchor(text: str) -> bool:
+    """Araç adı, gövde tipi veya açık marka bağlamı arar (MG tek başına hariç)."""
+    return bool(_VEHICLE_ANCHOR_PATTERN.search(text) or _MG_BRAND.search(text))
+
+
 def _matches_vehicle_fsd_anchor(text: str) -> bool:
     if not re.search(r"(?<!\w)fsd(?!\w)", text):
         return False
     # FSD is ambiguous outside vehicles. Only a vehicle noun/body type or a
     # known automotive brand can anchor this exception; another broad include
-    # such as "battery" or "software" is not sufficient.
-    return any(
-        re.search(r"(?<![a-z0-9])" + re.escape(anchor) + r"(?![a-z0-9])", text)
-        for anchor in _FSD_VEHICLE_ANCHORS
-    )
+    # such as "battery" or "software" is not sufficient. "mg" alone is a unit
+    # (milligram), so only explicit MG brand/model context counts.
+    return _has_vehicle_anchor(text)
 
 
 def _matches_vehicle_otv(text: str) -> bool:
@@ -678,7 +712,10 @@ def _matches_vehicle_otv(text: str) -> bool:
             continue
         if re.search(r"(?<!\w)" + vehicle + r"\s+(?:icin\s+)?otv(?!\w)", context):
             return True
-        if re.search(r"(?<!\w)otv\s+" + tax_action + r"(?!\w)", context):
+        # "ÖTV matrahı/dilimi/indirimi/zammı" tek başına otomotiv kanıtı
+        # değildir (akaryakıt, tütün, alkol ÖTV haberleri de aynı kalıbı
+        # kullanır). Aynı bağlamda araç çapası aranır.
+        if re.search(r"(?<!\w)otv\s+" + tax_action + r"(?!\w)", context) and _has_vehicle_anchor(context):
             return True
     return False
 
@@ -694,6 +731,9 @@ def apply_keyword_filter(articles: list[dict]) -> list[dict]:
     exclude_lower = [_keyword_normalize(str(kw).strip()) for kw in exclude_keywords if str(kw).strip()]
     short_patterns = [kw for kw in exclude_lower if kw in _SHORT_EXCLUDE_WORDS]
     other_excludes = [kw for kw in exclude_lower if kw not in _SHORT_EXCLUDE_WORDS]
+    # "motor" yalnızca yapılandırılmışsa değerlendirilir; kontrol
+    # _MOTORIN_PATTERN ile maskelenmiş metin üzerinden yapılır.
+    motor_include_configured = "motor" in include_lower
 
     ram_model = re.compile(r"(?<!\w)ram[\s-]*1500(?![a-z0-9])")
     thor_product = re.compile(r"(?<!\w)nvidia\s+drive\s+thor(?!\w)")
@@ -710,6 +750,9 @@ def apply_keyword_filter(articles: list[dict]) -> list[dict]:
             continue
         text = _keyword_normalize(f"{title} {summary}")
         match_text = text.translate(_TR_MAP)
+        # "motorin" (dizel yakıt) "motor" alt dizesini taşıdığı için yalnızca
+        # "motor" kontrolünde maskelenir; diğer tüm eşleşmeler değişmez.
+        motor_text = _MOTORIN_PATTERN.sub(" ", match_text)
         if _INSURANCE_WORD.search(text) and _INSURANCE_AD_CTA.search(text):
             continue
 
@@ -757,6 +800,12 @@ def apply_keyword_filter(articles: list[dict]) -> list[dict]:
         if not has_include and _matches_vehicle_fsd_anchor(match_text):
             has_include = True
         if not has_include and _matches_vehicle_otv(match_text):
+            has_include = True
+        if not has_include and motor_include_configured and "motor" in motor_text:
+            has_include = True
+        if not has_include and _PIL_PATTERN.search(match_text):
+            has_include = True
+        if not has_include and _MG_BRAND.search(match_text):
             has_include = True
         if not has_include and re.search(r"(?<!\w)lexus(?!\w)", text):
             has_include = True

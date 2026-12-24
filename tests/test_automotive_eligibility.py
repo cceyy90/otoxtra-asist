@@ -145,6 +145,47 @@ class AutomotiveGateEvidenceTests(unittest.TestCase):
             self.assertNotIn(field, article)
 
 
+    def test_tool_and_instrument_usage_of_arac_is_not_a_vehicle_anchor(self):
+        for quote in (
+            "Altın güvenli bir yatırım aracı olarak satış rekoru kırdı.",
+            "Bu yazılım aracı pazar payını artıran satış rakamları açıkladı.",
+            "Yeni dil modeli aracı yatırım aldı ve üretim planını açıkladı.",
+            "Geliştirici aracı fabrika üretim hattında kullanılıyor.",
+            "Kredi aracılığıyla satış yapıldı ve üretim arttı.",
+        ):
+            with self.subTest(quote=quote):
+                self.assertFalse(validate_gate_evidence("automotive_industry", quote, quote))
+
+    def test_real_vehicle_anchor_forms_are_kept(self):
+        for basis, quote in (
+            ("automotive_industry", "Araç satışları ve fabrika üretimi arttı."),
+            ("automotive_industry", "Araçların üretimi fabrikada hızlandı."),
+            ("automotive_policy", "Araçlar için yeni ÖTV düzenlemesi yürürlüğe girdi."),
+            ("automotive_policy", "Araç mevzuatı düzenlemesi yeni üretim standartlarını değiştiriyor."),
+            ("automotive_industry", "Kampanya aracılığıyla araç satışı arttı ve üretim hızlandı."),
+            ("vehicle_technology", "Araç şarj sistemi güncellendi ve pil kapasitesi arttı."),
+        ):
+            with self.subTest(quote=quote):
+                self.assertTrue(validate_gate_evidence(basis, quote, quote))
+
+    def test_mg_unit_is_not_an_anchor_but_brand_context_is(self):
+        for quote in (
+            "100 mg FSD supplement review supports daily focus.",
+            "100 mg FSD supplement review and charging update for buyers.",
+        ):
+            with self.subTest(quote=quote):
+                self.assertFalse(validate_gate_evidence("vehicle_technology", quote, quote))
+
+        for quote in (
+            "MG Motor yeni model duyurdu ve fiyat açıkladı.",
+            "MG4 yeni model fiyat listesi açıklandı.",
+            "MG ZS yeni model tanıtıldı ve fiyatı açıklandı.",
+            "MG HS satışa çıktı ve fiyatı duyuruldu.",
+        ):
+            with self.subTest(quote=quote):
+                self.assertTrue(validate_gate_evidence("vehicle_product", quote, quote))
+
+
 class AutomotiveGateResponseTests(unittest.TestCase):
     def setUp(self):
         self.source = "Toyota announced the new model after publishing its official price for buyers."
@@ -226,6 +267,36 @@ class AutomotiveGateResponseTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 result = validate_gate_batch_response(raw, self.expected)
                 self.assertEqual(result["top_level_error"], reason)
+                self.assertEqual(result["eligible"], [])
+
+    def test_single_outer_json_fence_is_unwrapped(self):
+        rows = [_row("r1", 1, quote=self.source), _row("r2", 2, "ineligible", None, None)]
+        body = json.dumps(rows)
+        for raw in (
+            f"```json\n{body}\n```",
+            f"```\n{body}\n```",
+            f"```json{body}```",
+            f"  ```JSON\r\n{body}\r\n```  ",
+        ):
+            with self.subTest(raw=raw[:20]):
+                result = validate_gate_batch_response(raw, self.expected)
+                self.assertEqual(result["top_level_error"], "")
+                self.assertTrue(result["batch_valid"])
+                self.assertEqual([row["request_id"] for row in result["eligible"]], ["r1"])
+
+    def test_fence_unwrapping_never_scrapes_json_from_free_text(self):
+        rows = [_row("r1", 1, quote=self.source), _row("r2", 2, "ineligible", None, None)]
+        body = json.dumps(rows)
+        for raw in (
+            f"Here is my decision:\n```json\n{body}\n```",
+            f"```json\n{body}\n```\nUmarım yardımcı olur.",
+            f"```json\n{body}\n```\n```json\n{body}\n```",
+            "```json\n{not json}\n```",
+            f"```json\n{body}",
+        ):
+            with self.subTest(raw=raw[:24]):
+                result = validate_gate_batch_response(raw, self.expected)
+                self.assertEqual(result["top_level_error"], "invalid_json")
                 self.assertEqual(result["eligible"], [])
 
     def test_row_sira_must_be_strict_integer_not_bool_or_string(self):

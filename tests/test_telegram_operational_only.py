@@ -89,6 +89,7 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
                 'article': {
                     'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
                     'score_valid': True, 'gate_passed': True, 'gate_request_id': 'telegram-test-gate',
+                    'gate_decision': 'eligible',
                 }, 'post_text': 'sahte metin',
                 'image_source': 'rss', 'image_path': str(image),
             }}
@@ -148,6 +149,7 @@ class TelegramOperationalOnlyTests(unittest.TestCase):
             'article': {
                 'title': 'sahte', 'link': 'https://example.invalid/sahte', 'score': 90,
                 'score_valid': True, 'gate_passed': True, 'gate_request_id': 'telegram-image-test-gate',
+                'gate_decision': 'eligible',
             }, 'post_text': 'sahte', 'image_source': 'rss'
         }}
         pipeline = self._valid_pipeline(stage)

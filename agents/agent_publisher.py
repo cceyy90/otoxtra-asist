@@ -624,24 +624,36 @@ def _publisher_preflight(pipeline: object) -> tuple[bool, str, dict, dict]:
         or not request_id.strip()
     ):
         return False, "publisher_preflight_error:scorer_gate_not_verified", {}, {}
-    if image_article.get("gate_passed") is not True or image_article.get("gate_request_id") != request_id:
-        return False, "publisher_preflight_error:image_gate_mismatch", {}, {}
-    if (
-        image_article.get("score_valid") is not True
-        or type(image_article.get("score")) is not int
-        or image_article.get("score") != score
-    ):
-        return False, "publisher_preflight_error:image_score_mismatch", {}, {}
+    if scored_article.get("gate_decision") != "eligible":
+        return False, "publisher_preflight_error:scorer_gate_decision_not_eligible", {}, {}
 
-    for key in ("link", "title"):
-        scored_value = scored_article.get(key)
-        image_value = image_article.get(key)
+    # Writer makalesi, scorer'ın seçtiği makaleyle aynı olmalı; aksi halde
+    # farklı haberler aynı yayın işleminde birleşmiş olur.
+    writer_output = stages["write"].get("output")
+    writer_article = writer_output.get("article") if isinstance(writer_output, dict) else None
+    if not isinstance(writer_article, dict):
+        return False, "publisher_preflight_error:missing_writer_article", {}, {}
+
+    for label, candidate in (("writer", writer_article), ("image", image_article)):
+        if candidate.get("gate_passed") is not True or candidate.get("gate_request_id") != request_id:
+            return False, f"publisher_preflight_error:{label}_gate_mismatch", {}, {}
+        if candidate.get("gate_decision") != "eligible":
+            return False, f"publisher_preflight_error:{label}_gate_decision_mismatch", {}, {}
         if (
-            not isinstance(scored_value, str) or not scored_value.strip()
-            or not isinstance(image_value, str) or not image_value.strip()
-            or image_value != scored_value
+            candidate.get("score_valid") is not True
+            or type(candidate.get("score")) is not int
+            or candidate.get("score") != score
         ):
-            return False, f"publisher_preflight_error:image_{key}_mismatch", {}, {}
+            return False, f"publisher_preflight_error:{label}_score_mismatch", {}, {}
+        for key in ("link", "title"):
+            scored_value = scored_article.get(key)
+            candidate_value = candidate.get(key)
+            if (
+                not isinstance(scored_value, str) or not scored_value.strip()
+                or not isinstance(candidate_value, str) or not candidate_value.strip()
+                or candidate_value != scored_value
+            ):
+                return False, f"publisher_preflight_error:{label}_{key}_mismatch", {}, {}
     return True, "", image_output, image_article
 
 

@@ -1,7 +1,8 @@
 """Occurrence-scoped automotive keyword recall regressions through real filter."""
 import unittest
 
-from agents.agent_fetcher import apply_keyword_filter
+from agents.agent_fetcher import _keyword_normalize, _matches_vehicle_otv, apply_keyword_filter
+from core.helpers import _TR_MAP
 
 
 class KeywordFilterRegressions(unittest.TestCase):
@@ -66,7 +67,8 @@ class KeywordFilterRegressions(unittest.TestCase):
             "Araç ÖTV oranı değişti",
             "Otomobil ÖTV matrahı açıklandı",
             "Oto ÖTV indirimi duyuruldu",
-            "ÖTV zam kararı açıklandı",
+            "ÖTV matrahı araç fiyatlarını düşürdü",
+            "ÖTV zammı otomobil satışlarını etkiledi",
         ):
             with self.subTest(text=text):
                 self.assertTrue(self.passes(text))
@@ -77,9 +79,132 @@ class KeywordFilterRegressions(unittest.TestCase):
             "Alkol ÖTV tarifesi güncellendi",
             "ÖTV düzenlemesi yürürlüğe girdi",
             "General law and regulation news",
+            # ÖTV matrahı/dilimi/indirimi/zammı tek başına otomotiv kanıtı değildir.
+            "ÖTV zam kararı açıklandı",
+            "ÖTV matrahı düzenlemesi yayımlandı",
+            "ÖTV dilimi yeniden düzenlendi",
+            "ÖTV indirimi duyuruldu",
+            "Benzin ÖTV matrahı güncellendi",
+            "Sigara ÖTV dilimi değişti",
         ):
             with self.subTest(text=text):
                 self.assertFalse(self.passes(text))
+
+    def test_vehicle_otv_anchor_requires_a_vehicle_word(self):
+        def vehicle_otv(text):
+            return _matches_vehicle_otv(_keyword_normalize(text).translate(_TR_MAP))
+
+        for text in (
+            "Motorin ÖTV matrahı güncellendi",
+            "Benzin ÖTV dilimi değişti",
+            "Akaryakıt ÖTV zammı açıklandı",
+            "Sigara ÖTV dilimi değişti",
+            "Tütün ÖTV matrahı arttı",
+            "Alkol ÖTV zammı yürürlükte",
+            "ÖTV matrahı düzenlemesi yayımlandı",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(vehicle_otv(text))
+
+        for text in (
+            "Araç ÖTV oranı değişti",
+            "Otomobil ÖTV matrahı açıklandı",
+            "ÖTV indirimi araç fiyatlarını düşürdü",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(vehicle_otv(text))
+
+    def test_motorin_fuel_news_is_not_an_automotive_include(self):
+        # "motorin" (dizel) "motor" alt dizesini taşır; yakıt/ÖTV haberi
+        # otomotiv akışına girmemeli.
+        for text in (
+            "Motorin ÖTV matrahı güncellendi",
+            "Motorine ÖTV zammı geldi",
+            "Motorin fiyatlarına ÖTV düzenlemesi",
+            "Motorinin ÖTV dilimi değişti",
+            "Motorin'in ÖTV'si arttı",
+            "Motorin fiyatları bugün değişti",
+            "Benzin ÖTV dilimi değişti",
+            "Akaryakıt ÖTV zammı açıklandı",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.passes(text))
+
+        # Özet metninde geçen "motorin" de tek başına otomotiv kanıtı değildir.
+        self.assertFalse(self.passes(
+            "ÖTV düzenlemesi", "Yeni düzenleme motorin ve benzini kapsıyor."
+        ))
+
+    def test_engine_motor_news_is_preserved(self):
+        # Gerçek motor/otomobil motoru haberleri korunur; maskeleme yalnızca
+        # "motorin" kelimesini kapsar.
+        for text in (
+            "Yeni motor teknolojisi tanıtıldı",
+            "Motor arızası serviste giderildi",
+            "Motor geliştirme çalışmaları sürüyor",
+            "Otomobil motoru yenilendi",
+            "1.6 motor seçeneği satışa sunuldu",
+            "Turbo motor performansı arttı",
+            "Motor sporları takvimi açıklandı",
+            "Motor yağı değişimi önerileri",
+            "Dizel motor üretimi arttı",
+            "Elektrikli motor verimliliği gelişti",
+            "Motorun gücü artırıldı",
+            "Motorlar yeni standartlara uyumlu hale getirildi",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.passes(text))
+
+        # Aynı metinde hem gerçek "motor" hem "motorin" varsa haber korunur.
+        self.assertTrue(self.passes(
+            "Yeni motor teknolojisi motorin tüketimini azaltıyor"
+        ))
+
+    def test_pil_matches_only_whole_battery_words(self):
+        # "pil" alt dizesi pilav/pilot/piliç kelimelerini yakalamamalı.
+        for text in (
+            "Pilav tarifi ve püf noktaları",
+            "Pilot eğitimi için yeni program",
+            "Piliç eti fiyatları arttı",
+            "Pilotluk sınavı açıklandı",
+            "Pilavı nasıl yaparız",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.passes(text))
+
+        # Gerçek pil ifadeleri kontrollü biçimde yakalanır.
+        for text in (
+            "Yeni pil teknolojisi tanıtıldı",
+            "Araç pili kapasitesi güncellendi",
+            "Elektrikli araçlarda piller yenilendi",
+            "Pilleri daha uzun ömürlü yapan gelişme",
+            "Pilin ısınma sorunu çözüldü",
+            "Pillerin maliyeti düştü",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.passes(text))
+
+    def test_mg_unit_is_not_brand_evidence_and_brand_context_is_kept(self):
+        # mg = miligram; tek başına marka kanıtı değildir.
+        for text in (
+            "100 mg FSD supplement review",
+            "Vitamin D 100 mg takviye değerlendirmesi",
+            "FSD takviyesi 250 mg kapsül incelemesi",
+            "500 mg 4 doz kullanım talimatı",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.passes(text))
+
+        # Açık marka/model bağlamı korunur.
+        for text in (
+            "MG Motor yeni elektrikli modelini duyurdu",
+            "MG4 Türkiye fiyat listesi açıklandı",
+            "MG ZS yeni versiyon ile geldi",
+            "MG HS satışa çıktı",
+            "MG5 menzil testi tamamlandı",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.passes(text))
 
     def test_ram_1500_variants_are_occurrence_scoped(self):
         for text in ("RAM 1500 pickup pricing", "RAM-1500 pickup pricing", "RAM1500 pickup pricing"):

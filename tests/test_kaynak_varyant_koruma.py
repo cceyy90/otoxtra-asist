@@ -197,6 +197,7 @@ class _YayinKosucu(unittest.TestCase):
         article["score_valid"] = True
         article["gate_passed"] = True
         article["gate_request_id"] = "pr2-test-variant"
+        article["gate_decision"] = "eligible"
         image_stage = {
             "status": "done",
             "output": {
