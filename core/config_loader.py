@@ -9,6 +9,7 @@ import tempfile
 from typing import Any
 
 from core.logger import log
+from core.scoring_policy import sanitize_scoring_config
 
 
 def get_project_root() -> str:
@@ -277,21 +278,7 @@ def _sanitize_keywords(data: Any) -> dict:
 
 
 def _sanitize_scoring(data: Any) -> dict:
-    if not isinstance(data, dict):
-        data = {}
-    thresholds = data.get("thresholds", {})
-    if not isinstance(thresholds, dict):
-        thresholds = {}
-    publish_score = _as_int(thresholds.get("publish_score"), 65, 0, 100)
-    slow_day_score = _as_int(thresholds.get("slow_day_score"), 50, 0, 100)
-    if slow_day_score > publish_score:
-        slow_day_score = publish_score
-    return {
-        "thresholds": {
-            "publish_score": publish_score,
-            "slow_day_score": slow_day_score,
-        }
-    }
+    return sanitize_scoring_config(data)
 
 
 def _sanitize_prompts(data: Any) -> dict:

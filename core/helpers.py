@@ -311,7 +311,11 @@ def get_posted_news() -> Dict[str, Any]:
     if not data or not isinstance(data, dict):
         data = {"posts": [], "daily_counts": {}, "last_check_time": None, "stats": {}}
     if not isinstance(data.get("posts"), list): data["posts"] = []
-    if not isinstance(data.get("daily_counts"), dict): data["daily_counts"] = {}
+    # "daily_counts" alanı KASITLI olarak normalize edilmez: eksik/bozuk alan
+    # "okunamadı" demektir ve fallback eşiğini kullanmalıdır. Geçerli boş
+    # sözlüğe çevrilirse "henüz paylaşım yok" (0) ile karışır.
+    if "daily_counts" in data and not isinstance(data.get("daily_counts"), dict):
+        data.pop("daily_counts", None)
     if "last_check_time" not in data: data["last_check_time"] = None
     _ensure_stats_schema(data)
     return data
@@ -342,16 +346,22 @@ def _cleanup_posts(posts: List[Dict[str, Any]], cutoff: datetime) -> Tuple[List[
 
 def save_posted_news(data: Dict[str, Any]) -> bool:
     posts = data.get("posts", [])
-    daily_counts = data.get("daily_counts", {})
+    daily_counts = data.get("daily_counts")
     now = get_turkey_now()
     cutoff = now - timedelta(days=_HISTORY_DAYS)
     cutoff_date_str = cutoff.strftime("%Y-%m-%d")
 
     cleaned_posts, old_count = _cleanup_posts(posts, cutoff)
-    cleaned_daily = {date: count for date, count in daily_counts.items() if date >= cutoff_date_str}
 
     data["posts"] = cleaned_posts
-    data["daily_counts"] = cleaned_daily
+    # Eksik/bozuk sayaç kayıt sırasında "geçerli boş sözlük" olarak yazılmaz;
+    # aksi halde okunamayan veri sessizce "henüz paylaşım yok" (0) sayılır.
+    if isinstance(daily_counts, dict):
+        data["daily_counts"] = {
+            date: count for date, count in daily_counts.items() if date >= cutoff_date_str
+        }
+    else:
+        data.pop("daily_counts", None)
 
     _ensure_stats_schema(data)
     stats = data["stats"]
@@ -501,8 +511,29 @@ def is_already_posted(url: str, title: str, posted_data: Dict[str, Any],
         if posted_fp and fingerprint and _fingerprint_similarity(fingerprint, posted_fp) >= fp_threshold: return True
     return False
 
-def get_today_post_count(posted_data: Dict[str, Any]) -> int:
-    return posted_data.get("daily_counts", {}).get(get_today_str(), 0)
+def get_today_post_count(posted_data: Dict[str, Any], default: Any = 0) -> Any:
+    """Bugünkü paylaşım sayısını döndürür.
+
+    Okunamayan veri ile "henüz paylaşım yok" durumu ayrı tutulur:
+
+    * `daily_counts` geçerli bir sözlükse ve bugünün anahtarı yoksa sayı 0'dır.
+      Bu, ilk paylaşımda slow-day eşiğinin (örn. 30) uygulanmasını sağlar.
+    * Alan eksik, sözlük değil veya bugünün değeri geçerli bir sayaç değilse
+      (bool, negatif, string, float) veri okunamadı kabul edilir ve `default`
+      döner; böylece çağıranlar mevcut publish_score fallback davranışını korur.
+    """
+    if "daily_counts" not in posted_data:
+        return default
+    daily_counts = posted_data.get("daily_counts")
+    if not isinstance(daily_counts, dict):
+        return default
+    today = get_today_str()
+    if today not in daily_counts:
+        return 0
+    value = daily_counts[today]
+    if type(value) is not int or value < 0:
+        return default
+    return value
 
 def get_last_post_time(posted_data: Dict[str, Any]) -> Optional[datetime]:
     """En son basariyla yapilan paylasimin zamanini dondurur.

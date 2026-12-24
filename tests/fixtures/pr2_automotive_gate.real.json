@@ -1,0 +1,26 @@
+{
+  "kind": "real_source",
+  "notice": "Verbatim source excerpts from accessible public articles; tests use fixed gate responses and never call an AI provider.",
+  "cases": [
+    {
+      "name": "ford_2025_mustang_mach_e_positive",
+      "source_url": "https://www.fromtheroad.ford.com/us/en/articles/2024/2025-mustang-mach-e",
+      "original_title": "2025 Mustang Mach-E Adds Sportier Looks, Auto Lane Changes and More",
+      "source_text": "To give customers more of what they have been asking for, 2025 Mustang Mach-E adds a new standard heat pump, automatic lane changes using the latest version of available BlueCruise1 hands-free highway driving – BlueCruise 1.5 – and a new Sport Appearance Package, all at an appealing price point and with zero vehicle emissions.",
+      "evidence_section": "Article introduction (lead paragraph under the headline)",
+      "expected_decision": "eligible",
+      "expected_basis": "vehicle_product",
+      "evidence_quote": "To give customers more of what they have been asking for, 2025 Mustang Mach-E adds a new standard heat pump, automatic lane changes using the latest version of available BlueCruise1 hands-free highway driving – BlueCruise 1.5 – and a new Sport Appearance Package, all at an appealing price point and with zero vehicle emissions."
+    },
+    {
+      "name": "nasa_uranus_moon_negative",
+      "source_url": "https://science.nasa.gov/blogs/webb/2025/08/19/new-moon-discovered-orbiting-uranus-using-nasas-webb-telescope/",
+      "original_title": "New Moon Discovered Orbiting Uranus Using NASA’s Webb Telescope",
+      "source_text": "Using NASA’s James Webb Space Telescope, a team led by the Southwest Research Institute (SwRI) has identified a previously unknown moon orbiting Uranus, expanding the planet’s known satellite family to 29. The detection was made during a Webb observation Feb. 2, 2025.",
+      "evidence_section": "Opening paragraph immediately after the editor’s note",
+      "expected_decision": "ineligible",
+      "expected_basis": null,
+      "evidence_quote": null
+    }
+  ]
+}

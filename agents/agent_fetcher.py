@@ -596,6 +596,50 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
 # Nitter'in açık yanıt işaretleri; metin içindeki @mention veya sıradan alıntı değil.
 _REPLY_PREFIX = re.compile(r"^\s*(?:r\s+to|in\s+reply\s+to)\s+@[a-z0-9_]{1,15}(?![a-z0-9_])", re.IGNORECASE)
 _SHORT_EXCLUDE_WORDS = {"ram", "cpu", "gpu", "rtx", "rx"}
+_OCCURRENCE_SCOPED_INCLUDES = frozenset({
+    "fsd", "ram 1500", "nvidia drive thor", "araç ötv", "otomobil ötv",
+    "oto ötv", "ötv matrah", "ötv dilim", "ötv indirim", "ötv zam",
+    # "pil" ve "mg" kısa/genel alt dizelerdir: yalnızca aşağıdaki kontrollü
+    # kalıplarla eşleşir (pilav/pilot/piliç, 100 mg gibi eşleşmeler elenir).
+    "pil", "mg",
+    # "motorin" (dizel yakıt) "motor" alt dizesini taşır; yalnızca "motor"
+    # kontrolünde yakıt kelimesi maskelenir (aşağıdaki _MOTORIN_PATTERN).
+    "motor",
+})
+# Dizel yakıt "motorin" ve çekimleri (motorine, motorini, motorinin,
+# motorin'in ...). "motor" anahtar kelimesi değerlendirilirken bu kelime
+# maskelenir; motor/otomobil motoru haberleri etkilenmez.
+_MOTORIN_PATTERN = re.compile(r"(?<![a-z0-9])motorin(?:['’]?[a-z]{0,8})")
+# "pil" substring'i pilav/pilot/piliç gibi kelimeleri de yakalar; yalnızca
+# kontrollü Türkçe çekimler tam kelime olarak kabul edilir.
+_PIL_INFLECTIONS = (
+    "pil", "pili", "pilin", "pile", "pilde", "pilden", "pille",
+    "piller", "pilleri", "pillerin", "pillere", "pillerde", "pillerden",
+    "pillerle", "pilimiz", "pilimizi", "pillerimiz",
+)
+_PIL_PATTERN = re.compile(
+    r"(?<![a-z0-9])(?:" + "|".join(re.escape(term) for term in _PIL_INFLECTIONS) + r")(?![a-z0-9])"
+)
+# "mg" tek başına marka kanıtı değildir (mg = miligram). Yalnızca açık
+# marka/model bağlamı MG Motor olarak kabul edilir. Sayısal modeller bitişik
+# yazılır (MG4, MG5); "500 mg 4 doz" gibi dozaj metinleri eşleşmez.
+_MG_BRAND = re.compile(
+    r"(?<![a-z0-9])mg(?:[1-9](?![a-z0-9])|[\s-]+(?:motor|zs|hs|cyberster|marvel\s*r)(?![a-z0-9]))"
+)
+_FSD_VEHICLE_ANCHORS = (
+    "arac", "otomobil", "araba", "otomotiv", "vehicle", "automobile",
+    "car", "truck", "suv", "sedan", "hatchback", "crossover",
+    "toyota", "bmw", "mercedes", "volkswagen", "vw", "audi", "ford",
+    "renault", "fiat", "hyundai", "kia", "honda", "tesla", "byd",
+    "togg", "volvo", "peugeot", "citroen", "opel", "skoda", "mazda",
+    "nissan", "mitsubishi", "porsche", "ferrari", "lamborghini", "cupra",
+    "dacia", "chery", "geely", "jetour", "omoda", "leapmotor", "lexus",
+)
+_VEHICLE_ANCHOR_PATTERN = re.compile(
+    r"(?<![a-z0-9])(?:"
+    + "|".join(re.escape(anchor) for anchor in _FSD_VEHICLE_ANCHORS)
+    + r")(?![a-z0-9])"
+)
 _INSURANCE_WORD = re.compile(r"\b(?:sigorta\w*|kasko\w*)", re.IGNORECASE)
 _INSURANCE_AD_CTA = re.compile(
     r"\b(?:(?:fiyat\s+)?teklif(?:i|ini|inizi)?\s+al(?:ın|in|ınız|iniz)?|"
@@ -604,32 +648,169 @@ _INSURANCE_AD_CTA = re.compile(
 )
 
 
+def _keyword_normalize(value: str) -> str:
+    # Keep the existing Turkish I handling and normalize dash variants for
+    # hard-exclusion phrase checks; no semantic/fuzzy matching is introduced.
+    text = _turkish_lower(str(value or "")).replace("i\u0307", "i")
+    return re.sub(r"[‐‑‒–—―−]", "-", text)
+
+
+def _span_is_exempt(match: re.Match, spans: list[tuple[int, int]]) -> bool:
+    return any(start <= match.start() and match.end() <= end for start, end in spans)
+
+
+def _contains_any_nonexempt_short_exclusion(text: str, keyword: str) -> bool:
+    pattern = re.compile(r"(?<!\w)" + re.escape(keyword) + r"(?!\w)")
+    matches = list(pattern.finditer(text))
+    if not matches:
+        return False
+
+    exception_patterns = []
+    if keyword == "ram":
+        exception_patterns = [re.compile(r"(?<!\w)ram[\s-]*1500(?![a-z0-9])")]
+    elif keyword == "rx":
+        exception_patterns = [re.compile(r"(?<!\w)lexus\s+rx(?:\s*-?\s*350h)?(?![a-z0-9])")]
+    elif keyword in {"gpu", "cpu"}:
+        exception_patterns = [
+            re.compile(r"(?<!\w)nvidia\s+drive\s+thor\s+" + re.escape(keyword) + r"(?!\w)")
+        ]
+    allowed_spans = [
+        match.span()
+        for exception_pattern in exception_patterns
+        for match in exception_pattern.finditer(text)
+    ]
+    return any(not _span_is_exempt(match, allowed_spans) for match in matches)
+
+
+def _has_vehicle_anchor(text: str) -> bool:
+    """Araç adı, gövde tipi veya açık marka bağlamı arar (MG tek başına hariç)."""
+    return bool(_VEHICLE_ANCHOR_PATTERN.search(text) or _MG_BRAND.search(text))
+
+
+def _matches_vehicle_fsd_anchor(text: str) -> bool:
+    if not re.search(r"(?<!\w)fsd(?!\w)", text):
+        return False
+    # FSD is ambiguous outside vehicles. Only a vehicle noun/body type or a
+    # known automotive brand can anchor this exception; another broad include
+    # such as "battery" or "software" is not sufficient. "mg" alone is a unit
+    # (milligram), so only explicit MG brand/model context counts.
+    return _has_vehicle_anchor(text)
+
+
+def _matches_vehicle_otv(text: str) -> bool:
+    # These scoped include terms target vehicle tax, not fuel/tobacco/alcohol
+    # excise news. Check context around the same ÖTV occurrence so an unrelated
+    # vehicle mention elsewhere in the article cannot whitelist it.
+    vehicle = r"(?:arac\w{0,12}|otomobil\w{0,12}|oto)"
+    tax_action = r"(?:matrah\w{0,10}|dilim\w{0,10}|indirim\w{0,10}|zam\w{0,6})"
+    non_vehicle_tax = re.compile(
+        r"(?<!\w)(?:akaryakit|benzin|motorin|fuel|tutun|sigara|alkol|alkollu)(?!\w)"
+    )
+    for match in re.finditer(r"(?<!\w)otv(?!\w)", text):
+        context = text[max(0, match.start() - 60):match.end() + 60]
+        if non_vehicle_tax.search(context):
+            continue
+        if re.search(r"(?<!\w)" + vehicle + r"\s+(?:icin\s+)?otv(?!\w)", context):
+            return True
+        # "ÖTV matrahı/dilimi/indirimi/zammı" tek başına otomotiv kanıtı
+        # değildir (akaryakıt, tütün, alkol ÖTV haberleri de aynı kalıbı
+        # kullanır). Aynı bağlamda araç çapası aranır.
+        if re.search(r"(?<!\w)otv\s+" + tax_action + r"(?!\w)", context) and _has_vehicle_anchor(context):
+            return True
+    return False
+
+
 def apply_keyword_filter(articles: list[dict]) -> list[dict]:
     keywords_cfg = load_config("keywords")
-    if not isinstance(keywords_cfg, dict): keywords_cfg = {}
+    if not isinstance(keywords_cfg, dict):
+        keywords_cfg = {}
     include_keywords = keywords_cfg.get("include_keywords") or keywords_cfg.get("must_match_any") or []
     exclude_keywords = keywords_cfg.get("exclude_keywords") or keywords_cfg.get("must_not_match") or []
 
-    # İ harfinin lower() sonucu birleşik nokta içerebilir; sözcük sınırlarını bozmasın.
-    def normalized(value: str) -> str:
-        return _turkish_lower(value).replace("i\u0307", "i")
-
-    include_lower = [normalized(str(kw).strip()) for kw in include_keywords if str(kw).strip()]
-    exclude_lower = [normalized(str(kw).strip()) for kw in exclude_keywords if str(kw).strip()]
-    short_patterns = [re.compile(r"(?<!\w)" + re.escape(kw) + r"(?!\w)")
-                      for kw in exclude_lower if kw in _SHORT_EXCLUDE_WORDS]
+    include_lower = [_keyword_normalize(str(kw).strip()) for kw in include_keywords if str(kw).strip()]
+    exclude_lower = [_keyword_normalize(str(kw).strip()) for kw in exclude_keywords if str(kw).strip()]
+    short_patterns = [kw for kw in exclude_lower if kw in _SHORT_EXCLUDE_WORDS]
     other_excludes = [kw for kw in exclude_lower if kw not in _SHORT_EXCLUDE_WORDS]
+    # "motor" yalnızca yapılandırılmışsa değerlendirilir; kontrol
+    # _MOTORIN_PATTERN ile maskelenmiş metin üzerinden yapılır.
+    motor_include_configured = "motor" in include_lower
+
+    ram_model = re.compile(r"(?<!\w)ram[\s-]*1500(?![a-z0-9])")
+    thor_product = re.compile(r"(?<!\w)nvidia\s+drive\s+thor(?!\w)")
+    thor_ai_chip = re.compile(r"(?<!\w)nvidia\s+drive\s+thor\s+yapay\s+zeka\s+cipi(?!\w)")
+    nvidia_word = re.compile(r"(?<!\w)nvidia(?!\w)")
+    ai_chip_phrase = re.compile(r"(?<!\w)yapay\s+zeka\s+cipi(?!\w)")
+    data_center = re.compile(r"(?<!\w)data(?:[\s-]*center)(?!\w)")
 
     passed = []
     for article in articles:
         title = str(article.get("title") or "")
         summary = str(article.get("summary") or "")
-        if _REPLY_PREFIX.match(title) or _REPLY_PREFIX.match(summary): continue
-        text = normalized(f"{title} {summary}")
-        if _INSURANCE_WORD.search(text) and _INSURANCE_AD_CTA.search(text): continue
-        if any(pattern.search(text) for pattern in short_patterns): continue
-        if any(kw in text for kw in other_excludes): continue
-        if include_lower and not any(kw in text for kw in include_lower): continue
+        if _REPLY_PREFIX.match(title) or _REPLY_PREFIX.match(summary):
+            continue
+        text = _keyword_normalize(f"{title} {summary}")
+        match_text = text.translate(_TR_MAP)
+        # "motorin" (dizel yakıt) "motor" alt dizesini taşıdığı için yalnızca
+        # "motor" kontrolünde maskelenir; diğer tüm eşleşmeler değişmez.
+        motor_text = _MOTORIN_PATTERN.sub(" ", match_text)
+        if _INSURANCE_WORD.search(text) and _INSURANCE_AD_CTA.search(text):
+            continue
+
+        fsd_present = bool(re.search(r"(?<!\w)fsd(?!\w)", match_text))
+        if fsd_present and not _matches_vehicle_fsd_anchor(match_text):
+            continue
+
+        excluded = False
+        for keyword in short_patterns:
+            if _contains_any_nonexempt_short_exclusion(match_text, keyword):
+                excluded = True
+                break
+        if excluded:
+            continue
+
+        # Occurrence-scoped product exceptions. A second occurrence outside
+        # the exact model/product phrase remains a hard exclusion.
+        nvidia_exemptions = [m.span() for m in thor_product.finditer(match_text)]
+        if any(not _span_is_exempt(m, nvidia_exemptions) for m in nvidia_word.finditer(match_text)):
+            continue
+
+        ai_chip_exemptions = [m.span() for m in thor_ai_chip.finditer(match_text)]
+        if any(not _span_is_exempt(m, ai_chip_exemptions) for m in ai_chip_phrase.finditer(match_text)):
+            continue
+        if data_center.search(match_text):
+            continue
+
+        # All other configured exclusions keep their existing hard behavior.
+        if any(
+            keyword not in {"nvidia", "yapay zeka çipi", "yapay zeka cipi", "data center", "data-center", "datacenter"}
+            and keyword in text
+            for keyword in other_excludes
+        ):
+            continue
+
+        ordinary_includes = [
+            keyword for keyword in include_lower
+            if keyword not in _OCCURRENCE_SCOPED_INCLUDES
+        ]
+        has_include = any(keyword in text for keyword in ordinary_includes)
+        if not has_include and ram_model.search(text):
+            has_include = True
+        if not has_include and thor_product.search(text):
+            has_include = True
+        if not has_include and _matches_vehicle_fsd_anchor(match_text):
+            has_include = True
+        if not has_include and _matches_vehicle_otv(match_text):
+            has_include = True
+        if not has_include and motor_include_configured and "motor" in motor_text:
+            has_include = True
+        if not has_include and _PIL_PATTERN.search(match_text):
+            has_include = True
+        if not has_include and _MG_BRAND.search(match_text):
+            has_include = True
+        if not has_include and re.search(r"(?<!\w)lexus(?!\w)", text):
+            has_include = True
+        if include_lower and not has_include:
+            continue
         passed.append(article)
     return passed
 
@@ -880,9 +1061,14 @@ def _detect_trends(articles: list[dict]) -> list[dict]:
     return articles
 
 def _publisher_article_from_cache(item: dict) -> dict:
-    """Cache şemasını mevcut fetch/filter/publish haber sözleşmesine dönüştürür."""
+    """Cache şemasını dönüştür; cache'den gate yetkisi asla devralma."""
     article = dict(item)
     article.pop("observed_source_variants", None)
+    for field in (
+        "gate_passed", "gate_request_id", "gate_decision", "gate_basis",
+        "gate_evidence_quote", "gate_evidence", "gate_validated_at",
+    ):
+        article.pop(field, None)
     article["link"] = str(item.get("url") or item.get("link") or "")
     article["published"] = str(item.get("published_at") or item.get("published") or "")
     source = str(item.get("source") or item.get("source_name") or "")

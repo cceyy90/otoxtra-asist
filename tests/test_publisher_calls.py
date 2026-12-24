@@ -15,6 +15,7 @@ Urun kodu degistirilmez; tum platformlar ve dosya sistemi sahtedir.
 import os
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -37,7 +38,11 @@ class _PublisherTemel(unittest.TestCase):
             "link": "https://ornek.test/haber",
             "source_name": "Kaynak",
             "score": 95,
+            "score_valid": True,
             "topic_fingerprint": "fp-1",
+            "gate_passed": True,
+            "gate_request_id": "pr2-test-1",
+            "gate_decision": "eligible",
         }
         self.image_output = {
             "article": self.article,
@@ -52,6 +57,7 @@ class _PublisherTemel(unittest.TestCase):
         self._gercek_bildirim = publisher._send_telegram_notification
         self._yamalar = [
             mock.patch.object(publisher, "get_stage", side_effect=self._asama),
+            mock.patch.object(publisher, "get_pipeline", side_effect=self._pipeline),
             mock.patch.object(publisher, "set_stage", side_effect=self._set_stage),
             mock.patch.object(publisher, "load_config", side_effect=self._ayarlar),
             mock.patch.object(publisher, "get_posted_news", return_value={"posts": [], "daily_counts": {}, "stats": {}}),
@@ -90,6 +96,24 @@ class _PublisherTemel(unittest.TestCase):
         if ad == "image":
             return {"status": "done", "output": self.image_output}
         return {"status": "waiting", "output": None}
+
+    def _pipeline(self):
+        now = datetime.now(timezone.utc).isoformat()
+        image_article = self.image_output.get("article", {})
+        scorer_article = dict(image_article) if isinstance(image_article, dict) else {}
+        return {
+            "run_id": "publisher-test-run",
+            "status": "running",
+            "started_at": now,
+            "updated_at": now,
+            "stages": {
+                "fetch": {"status": "done", "output": {"articles": [scorer_article]}, "updated_at": now},
+                "score": {"status": "done", "output": {"selected_article": scorer_article, "skipped": False}, "updated_at": now},
+                "write": {"status": "done", "output": {"article": dict(scorer_article)}, "updated_at": now},
+                "image": {"status": "done", "output": self.image_output, "updated_at": now},
+                "publish": {"status": "waiting", "output": None, "updated_at": now},
+            },
+        }
 
     def _set_stage(self, ad, status, output=None, error=None):
         self.kayit.ekle("set_stage", ad, status, output, error)
@@ -673,7 +697,9 @@ class KararKapilariTestleri(_PublisherTemel):
 
     def test_image_asamasi_tamamlanmamis_sa_paylasim_yok(self):
         fb = mock.MagicMock()
-        with mock.patch.object(publisher, "get_stage", return_value={"status": "error"}), \
+        pipeline = self._pipeline()
+        pipeline["stages"]["image"]["status"] = "error"
+        with mock.patch.object(publisher, "get_pipeline", return_value=pipeline), \
              mock.patch.object(publisher, "fb_platform", fb):
             self.assertFalse(publisher.run())
         self.assertEqual(fb.mock_calls, [], "image asamasi bitmeden platforma cikilmamali")

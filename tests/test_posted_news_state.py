@@ -71,7 +71,10 @@ class PostedNewsSemasiTestleri(_GeciciKok):
         )
         veri = helpers.get_posted_news()
         self.assertEqual(veri["posts"], [])
-        self.assertEqual(veri["daily_counts"], {})
+        # Bozuk daily_counts geçerli boş sözlüğe çevrilmez: "henüz paylaşım yok"
+        # (0) ile "sayaç okunamadı" (fallback) ayrımı korunur.
+        self.assertIsNone(helpers.get_today_post_count(veri, default=None))
+        self.assertEqual(helpers.get_today_post_count(veri, default=0), 0)
         self.assertIsInstance(veri["stats"], dict)
         self.assertIn("daily_actions", veri["stats"])
         self.assertIn("weekly", veri["stats"])

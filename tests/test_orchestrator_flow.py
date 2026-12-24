@@ -365,6 +365,26 @@ class YumusakAtlamaTestleri(_Temel):
 
         self.assertIn("score_based", self.tg.mesajlar[-1])
 
+    def test_publisher_preflight_error_is_publish_failed_not_soft_skip(self):
+        error = "publisher_preflight_error:scorer_gate_not_verified"
+        skip_stat = mock.MagicMock()
+        error_stat = mock.MagicMock()
+        run_agent = mock.MagicMock(side_effect=lambda name, _fn: name != "agent_publisher")
+
+        self._calistir_akis(
+            _run_agent=run_agent,
+            _is_score_skipped=mock.MagicMock(return_value=(False, "")),
+            _log_stage_error=mock.MagicMock(return_value=error),
+            _record_skip_stat=skip_stat,
+            _record_error_stat=error_stat,
+        )
+
+        run_agent.assert_called()
+        self.assertEqual(run_agent.call_args_list[-1].args[0], "agent_publisher")
+        error_stat.assert_called_once_with("PUBLISH_FAILED", error)
+        skip_stat.assert_not_called()
+        self.assertIn(error, self.tg.mesajlar[-1])
+
     def test_writer_hatasi_pipeline_i_durdurur(self):
         """Writer basarisizsa image/publisher hic cagrilmaz."""
         adlar = []
