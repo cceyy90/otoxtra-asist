@@ -7,6 +7,7 @@ from unittest import mock
 from agents import agent_fetcher, scorer_engine
 from agents.scorer_helpers import (
     GATE_BASES,
+    _gate_has_vehicle_anchor,
     prepare_gate_article,
     validate_gate_batch_response,
     validate_gate_evidence,
@@ -216,6 +217,71 @@ class AutomotiveGateEvidenceTests(unittest.TestCase):
                 self.assertTrue(validate_gate_evidence(basis, quote, quote))
 
 
+    def test_missing_turkish_vehicle_inflections_are_anchors(self):
+        """Eksik araç çekimleri gerçek otomotiv haberini düşürmemeli."""
+        for basis, quote in (
+            ("vehicle_product", "Yeni model araçlarında tanıtıldı ve fiyatı açıklandı."),
+            ("vehicle_product", "Yeni model araçlardaki fiyat listesi açıklandı."),
+            ("vehicle_product", "Yeni model araçtaki özellikleri tanıtıldı ve fiyatı açıklandı."),
+            ("vehicle_product", "Yeni model aracından gelen verilerle fiyat listesi güncellendi."),
+            ("vehicle_product", "Yeni model aracıyla yapılan testler fiyatı etkiledi."),
+            ("automotive_industry", "Araçlarından satış rekoru kırdı ve üretim hızlandı."),
+            ("vehicle_product", "Araçlarla ilgili yeni model tanıtıldı ve fiyatı açıklandı."),
+            ("vehicle_product", "Araçlarıyla ilgili yeni model tanıtıldı ve fiyatı açıklandı."),
+        ):
+            with self.subTest(quote=quote):
+                self.assertTrue(validate_gate_evidence(basis, quote, quote))
+
+    def test_instrument_usage_of_arac_inflections_is_still_rejected(self):
+        """Araç çekimleri eklendi diye yatırım/yazılım aracı kabul edilmez."""
+        for quote in (
+            "Yatırım araçlarında satış rekoru kırdı.",
+            "Yazılım araçlarıyla pazar payı arttı.",
+            "Yatırım araçlarından sermaye sağlandı.",
+            "Yazılım araçlarla geliştirildi.",
+            "Yatırım aracıyla portföy yönetildi.",
+            "Yazılım aracıyla kod yazıldı.",
+            "Yatırım araçtaki fonlar değerlendirildi.",
+            "Yazılım araçlardaki araçlar geliştirildi.",
+        ):
+            with self.subTest(quote=quote):
+                self.assertFalse(validate_gate_evidence("automotive_industry", quote, quote))
+
+    def test_software_word_in_real_automotive_news_is_not_rejected(self):
+        """Yazılım kelimesi gerçek otomotiv haberinde yanlış ret nedeni olmamalı."""
+        quote = "Yeni yazılım güncellemesiyle araçlarda sürüş özellikleri geliştirildi."
+        self.assertTrue(_gate_has_vehicle_anchor(quote))
+        self.assertTrue(validate_gate_evidence("vehicle_technology", quote, quote))
+        # Genel yazılım haberi (araç bağlamı yok) ve alet kullanımı reddedilir.
+        for other in (
+            "Yeni yazılım güncellemesi kullanıcılar için yayınlandı.",
+            "Yazılım aracı pazar payını artıran satış rakamları açıkladı.",
+            "Yatırım aracı olarak satış rekoru kırdı.",
+        ):
+            with self.subTest(quote=other):
+                self.assertFalse(validate_gate_evidence("vehicle_technology", other, other))
+
+    def test_gate_prompt_contract_matches_quote_length_validator(self):
+        prompt = json.loads(
+            Path(__file__).parents[1].joinpath("config", "prompts.json").read_text(encoding="utf-8")
+        )["automotive_eligibility_gate"]
+        self.assertIn("en az 3 kelime", prompt)
+        self.assertIn("en az 20 alfasayısal", prompt)
+
+    def test_quote_length_boundaries_match_prompt_contract(self):
+        # 3 kelime + 20 alfasayısal: geçerli.
+        valid = "Araç fiyatları açıklandı."
+        self.assertTrue(validate_gate_evidence("vehicle_product", valid, valid))
+        # 2 kelime: prompt'taki "en az 3 kelime" kuralına aykırı.
+        self.assertFalse(validate_gate_evidence(
+            "vehicle_product", "Araç fiyatları", "Araç fiyatları açıklandı."
+        ))
+        # 3 kelime ama 20 alfasayısalın altında: yine reddedilir.
+        self.assertFalse(validate_gate_evidence(
+            "vehicle_product", "Araç fiyatı açıklandı", "Araç fiyatı açıklandı."
+        ))
+
+
 class AutomotiveGateResponseTests(unittest.TestCase):
     def setUp(self):
         self.source = "Toyota announced the new model after publishing its official price for buyers."
@@ -291,6 +357,40 @@ class AutomotiveGateResponseTests(unittest.TestCase):
         self.assertEqual(result["eligible"], [])
         self.assertEqual(result["ineligible"], 1)
         self.assertEqual(result["row_errors"], 1)
+
+    def test_row_validation_error_codes_are_limited_and_carry_no_source_text(self):
+        """row_validation_error artık kaba tek kod değil; kodu güvenli, metin yok."""
+        rows = [
+            _row("r1", 1, quote="Toyota announced"),     # verbatim ama quote_too_short
+            _row("r2", 2, quote=self.source, basis="unknown_basis"),  # basis_invalid
+        ]
+        result = validate_gate_batch_response(json.dumps(rows), self.expected)
+        self.assertFalse(result["batch_valid"])
+        self.assertEqual(result["row_error_codes"], [
+            "evidence_quote_too_short", "evidence_basis_invalid",
+        ])
+        # Güvenlik: kodlar haber metni, başlık veya alıntı içermemeli.
+        for code in result["row_error_codes"]:
+            self.assertNotIn(self.source, code)
+            self.assertNotIn("Toyota", code)
+            self.assertEqual(code, code.lower())
+
+        # Sıra/karar/request_id hataları da ayrıştırılır.
+        single_expected = [{"request_id": "r1", "sira": 1, "source_text": self.source}]
+        by_case = [
+            ([_row("wrong", 1, quote=self.source)], ["unknown_request_id", "missing_row"]),
+            ([_row("r1", 99, quote=self.source)], ["sira_mismatch"]),
+            ([_row("r1", 1, "maybe", None, None)], ["invalid_decision"]),
+            ([_row("r1", 1, "ineligible", "vehicle_product", self.source)], ["unexpected_evidence"]),
+            ([_row("r1", 1, quote=self.source), _row("r1", 1, "ineligible", None, None)],
+             ["duplicate_request_id"]),
+            ([], ["missing_row"]),
+        ]
+        for rows_case, codes in by_case:
+            with self.subTest(codes=codes):
+                result = validate_gate_batch_response(json.dumps(rows_case), single_expected)
+                self.assertEqual(result["row_error_codes"], codes)
+                self.assertFalse(result["batch_valid"])
 
     def test_invalid_top_level_response_fails_whole_batch(self):
         for raw, reason in (("", "empty_response"), ("not json", "invalid_json"), ('{"items":[]}', "expected_json_array")):
@@ -390,6 +490,35 @@ class AutomotiveGateResponseTests(unittest.TestCase):
         self.assertEqual(summary["total_batches"], 2)
         self.assertEqual(summary["successful_batches"], 1)
         self.assertEqual(summary["failed_batches"], 1)
+
+    def test_row_validation_error_reasons_are_safe_codes_not_source_text(self):
+        article = {
+            "title": "Toyota yeni model",
+            "summary": self.source,
+            "link": "https://example.invalid/row-code",
+        }
+        # Kaynak içinden birebir ama iki kelimelik alıntı: quote_too_short.
+        response = json.dumps([_row("pr2-000001", 1, quote="Toyota announced")])
+
+        def config(name):
+            if name == "settings":
+                return {"news": {"min_summary_length": 30}}
+            if name == "prompts":
+                return {"automotive_eligibility_gate": "Strict gate prompt"}
+            return {}
+
+        with mock.patch.object(scorer_engine, "load_config", side_effect=config), \
+             mock.patch.object(scorer_engine, "ask_ai", return_value=response), \
+             mock.patch.object(scorer_engine.time, "sleep"):
+            passed, summary = scorer_engine.run_automotive_gate([article])
+
+        self.assertEqual(passed, [])
+        self.assertEqual(summary["row_error_batches"], 1)
+        self.assertEqual(summary["error_reasons"], ["row_validation_error:evidence_quote_too_short"])
+        # Neden kodu ham haber metnini taşımaz.
+        for reason in summary["error_reasons"]:
+            self.assertNotIn(self.source, reason)
+            self.assertNotIn("Toyota", reason)
 
 
 if __name__ == "__main__":

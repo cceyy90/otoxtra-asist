@@ -395,6 +395,11 @@ _GATE_VEHICLE_NOUN_FORMS = (
     "arac", "araci", "araca", "aracin", "aracta", "aractan", "aracla",
     "araclar", "araclari", "araclarin", "araclara", "araclarda",
     "araclardan", "araclarini", "araclarinin", "araclarina",
+    # Eksik çekimler: araçlarında, araçlardaki, araçtaki, aracından,
+    # aracıyla, araçlarından, araçlarla, araçlarıyla. Gerçek otomotiv
+    # haberleri bu biçimler yüzünden kanıt reddine düşmemeli.
+    "araclarinda", "araclardaki", "aractaki", "aracindan", "araciyla",
+    "araclarindan", "araclarla", "araclariyla",
 )
 _GATE_VEHICLE_ANCHORS = _GATE_VEHICLE_NOUN_FORMS + (
     "otomobil*", "otomotiv*", "araba*", "vehicle*", "automobile*",
@@ -416,7 +421,8 @@ _GATE_PRODUCT_EVENTS = (
 _GATE_TECHNOLOGY_TERMS = (
     "battery*", "batarya*", "pil", "pili", "piller", "charging*", "sarj*",
     "vehicle software", "automotive software", "car software", "arac* yazilim*",
-    "otomobil* yazilim*", "otomotiv* yazilim*", "software-defined vehicle",
+    "otomobil* yazilim*", "otomotiv* yazilim*", "yazilim* guncelleme*",
+    "software-defined vehicle",
     "yazilim tanimli arac*", "in-car ai", "in-vehicle ai", "automotive ai",
     "vehicle ai", "arac ici yapay zeka", "otomotiv yapay zeka", "full self-driving",
     "full self driving", "fsd", "otonom*", "autonom*", "self driving",
@@ -506,6 +512,23 @@ def _gate_has_term(value: str, terms: tuple[str, ...]) -> bool:
     return any(_gate_term_pattern(term).search(normalized) for term in terms)
 
 
+def _gate_tool_head_is_adjacent(normalized: str, vehicle_start: int) -> bool:
+    """Tool head yalnızca araç adına bitişikse alet kullanımıdır.
+
+    "yatırım aracı", "dil modeli aracı", "yazılım aracı" ve "geliştirici
+    aracı" kalıplarınde tool head araç adından hemen önce gelir. "yazılım
+    güncellemesiyle araçlarda" gibi gerçek otomotiv haberlerinde tool head
+    araçtan uzaktadır; eski 45 karakterlik pencere bu haberi yanlışlıkla
+    eleme nedeniyle daraltıldı.
+    """
+    preceding = normalized[:vehicle_start]
+    for head in _GATE_TOOL_HEADS:
+        for head_match in _gate_term_pattern(head).finditer(preceding):
+            if not preceding[head_match.end():].strip():
+                return True
+    return False
+
+
 def _gate_has_vehicle_anchor(value: str) -> bool:
     """Vehicle anchor check that excludes instrument/tool usage of "araç"."""
     normalized = _gate_match_text(value)
@@ -519,9 +542,10 @@ def _gate_has_vehicle_anchor(value: str) -> bool:
             continue
         for match in pattern.finditer(normalized):
             # "yatırım aracı", "dil modeli aracı", "yazılım aracı",
-            # "geliştirici aracı" otomotiv kanıtı değildir.
-            preceding = normalized[max(0, match.start() - 45):match.start()]
-            if not any(_gate_term_pattern(head).search(preceding) for head in _GATE_TOOL_HEADS):
+            # "geliştirici aracı" otomotiv kanıtı değildir. Tool head
+            # bitişik değilse ("yazılım güncellemesiyle araçlarda") araç
+            # kanıtı korunur.
+            if not _gate_tool_head_is_adjacent(normalized, match.start()):
                 return True
     return False
 
@@ -605,17 +629,33 @@ def _normalize_evidence_quote(value: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def validate_gate_evidence(basis: Any, quote: Any, source_text: str) -> bool:
-    if not isinstance(basis, str) or basis not in GATE_BASES or not isinstance(quote, str):
-        return False
+def _gate_evidence_error_code(basis: Any, quote: Any, source_text: str) -> str:
+    """Return a limited, safe reason code for an invalid eligible row.
+
+    Codes carry no article text, title, or quote. They exist so production
+    row_validation_error can be split into request_id/sira/karar/evidence
+    causes without logging raw news.
+    """
+    if not isinstance(basis, str) or basis not in GATE_BASES:
+        return "basis_invalid"
+    if not isinstance(quote, str):
+        return "quote_invalid"
     normalized_source = _normalize_evidence_quote(source_text[:900])
     normalized_quote = _normalize_evidence_quote(quote)
-    if not normalized_quote or normalized_quote not in normalized_source:
-        return False
+    if not normalized_quote:
+        return "quote_empty"
+    if normalized_quote not in normalized_source:
+        return "quote_not_verbatim"
     words = re.findall(r"[^\W_]+", normalized_quote, flags=re.UNICODE)
     if len(words) < 3 or sum(char.isalnum() for char in normalized_quote) < 20:
-        return False
-    return _gate_basis_evidence_matches(basis, normalized_quote)
+        return "quote_too_short"
+    if not _gate_basis_evidence_matches(basis, normalized_quote):
+        return "basis_evidence_mismatch"
+    return ""
+
+
+def validate_gate_evidence(basis: Any, quote: Any, source_text: str) -> bool:
+    return _gate_evidence_error_code(basis, quote, source_text) == ""
 
 
 _SINGLE_JSON_FENCE = re.compile(
@@ -642,7 +682,7 @@ def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[st
     result = {
         "eligible": [], "ineligible": 0, "uncertain": 0,
         "row_errors": 0, "rejected_rows": 0, "batch_valid": False,
-        "top_level_error": "",
+        "top_level_error": "", "row_error_codes": [],
     }
     if not isinstance(raw_response, str) or not raw_response.strip():
         result["top_level_error"] = "empty_response"
@@ -665,11 +705,13 @@ def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[st
         if not isinstance(row, dict):
             result["row_errors"] += 1
             result["rejected_rows"] += 1
+            result["row_error_codes"].append("non_object_row")
             continue
         request_id = row.get("request_id")
         if not isinstance(request_id, str) or request_id not in expected_by_id:
             result["row_errors"] += 1
             result["rejected_rows"] += 1
+            result["row_error_codes"].append("unknown_request_id")
             continue
         rows_by_id.setdefault(request_id, []).append(row)
 
@@ -678,24 +720,31 @@ def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[st
         if len(rows) != 1:
             result["row_errors"] += 1
             result["rejected_rows"] += max(1, len(rows))
+            result["row_error_codes"].append(
+                "missing_row" if not rows else "duplicate_request_id"
+            )
             continue
         row = rows[0]
         sira = row.get("sira")
         if type(sira) is not int or sira != expected.get("sira"):
             result["row_errors"] += 1
             result["rejected_rows"] += 1
+            result["row_error_codes"].append("sira_mismatch")
             continue
         decision = row.get("karar")
         if not isinstance(decision, str) or decision not in GATE_DECISIONS:
             result["row_errors"] += 1
             result["rejected_rows"] += 1
+            result["row_error_codes"].append("invalid_decision")
             continue
         if decision == "eligible":
             basis = row.get("basis")
             quote = row.get("evidence_quote")
-            if not validate_gate_evidence(basis, quote, expected.get("source_text", "")):
+            error_code = _gate_evidence_error_code(basis, quote, expected.get("source_text", ""))
+            if error_code:
                 result["row_errors"] += 1
                 result["rejected_rows"] += 1
+                result["row_error_codes"].append(f"evidence_{error_code}")
                 continue
             result["eligible"].append({
                 "request_id": request_id,
@@ -707,6 +756,7 @@ def validate_gate_batch_response(raw_response: Any, expected_items: List[Dict[st
             if row.get("basis") not in (None, "") or row.get("evidence_quote") not in (None, ""):
                 result["row_errors"] += 1
                 result["rejected_rows"] += 1
+                result["row_error_codes"].append("unexpected_evidence")
                 continue
             if decision == "ineligible":
                 result["ineligible"] += 1
