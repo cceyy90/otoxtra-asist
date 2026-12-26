@@ -54,6 +54,37 @@ class KeywordFilterRegressions(unittest.TestCase):
         self.assertTrue(self.passes("Formula One driver wins the Grand Prix"))
         self.assertFalse(self.passes("F1 driver wins the Grand Prix"))
 
+    def test_fsd_turkish_vehicle_inflections_reach_the_gate(self):
+        # FSD araçlarında / araçlardaki gibi Türkçe çekimler keyword
+        # filtresinden Gate'e ulaşmalı; yeni çekimler Gate'de de kanıttır.
+        for text in (
+            "FSD araçlarında sürüş özellikleri geliştirildi",
+            "FSD araçlardaki özellikler güncellendi",
+            "FSD araçtaki güncellemeler duyuruldu",
+            "FSD aracından veri toplandı",
+            "FSD aracıyla test edildi",
+            "FSD araçları güncellendi",
+            "FSD otomobillerde güncellendi",
+            "FSD arabalarda güncellendi",
+            "FSD otomobilleri için yeni özellik",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.passes(text))
+
+        # Korumalar korunur: FSD + araç çekimi olmadan veya dozaj/mg
+        # bağlamında paylaşıma izin verilmez.
+        for text in (
+            "FSD destek masaüstü uygulamasına eklendi",
+            "FSD system update for a desktop app",
+            "FSD battery technology for smartphones",
+            "100 mg FSD supplement review",
+            "FSD takviyesi 250 mg kapsül incelemesi",
+            # "aracılığıyla" (vasıtasıyla) bir araç çekimi değildir.
+            "FSD aracılığıyla yapılan destek duyuruldu",
+        ):
+            with self.subTest(text=text):
+                self.assertFalse(self.passes(text))
+
     def test_automotive_legislation_and_contextual_otv(self):
         for text in (
             "Automotive legislation changes this year",

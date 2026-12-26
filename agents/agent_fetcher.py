@@ -47,6 +47,9 @@ from agents.fetcher_x_html import (
     fetch_x_timeline,
     x_html_primary_enabled,
 )
+# Araç çekimleri tek kaynaktan (scorer gate ile aynı liste) sürülür; FSD
+# ve genel araç bağlamı aynı Türkçe biçimleri tanır.
+from agents.scorer_helpers import _GATE_VEHICLE_NOUN_FORMS
 
 # ── RSS ENTRY İŞLEMLERİ ───────────────────────────────────────────────────────
 
@@ -626,8 +629,16 @@ _PIL_PATTERN = re.compile(
 _MG_BRAND = re.compile(
     r"(?<![a-z0-9])mg(?:[1-9](?![a-z0-9])|[\s-]+(?:motor|zs|hs|cyberster|marvel\s*r)(?![a-z0-9]))"
 )
-_FSD_VEHICLE_ANCHORS = (
-    "arac", "otomobil", "araba", "otomotiv", "vehicle", "automobile",
+_FSD_VEHICLE_ANCHORS = _GATE_VEHICLE_NOUN_FORMS + (
+    # "arac" çekimleri yukarıda ortak listede. "otomobil"/"araba" için de
+    # Gate'in joker wildcard desteğiyla aynı Türkçe biçimler korunur.
+    "otomobil", "otomobili", "otomobile", "otomobilde", "otomobilden",
+    "otomobille", "otomobiller", "otomobilleri", "otomobillerde",
+    "otomobillerden", "otomobillerin", "otomobillerle",
+    "araba", "arabayi", "arabaya", "arabada", "arabadan", "arabayla",
+    "arabalar", "arabalari", "arabalara", "arabalarda", "arabalardan",
+    "arabalarin", "arabalarla",
+    "otomotiv", "vehicle", "automobile",
     "car", "truck", "suv", "sedan", "hatchback", "crossover",
     "toyota", "bmw", "mercedes", "volkswagen", "vw", "audi", "ford",
     "renault", "fiat", "hyundai", "kia", "honda", "tesla", "byd",

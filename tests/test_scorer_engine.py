@@ -538,6 +538,137 @@ class ScorerEngineGateTests(unittest.TestCase):
         ask.assert_not_called()
 
 
+class ScorerEngineGateErrorCodeTests(unittest.TestCase):
+    """Gate hata kodları engine summary/log'una güvenli biçimde taşınır."""
+
+    SECRET_NEWS = "Toyota announced gizli haber metni ile ilgili sızdırılmamalı bir ifade burada."
+
+    def _run(self, response, article=None):
+        article = article if article is not None else _article(1, summary=self.SECRET_NEWS, text=self.SECRET_NEWS)
+        logs = []
+
+        def capture(message, level="INFO"):
+            logs.append((level, str(message)))
+
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai", return_value=response), \
+             mock.patch.object(scorer_engine, "log", side_effect=capture), \
+             mock.patch.object(scorer_engine.time, "sleep"):
+            passed, summary = scorer_engine.run_automotive_gate([article])
+            gate_logs = list(logs)
+            selected, meta = scorer_engine.filter_and_score([dict(article)])
+        return passed, summary, gate_logs, selected, meta, logs
+
+    def test_known_row_codes_reach_summary_and_operational_reason_without_raw_text(self):
+        # Kısa ama kaynaktan birebir alıntı -> evidence_quote_too_short.
+        response = json.dumps([_gate_row(1, quote="Toyota announced")])
+        passed, summary, logs, selected, meta, all_logs = self._run(response)
+
+        self.assertEqual(passed, [])
+        self.assertEqual(summary["row_error_batches"], 1)
+        self.assertEqual(summary["error_reasons"], ["row_validation_error:evidence_quote_too_short"])
+        self.assertIsNone(selected)
+        self.assertTrue(meta["operational_error"])
+        self.assertEqual(
+            meta["operational_error_reason"],
+            "automotive_gate_operational_error:row_validation_error:evidence_quote_too_short",
+        )
+
+        warnings = [message for level, message in logs if level == "WARNING" and "invalid rows" in message]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("row_validation_error:evidence_quote_too_short", warnings[0])
+
+        # Ham haber metni/alıntı ne summary'de ne de log'da olmamalı.
+        blob = json.dumps(summary, ensure_ascii=False) + json.dumps(meta, ensure_ascii=False, default=str)
+        blob += "\n".join(message for _, message in all_logs)
+        self.assertNotIn(self.SECRET_NEWS, blob)
+        self.assertNotIn("gizli haber metni", blob)
+        self.assertNotIn("Toyota announced", blob)
+
+    def test_unknown_or_malformed_row_codes_are_sanitized_to_unknown(self):
+        self.assertEqual(scorer_engine._safe_gate_error_code("evidence_quote_too_short"), "evidence_quote_too_short")
+        for bad in (
+            "Toyota gizli haber metni",
+            "Has Upper",
+            "with-dash",
+            "x" * 80,
+            "",
+            None,
+            42,
+            ["evidence_basis_invalid"],
+        ):
+            with self.subTest(code=bad):
+                self.assertEqual(scorer_engine._safe_gate_error_code(bad), "unknown")
+
+    def test_allowlist_keeps_every_producer_code_and_maps_unknown_wellformed_codes(self):
+        # Üretici tarafın tüm kodları allowlist'te aynen korunur.
+        producer_codes = [
+            "non_object_row", "unknown_request_id", "missing_row", "duplicate_request_id",
+            "sira_mismatch", "invalid_decision", "unexpected_evidence",
+        ] + [
+            f"evidence_{code}" for code in (
+                "basis_invalid", "quote_invalid", "quote_empty", "quote_not_verbatim",
+                "quote_too_short", "basis_evidence_mismatch",
+            )
+        ]
+        for code in producer_codes:
+            with self.subTest(code=code):
+                self.assertEqual(scorer_engine._safe_gate_error_code(code), code)
+
+        # Biçimce geçerli ama tanımsız kodlar allowlist dışında kalır.
+        for code in ("evidence_quote_maybe_new", "quote_too_short", "some_future_code", "toyota_only"):
+            with self.subTest(code=code):
+                self.assertEqual(scorer_engine._safe_gate_error_code(code), "unknown")
+
+    def test_allowlist_rejects_text_like_values_and_non_strings(self):
+        for value in (
+            "Toyota announced the new model",
+            "Yeni model araçlarında tanıtıldı",
+            "evidence_quote_too_short\n",
+            " missing_row",
+            "MISSING_ROW",
+            "",
+            None,
+            0,
+            ["missing_row"],
+            {"code": "missing_row"},
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(scorer_engine._safe_gate_error_code(value), "unknown")
+
+    def test_engine_uses_sanitized_codes_when_validator_returns_unexpected_code(self):
+        fake_validation = {
+            "batch_valid": False,
+            "top_level_error": None,
+            "eligible": [],
+            "ineligible": 0,
+            "uncertain": 0,
+            "rejected_rows": 1,
+            "row_errors": 1,
+            "row_error_codes": ["Toyota gizli haber metni", "evidence_quote_too_short"],
+        }
+        article = _article(1, summary=self.SECRET_NEWS, text=self.SECRET_NEWS)
+        logs = []
+
+        def capture(message, level="INFO"):
+            logs.append((level, str(message)))
+
+        with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
+             mock.patch.object(scorer_engine, "ask_ai", return_value="[]"), \
+             mock.patch.object(scorer_engine, "validate_gate_batch_response", return_value=fake_validation), \
+             mock.patch.object(scorer_engine, "log", side_effect=capture), \
+             mock.patch.object(scorer_engine.time, "sleep"):
+            _, summary = scorer_engine.run_automotive_gate([article])
+
+        self.assertEqual(
+            summary["error_reasons"],
+            ["row_validation_error:unknown", "row_validation_error:evidence_quote_too_short"],
+        )
+        blob = json.dumps(summary, ensure_ascii=False) + "\n".join(message for _, message in logs)
+        self.assertNotIn("gizli haber metni", blob)
+        self.assertNotIn("Toyota gizli", blob)
+
+
 class ScorerStageStatusTests(unittest.TestCase):
     def setUp(self):
         self.fetch_stage = {"status": "done", "output": {"articles": [_article()]}}

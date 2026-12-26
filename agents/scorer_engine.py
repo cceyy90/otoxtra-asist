@@ -36,6 +36,33 @@ def _gate_min_summary_length() -> int:
     return max(0, _safe_int(news.get("min_summary_length", 30), 30))
 
 
+# Gate satır hata kodlarının kapalı listesi (scorer_helpers.validate_gate_batch_response
+# ve _gate_evidence_error_code tarafından üretilenler). Biçim kontrolü değil,
+# allowlist: listede olmayan her değer (biçimsel olarak geçerli olsa bile) "unknown" olur.
+_GATE_KNOWN_ROW_ERROR_CODES = frozenset({
+    "non_object_row",
+    "unknown_request_id",
+    "missing_row",
+    "duplicate_request_id",
+    "sira_mismatch",
+    "invalid_decision",
+    "unexpected_evidence",
+    "evidence_basis_invalid",
+    "evidence_quote_invalid",
+    "evidence_quote_empty",
+    "evidence_quote_not_verbatim",
+    "evidence_quote_too_short",
+    "evidence_basis_evidence_mismatch",
+})
+
+
+def _safe_gate_error_code(code) -> str:
+    """Bilinen Gate hata kodunu aynen döndürür; diğer her değer 'unknown' olur."""
+    if isinstance(code, str) and code in _GATE_KNOWN_ROW_ERROR_CODES:
+        return code
+    return "unknown"
+
+
 def run_automotive_gate(articles: list) -> tuple[list, dict]:
     """Evaluate candidate batches independently; only validated eligible rows pass."""
     summary = {
@@ -155,9 +182,18 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
                 summary["successful_batches"] += 1
             else:
                 summary["row_error_batches"] += 1
-                summary["error_reasons"].append("row_validation_error")
+                codes = []
+                for code in validated.get("row_error_codes") or []:
+                    reason = f"row_validation_error:{_safe_gate_error_code(code)}"
+                    if reason not in codes:
+                        codes.append(reason)
+                if not codes:
+                    codes = ["row_validation_error"]
+                summary["error_reasons"].extend(codes)
+                # Yalnizca güvenli hata kodu: ham haber metni/loglama yok.
                 log(
-                    f"[GATE] Batch {batch_num} contains invalid rows; validated independent rows are retained",
+                    f"[GATE] Batch {batch_num} contains invalid rows "
+                    f"({','.join(codes)}); validated independent rows are retained",
                     "WARNING",
                 )
             summary["ineligible"] += validated["ineligible"]
