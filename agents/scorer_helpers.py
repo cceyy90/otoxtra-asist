@@ -10,9 +10,12 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from core.helpers import clean_html, is_similar_title, _safe_int, _TR_MAP
 from core.logger import log
+from agents.scorer_contract import (
+    BATCH_SIZE, SCORE_COMPONENTS, _format_articles_numbered, _normalize_scorer_title,
+    _split_into_batches,
+)
 
 # ── Sabitler ─────────────────────────────────────────────────────────────────
-BATCH_SIZE: int = 8
 BATCH_DELAY_SECONDS: int = 3
 UNSCORED_DEFAULT: int = 0
 
@@ -23,12 +26,13 @@ FALLBACK_SCORE_MEDIUM: int = 30
 FALLBACK_SCORE_LOW: int = 25
 
 FRESHNESS_TIERS: List[Tuple[int, int]] = [
-    (1, 10),
-    (3, 7),
+    (1, 4),
+    (3, 4),
     (6, 4),
     (12, 1),
 ]
 FRESHNESS_OLD_MALUS: int = -4
+FRESHNESS_POSITIVE_CAP: int = 4
 TREND_BONUS_CAP: int = 18
 
 _STRICT_SCALE_APPEND: str = (
@@ -51,13 +55,7 @@ _JSON_REPAIR_APPEND: str = (
 
 _SCORER_MAX_TOKENS: int = 4000
 
-_SCORE_COMPONENTS: Dict[str, int] = {
-    "guncellik": 20,
-    "etkilesim_potansiyeli": 25,
-    "benzersizlik": 20,
-    "gundem_gucu": 20,
-    "paylasilabilirlik": 15,
-}
+_SCORE_COMPONENTS: Dict[str, int] = SCORE_COMPONENTS
 _LEGACY_DETAIL_MAP: Dict[str, str] = {
     "guncel": "guncellik",
     "paylasim": "paylasilabilirlik",
@@ -113,29 +111,14 @@ def _is_probably_ten_scale(scores: List[Any]) -> bool:
         return False
     return max(positives) <= 10
 
-def _format_articles_numbered(articles: List[Dict[str, Any]]) -> str:
-    lines: List[str] = []
-    for i, article in enumerate(articles, start=1):
-        request_id = article.get("gate_request_id", "")
-        if not isinstance(request_id, str):
-            request_id = ""
-        title = article.get("title", "No title").strip()
-        summary = article.get("summary", "No summary").strip()
-        if len(summary) > 150:
-            summary = summary[:147] + "..."
-        lines.append(f"{i}. request_id: {json.dumps(request_id, ensure_ascii=False)} | Baslik: {title} | Ozet: {summary}")
-    return "\n".join(lines)
-
-def _split_into_batches(articles: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
-    return [articles[i: i + BATCH_SIZE] for i in range(0, len(articles), BATCH_SIZE)]
-
 def _mark_unscored_batch(batch: List[Dict[str, Any]], reason: str, all_scored: List[Dict[str, Any]]) -> None:
     """Mark invalid scorer output without manufacturing a publishable score."""
     for article in batch:
         article["score_valid"] = False
         article["score_reason"] = reason
         for key in ("base_ai_score", "score", "score_breakdown", "freshness_bonus",
-                    "trend_bonus_raw", "trend_bonus"):
+                    "freshness_bonus_applied", "trend_bonus_raw", "trend_bonus",
+                    "trend_bonus_applied"):
             article.pop(key, None)
 
 def _normalize_ai_results(parsed: Any) -> Optional[List[Any]]:
@@ -305,6 +288,15 @@ def _historical_breakdown(base_score: int) -> Dict[str, int]:
             value = min(maximum, value, remaining)
         weighted[key] = value
         remaining -= value
+    # Keep Python rounding for the preceding components; if the final component
+    # cannot absorb the remainder, distribute it without exceeding any maximum.
+    for key, maximum in reversed(list(_SCORE_COMPONENTS.items())):
+        if not remaining:
+            break
+        room = maximum - weighted[key]
+        value = min(room, remaining)
+        weighted[key] += value
+        remaining -= value
     return weighted
 
 def _strict_score_breakdown(ai_result: Dict[str, Any], base_score: int) -> Dict[str, int]:
@@ -355,13 +347,20 @@ def validate_scorer_result(ai_result: Any) -> tuple[int, Dict[str, int]]:
 def _breakdown_total(breakdown: Dict[str, int]) -> int:
     return _clamp_score(sum(_safe_int(breakdown.get(k, 0), 0) for k in _SCORE_COMPONENTS))
 
-def _apply_component_delta(article: Dict[str, Any], key: str, delta: int) -> None:
+def _apply_component_delta(article: Dict[str, Any], key: str, delta: int) -> Optional[int]:
+    """Apply a delta to a component and return the actual change; never guess."""
     breakdown: Any = article.get("score_breakdown")
     if not isinstance(breakdown, dict) or key not in _SCORE_COMPONENTS:
-        return
-    breakdown[key] = _clamp_component(_safe_int(breakdown.get(key, 0), 0) + delta, _SCORE_COMPONENTS[key])
+        return None
+    current = breakdown.get(key)
+    maximum = _SCORE_COMPONENTS[key]
+    if type(current) is not int or not 0 <= current <= maximum:
+        return None
+    updated = _clamp_component(current + delta, maximum)
+    breakdown[key] = updated
     article["score_breakdown"] = breakdown
     article["score"] = _breakdown_total(breakdown)
+    return updated - current
 
 
 # ── PR-2: strict automotive eligibility gate ─────────────────────────────────

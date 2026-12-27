@@ -596,13 +596,28 @@ def _merge_keep_filled(existing: str, incoming: str) -> str:
     return existing or incoming
 
 
-def _merge_published_at(existing: str, incoming: str) -> str:
-    """Gercek yayin zamani: mevcut gecerli deger korunur, bossa/bozuksa yenilenir."""
+def _merge_published_at(existing: str, incoming: str, published_at_verified: bool = False) -> str:
+    """Only explicit publication evidence may replace an existing valid date."""
+    incoming_dt = _parse_iso(incoming)
+    if published_at_verified and incoming_dt is not None:
+        return incoming
     if _parse_iso(existing) is not None:
         return existing
-    if _parse_iso(incoming) is not None:
+    if incoming_dt is not None:
         return incoming
     return existing or incoming
+
+
+def _verified_published_at(article: dict[str, Any]) -> str:
+    """The existing published_at input alias carries explicit RSS/Atom evidence."""
+    value = _as_text(article.get("published_at"))
+    parsed = _parse_iso(value)
+    if parsed is None:
+        return ""
+    try:
+        return parsed.astimezone(timezone.utc).isoformat()
+    except (ValueError, OverflowError):
+        return ""
 
 
 def _merge_fetched_at(existing: str, incoming: str) -> str:
@@ -633,12 +648,16 @@ def _normalize_incoming(article: dict[str, Any], key: str) -> dict[str, Any]:
         source_name = "unknown"
         log(f"[NEWS_CACHE] Kaynak adi bos, fallback='unknown' atandi (key={key})", "WARNING")
 
+    verified_published = _verified_published_at(article)
+    fallback_published = _as_text(article.get("published"))
     incoming: dict[str, Any] = {
         "canonical_key": key,
         "title": str(article.get("title") or "").strip(),
         "url": raw_url,
         "source": source_name,
-        "published_at": str(article.get("published_at") or article.get("published") or "").strip(),
+        # published_at is explicit evidence only when supplied by the fetcher;
+        # the legacy published alias remains available for updated fallback.
+        "published_at": verified_published or fallback_published,
         "fetched_at": _utc_now_iso(),
         "text": real_text,
         "source_name": source_name,
@@ -721,13 +740,15 @@ def _merged_list(existing_values: Any, incoming_values: Any, normalizer) -> list
     return normalizer(combined)
 
 
-def merge_item(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+def merge_item(existing: dict[str, Any], incoming: dict[str, Any],
+               published_at_verified: Optional[bool] = None) -> dict[str, Any]:
     """Mevcut kayitla gelen kaydi guvenli sekilde birlestirir (zenginlestirme).
 
     Kurallar:
       - Bos gelen deger mevcut dolu degeri EZMEZ.
       - Icerik (text/summary) icin dolu ve daha zengin olan korunur.
       - fetched_at yeni alim zamani, published_at gercek yayin zamanidir.
+      - Yalnizca acik yayin tarihi mevcut gecerli tarihi duzeltir; fallback ezmez.
       - Listeler birlestirilir ve tekrarsiz tutulur; mevcut gorsel adaylari ve
         kaynak varyantlari kaybolmaz.
       - Semada tanimli olmayan mevcut alanlar da korunur (veri kaybi yok).
@@ -753,7 +774,9 @@ def merge_item(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, 
         if field == "fetched_at":
             merged[field] = _merge_fetched_at(old_value, new_value)
         elif field == "published_at":
-            merged[field] = _merge_published_at(old_value, new_value)
+            verified = (bool(_verified_published_at(incoming)) if published_at_verified is None
+                        else published_at_verified)
+            merged[field] = _merge_published_at(old_value, new_value, verified)
         elif field == "text" or field in _CONTENT_TEXT_FIELDS:
             merged[field] = _merge_text(old_value, new_value)
         else:
@@ -889,6 +912,7 @@ def _upsert_articles_locked(articles: list[dict[str, Any]],
         incoming = _normalize_incoming(art, existing_key)
         old_url = canonicalize_url(_as_text(existing.get("url")))
         new_url = canonicalize_url(_as_text(art.get("url") or art.get("link")))
+        same_url = bool(old_url and new_url and old_url == new_url)
         if old_url and new_url and old_url != new_url:
             variant = {
                 "url": _as_text(art.get("url") or art.get("link")),
@@ -898,7 +922,8 @@ def _upsert_articles_locked(articles: list[dict[str, Any]],
             incoming["source_variants"] = _LIST_NORMALIZERS["source_variants"](
                 [*(existing.get("source_variants") or []), variant]
             )
-        items[existing_key] = merge_item(existing, incoming)
+        verified = same_url and bool(_verified_published_at(art))
+        items[existing_key] = merge_item(existing, incoming, published_at_verified=verified)
         merged_count += 1
         skipped_dup += 1
 

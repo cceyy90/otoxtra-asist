@@ -1,4 +1,4 @@
-"""Shared 40/30 threshold policy and sanitizer boundary tests."""
+"""Shared 40/35 threshold policy and sanitizer boundary tests."""
 import unittest
 from unittest import mock
 
@@ -14,16 +14,16 @@ class ScoringPolicyTests(unittest.TestCase):
             {},
             {"thresholds": {}},
             {"thresholds": {"publish_score": 40}},
-            {"thresholds": {"slow_day_score": 30}},
-            {"thresholds": {"publish_score": "invalid", "slow_day_score": 30}},
+            {"thresholds": {"slow_day_score": 35}},
+            {"thresholds": {"publish_score": "invalid", "slow_day_score": 35}},
             {"thresholds": {"publish_score": 40, "slow_day_score": float("nan")}},
         )
         for config in cases:
             with self.subTest(config=config):
                 self.assertEqual(config_loader._sanitize_scoring(config), {
-                    "thresholds": {"publish_score": 40, "slow_day_score": 30}
+                    "thresholds": {"publish_score": 40, "slow_day_score": 35}
                 })
-                self.assertEqual(threshold_for_post_count(0, config), 30)
+                self.assertEqual(threshold_for_post_count(0, config), 35)
                 self.assertEqual(threshold_for_post_count(3, config), 40)
 
     def test_slow_day_cannot_exceed_publish_threshold(self):
@@ -35,11 +35,11 @@ class ScoringPolicyTests(unittest.TestCase):
         self.assertEqual(threshold_for_post_count(3, config), 40)
 
     def test_daily_count_boundaries_are_zero_to_two_then_three_plus(self):
-        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
-        self.assertEqual([threshold_for_post_count(n, config) for n in (0, 1, 2, 3, 4)], [30, 30, 30, 40, 40])
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
+        self.assertEqual([threshold_for_post_count(n, config) for n in (0, 1, 2, 3, 4)], [35, 35, 35, 40, 40])
 
     def test_invalid_or_unavailable_daily_count_uses_full_threshold(self):
-        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
         for count in (None, "0", True, 2.5, -1):
             with self.subTest(count=count):
                 self.assertEqual(threshold_for_post_count(count, config), 40)
@@ -54,8 +54,8 @@ class ScoringPolicyTests(unittest.TestCase):
     def test_missing_today_key_is_zero_posts_and_uses_slow_day_threshold(self):
         # Günlük sayaç sözlüğü geçerli ama bugünün anahtarı yoksa henüz paylaşım
         # yapılmamıştır: sayı 0 kabul edilir ve ilk paylaşım slow-day eşiğini
-        # (varsayılan 30) kullanır.
-        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        # (varsayılan 35) kullanır.
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
         today = "2026-12-21"
         with mock.patch.object(helpers, "get_today_str", return_value=today), \
              mock.patch.object(config_loader, "load_config", return_value=config):
@@ -70,11 +70,11 @@ class ScoringPolicyTests(unittest.TestCase):
                 with self.subTest(posted_data=posted_data), \
                      mock.patch.object(scorer_engine, "get_posted_news", return_value=posted_data), \
                      mock.patch.object(agent_publisher, "get_posted_news", return_value=posted_data):
-                    self.assertEqual(scorer_engine._get_active_threshold(), 30)
-                    self.assertEqual(agent_publisher._get_publish_threshold(), 30)
+                    self.assertEqual(scorer_engine._get_active_threshold(), 35)
+                    self.assertEqual(agent_publisher._get_publish_threshold(), 35)
 
     def test_unreadable_or_corrupt_daily_count_keeps_publish_score_fallback(self):
-        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
         today = "2026-12-21"
         with mock.patch.object(helpers, "get_today_str", return_value=today), \
              mock.patch.object(config_loader, "load_config", return_value=config):
@@ -101,9 +101,9 @@ class ScoringPolicyTests(unittest.TestCase):
 
         "Henüz paylaşım yok" (geçerli sözlükte bugünün anahtarı yok) ile
         "sayaç okunamadı" ayrı tutulmalıdır; aksi halde bozuk veri sessizce
-        slow-day eşiğine (30) düşer.
+        slow-day eşiğine (35) düşer.
         """
-        config = {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        config = {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
         today = "2026-12-21"
         with mock.patch.object(helpers, "get_today_str", return_value=today), \
              mock.patch.object(config_loader, "load_config", return_value=config):
@@ -124,8 +124,8 @@ class ScoringPolicyTests(unittest.TestCase):
                 with self.subTest(posted_data=posted_data), \
                      mock.patch.object(scorer_engine, "get_posted_news", return_value=posted_data), \
                      mock.patch.object(agent_publisher, "get_posted_news", return_value=posted_data):
-                    self.assertEqual(scorer_engine._get_active_threshold(), 30)
-                    self.assertEqual(agent_publisher._get_publish_threshold(), 30)
+                    self.assertEqual(scorer_engine._get_active_threshold(), 35)
+                    self.assertEqual(agent_publisher._get_publish_threshold(), 35)
 
     def test_get_posted_news_preserves_daily_counts_distinction(self):
         """get_posted_news() eksik/bozuk/geçerli-boş ayrımını ortadan kaldırmamalı."""
@@ -183,8 +183,8 @@ class ScoringPolicyTests(unittest.TestCase):
 
     def test_scorer_and_publisher_use_same_resolved_default_and_custom_thresholds(self):
         policies = (
-            ({"thresholds": {"publish_score": 40, "slow_day_score": 30}},
-             ((0, 30), (1, 30), (2, 30), (3, 40), (4, 40))),
+            ({"thresholds": {"publish_score": 40, "slow_day_score": 35}},
+             ((0, 35), (1, 35), (2, 35), (3, 40), (4, 40))),
             ({"thresholds": {"publish_score": 67, "slow_day_score": 38}},
              ((0, 38), (1, 38), (2, 38), (3, 67), (4, 67))),
         )

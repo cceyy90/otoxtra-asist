@@ -30,6 +30,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
+import feedparser
+
 # Testlerde instance saglik durumu diske (data/nitter_health.json) yazilmasin.
 os.environ.setdefault("NITTER_HEALTH_STATE", "false")
 
@@ -64,6 +66,180 @@ def _make_article(title: str, published_utc: datetime, link: str) -> dict:
         "link": link,
         "source_priority": "medium",
     }
+
+
+class TestPublicationDateEvidence(unittest.TestCase):
+    def test_missing_or_invalid_feed_date_never_uses_collection_time(self):
+        fallback = "2026-12-24T20:25:01.285308+03:00"
+        for entry in ({}, {"published": "invalid"}, {"published": 123},
+                      {"published_parsed": (9999, 99, 99, 99, 99, 99, 0, 1, 0)}):
+            with self.subTest(entry=entry):
+                self.assertEqual(agent_fetcher._extract_published_date(entry, fallback), "")
+
+    def test_valid_feed_or_updated_date_is_preserved(self):
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "2026-12-24T16:00:00+00:00",
+        }), "2026-12-24T16:00:00+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "invalid", "updated": "2026-12-24T16:00:00+00:00",
+        }), "2026-12-24T16:00:00+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": (2026, 12, 24, 16, 0, 0, 3, 358, 0),
+        }), "2026-12-24T16:00:00+00:00")
+
+    def test_invalid_parsed_calendar_fields_fall_back_to_updated_parsed(self):
+        valid = (2026, 12, 24, 16, 0, 0, 3, 358, 0)
+        invalids = ((0, 12, 24, 16, 0, 0), (2026, 0, 24, 16, 0, 0),
+                    (2026, 13, 24, 16, 0, 0), (2026, 2, 30, 16, 0, 0),
+                    (2026, 2, 29, 16, 0, 0), (2026, 12, 0, 16, 0, 0),
+                    (2026, 12, 24, 24, 0, 0), (2026, 12, 24, 16, 60, 0),
+                    (2026, 12, 24, 16, 0, 60), (2026, 12, 24, 16, 0, -1),
+                    (2026, 12, 24, 16, 0, True), (2026, 12, 24, 16, 0), "invalid")
+        for invalid in invalids:
+            with self.subTest(invalid=invalid):
+                self.assertEqual(agent_fetcher._extract_published_date({
+                    "published_parsed": invalid, "updated_parsed": valid,
+                }), "2026-12-24T16:00:00+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": invalids[3], "updated_parsed": invalids[4],
+            "published": "2026-12-24T18:00:00+03:00",
+        }), "2026-12-24T18:00:00+03:00")
+
+    def test_parsed_precedence_raw_validation_and_timezone(self):
+        published = (2026, 12, 24, 16, 0, 0, 3, 358, 0)
+        updated = (2026, 12, 24, 17, 0, 0, 3, 358, 0)
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": published, "updated_parsed": updated,
+            "published": "2026-12-24T19:00:00+03:00",
+        }), "2026-12-24T16:00:00+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": (2026, 3, 2, 10, 20, 0),
+            "published": "2026-02-30T10:20:00Z", "updated_parsed": updated,
+        }), "2026-12-24T17:00:00+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": (2026, 3, 2, 10, 20, 0),
+            "published": "2026-02-30T10:20:00Z",
+        }), "")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "2024-02-29T10:20:00+05:30",
+        }), "2024-02-29T10:20:00+05:30")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "Wed, 24 Dec 2025 10:20:00 PST",
+        }), "2025-12-24T10:20:00-08:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "Fri, 25 Dec 2026 10:30:00 +0300 (EET)",
+        }), "2026-12-25T10:30:00+03:00")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "06 Nov 89 08:49:37 GMT",
+        }), "2089-11-06T08:49:37+00:00")
+        self.assertEqual(agent_fetcher._extract_published_date(None), "")
+        for invalid in ("2026-02-29T10:20:00Z", "2026-13-01T10:20:00Z",
+                        "2026-12-24T24:00:00Z", "2026-12-24T10:60:00Z",
+                        "2026-12-24T10:20:60Z", "2026-12-24T10:20:00+0360",
+                        "2026-12", "2026", "invalid"):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(agent_fetcher._extract_published_date({"published": invalid}), "")
+
+    def test_valid_published_wins_over_updated_even_when_feedparser_timezone_is_wrong(self):
+        updated = "Fri, 25 Dec 2026 13:00:00 GMT"
+        updated_tuple = (2026, 12, 25, 13, 0, 0)
+        cases = (
+            ("Fri, 25 Dec 2026 10:30:00 TRT", (2026, 12, 25, 10, 30, 0),
+             "2026-12-25T10:30:00+03:00"),
+            ("2026-12-25T10:30:00+03:00", (2026, 12, 25, 7, 30, 0),
+             "2026-12-25T07:30:00+00:00"),
+        )
+        for raw, published_tuple, expected in cases:
+            for with_updated in (False, True):
+                with self.subTest(raw=raw, with_updated=with_updated):
+                    entry = {"published": raw, "published_parsed": published_tuple}
+                    if with_updated:
+                        entry.update(updated=updated, updated_parsed=updated_tuple)
+                    selected = agent_fetcher._extract_published_date(entry)
+                    self.assertEqual(selected, expected)
+                    self.assertEqual(datetime.fromisoformat(selected).astimezone(timezone.utc).isoformat(),
+                                     "2026-12-25T07:30:00+00:00")
+
+    def test_valid_updated_fallback_and_invalid_both_do_not_trust_normalized_tuples(self):
+        invalid_published = (2026, 3, 2, 10, 20, 0)  # feedparser normalizes Feb 30
+        invalid_updated = (2027, 1, 1, 10, 20, 0)  # feedparser normalizes month 13
+        updated = "Fri, 25 Dec 2026 10:30:00 TRT"
+        entry = {"published": "2026-02-30T10:20:00Z", "published_parsed": invalid_published,
+                 "updated": updated, "updated_parsed": (2026, 12, 25, 10, 30, 0)}
+        selected = agent_fetcher._extract_published_date(entry)
+        self.assertEqual(selected, "2026-12-25T10:30:00+03:00")
+        self.assertEqual(datetime.fromisoformat(selected).astimezone(timezone.utc),
+                         datetime(2026, 12, 25, 7, 30, tzinfo=timezone.utc))
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published": "2026-02-30T10:20:00Z", "published_parsed": invalid_published,
+            "updated": "2026-13-01T10:20:00Z", "updated_parsed": invalid_updated,
+        }, "2026-12-25T13:00:00+03:00"), "")
+        self.assertEqual(agent_fetcher._extract_published_date({
+            "published_parsed": (2026, 12, 25, 7, 30, 0),
+            "updated": "2026-12-25T13:00:00Z", "updated_parsed": (2026, 12, 25, 13, 0, 0),
+        }), "2026-12-25T07:30:00+00:00")
+
+    def test_feedparser_supported_timezone_formats_preserve_the_same_instant(self):
+        cases = (
+            ("Fri, 25 Dec 2026 10:30:00 UTC", 0, 10, 30),
+            ("Fri, 25 Dec 2026 10:30:00 GMT", 0, 10, 30),
+            ("2026-12-25T10:30:00Z", 0, 10, 30),
+            ("2026-12-25T10:30:00+03:00", 3, 7, 30),
+            ("Fri, 25 Dec 2026 10:30:00 +0300", 3, 7, 30),
+            ("2026-12-25T10:30:00-05:00", -5, 15, 30),
+            ("Fri, 25 Dec 2026 10:30:00 TRT", 3, 7, 30),
+            ("Fri, 25 Dec 2026 10:30:00 EET", 2, 8, 30),
+            ("Fri, 25 Dec 2026 10:30:00 PST", -8, 18, 30),
+            ("Fri, 25 Dec 2026 10:30:00 GMT+0300", 3, 7, 30),
+        )
+        for raw, hours, utc_hour, utc_minute in cases:
+            with self.subTest(raw=raw):
+                raw_only = agent_fetcher._extract_published_date({"published": raw})
+                self.assertEqual(datetime.fromisoformat(raw_only).utcoffset(), timedelta(hours=hours))
+                xml = (f'<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+                       f'<link>https://fixture.example/a</link><pubDate>{raw}</pubDate>'
+                       '</item></channel></rss>')
+                parsed = feedparser.parse(xml)
+                self.assertFalse(parsed.bozo)
+                selected = agent_fetcher._extract_published_date(parsed.entries[0])
+                self.assertEqual(datetime.fromisoformat(selected).astimezone(timezone.utc),
+                                 datetime(2026, 12, 25, utc_hour, utc_minute, tzinfo=timezone.utc))
+
+    def test_publication_evidence_distinguishes_published_from_updated_fallback(self):
+        published = "Fri, 25 Dec 2026 10:30:00 TRT"
+        updated = "Fri, 25 Dec 2026 13:00:00 GMT"
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": published, "published_parsed": (2026, 12, 25, 10, 30, 0),
+            "updated": updated, "updated_parsed": (2026, 12, 25, 13, 0, 0),
+        }), ("2026-12-25T10:30:00+03:00", "2026-12-25T07:30:00+00:00"))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": "2026-02-30T10:20:00Z", "published_parsed": (2026, 3, 2, 10, 20, 0),
+            "updated": updated, "updated_parsed": (2026, 12, 25, 13, 0, 0),
+        }), ("2026-12-25T13:00:00+00:00", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "updated": updated, "updated_parsed": (2026, 12, 25, 13, 0, 0),
+        }), ("2026-12-25T13:00:00+00:00", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published_parsed": (2026, 12, 25, 7, 30, 0),
+        }), ("2026-12-25T07:30:00+00:00", "2026-12-25T07:30:00+00:00"))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "updated_parsed": (2026, 12, 25, 13, 0, 0),
+        }), ("2026-12-25T13:00:00+00:00", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": "2026-02-30T10:20:00Z", "updated": "2026-13-01T10:20:00Z",
+        }), ("", ""))
+
+    def test_feedparser_updated_only_is_not_explicit_published_evidence(self):
+        xml = ('<feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><id>urn:t</id>'
+               '<updated>2026-12-25T12:00:00Z</updated><entry><title>A</title><id>urn:a</id>'
+               '<updated>2026-12-25T13:00:00Z</updated></entry></feed>')
+        parsed = feedparser.parse(xml)
+        self.assertFalse(parsed.bozo)
+        entry = parsed.entries[0]
+        self.assertNotIn("published", entry.keys())
+        self.assertNotIn("published_parsed", entry.keys())
+        self.assertEqual(agent_fetcher._feed_publication_dates(entry),
+                         ("2026-12-25T13:00:00+00:00", ""))
 
 
 class TestSmartCutoffAnchor(unittest.TestCase):

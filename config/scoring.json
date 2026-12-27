@@ -1,6 +1,6 @@
 {
   "thresholds": {
     "publish_score": 40,
-    "slow_day_score": 30
+    "slow_day_score": 35
   }
 }

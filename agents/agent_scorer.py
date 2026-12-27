@@ -42,10 +42,13 @@ def _build_success_output(best_article: dict, meta: dict) -> dict:
     return {
         "selected_article": best_article,
         "score": best_article.get("score", 0),
+        "base_ai_score": best_article.get("base_ai_score"),
         "title": best_article.get("title", ""),
         "trend_count": best_article.get("trend_count", 1),
         "trend_bonus": best_article.get("trend_bonus", 0),
+        "trend_bonus_applied": best_article.get("trend_bonus_applied"),
         "freshness_bonus": best_article.get("freshness_bonus", 0),
+        "freshness_bonus_applied": best_article.get("freshness_bonus_applied"),
         "score_breakdown": best_article.get("score_breakdown", {}),
         "score_reason": best_article.get("score_reason", "unknown"),
         "score_explanation": best_article.get("score_explanation", ""),

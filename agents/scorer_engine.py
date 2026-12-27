@@ -4,16 +4,16 @@ v1.2: DRY prensibi - Tarih işlemleri merkezi helpers'tan çekiliyor.
 """
 import json
 import time
-import unicodedata
 from typing import Optional, Tuple
 
+from agents.scorer_contract import _match_strict_scorer_results_to_articles, _normalize_scorer_title
 from core.ai_client import ask_ai, parse_ai_json
 from core.config_loader import load_config
 from core.helpers import get_posted_news, get_today_post_count, get_turkey_now, _parse_dt_safe, _safe_int
 from core.logger import log
 from core.scoring_policy import active_threshold
 from agents.scorer_helpers import (
-    BATCH_DELAY_SECONDS, BATCH_SIZE, FRESHNESS_OLD_MALUS, FRESHNESS_TIERS,
+    BATCH_DELAY_SECONDS, BATCH_SIZE, FRESHNESS_OLD_MALUS, FRESHNESS_POSITIVE_CAP, FRESHNESS_TIERS,
     GATE_RESERVED_FIELDS, TREND_BONUS_CAP,
     _JSON_REPAIR_APPEND, _SCORER_MAX_TOKENS, _STRICT_SCALE_APPEND,
     _apply_component_delta, _breakdown_total, _clamp_score,
@@ -27,6 +27,23 @@ from agents.scorer_helpers import (
 # ═══════════════════════════════════════════════════════════════════════════════
 # OTOMOTİV UYGUNLUK KAPISI
 # ═══════════════════════════════════════════════════════════════════════════════
+
+_TREND_BONUS_INPUT_FIELD = "_scorer_trend_bonus_input"
+
+
+def _reset_scoring_fields(article: dict) -> None:
+    """Reset a new scoring run without treating the prior effective trend as input."""
+    state = article.pop(_TREND_BONUS_INPUT_FIELD, None)
+    if isinstance(state, dict) and article.get("trend_bonus") == state.get("effective"):
+        incoming = state.get("incoming")
+        if incoming is None:
+            article.pop("trend_bonus", None)
+        else:
+            article["trend_bonus"] = incoming
+    for field in ("score_valid", "base_ai_score", "score", "score_breakdown", "score_reason", "score_explanation",
+                  "freshness_bonus", "freshness_bonus_applied", "trend_bonus_raw", "trend_bonus_applied"):
+        article.pop(field, None)
+
 
 def _gate_min_summary_length() -> int:
     settings = load_config("settings")
@@ -93,10 +110,7 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
             article.pop(field, None)
         # Score fields can be inherited from an old cache entry; they cannot
         # substitute for this run's gate and score decisions.
-        for field in ("score_valid", "base_ai_score", "score", "score_breakdown",
-                      "score_reason", "score_explanation", "freshness_bonus",
-                      "trend_bonus_raw"):
-            article.pop(field, None)
+        _reset_scoring_fields(article)
         prepared_article = prepare_gate_article(article, min_length)
         if not prepared_article["source_text"]:
             # Kalite kaynaklı eleme: kaynak metni yok, çok kısa veya boilerplate.
@@ -235,59 +249,6 @@ def run_automotive_gate(articles: list) -> tuple[list, dict]:
 # BATCH PUANLAMA & AI İLETİŞİMİ
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _match_strict_scorer_results_to_articles(ai_results: list, articles: list) -> list:
-    """Match exact request IDs, then enforce unique order and exact titles."""
-    expected_by_id = {}
-    duplicate_expected_ids = set()
-    for expected_order, article in enumerate(articles, start=1):
-        if not isinstance(article, dict):
-            continue
-        request_id = article.get("gate_request_id")
-        if not isinstance(request_id, str) or not request_id.strip():
-            continue
-        if request_id in expected_by_id:
-            duplicate_expected_ids.add(request_id)
-        else:
-            expected_by_id[request_id] = (expected_order, article)
-    for request_id in duplicate_expected_ids:
-        expected_by_id.pop(request_id, None)
-
-    rows_by_id = {}
-    rows_by_order = {}
-    for result in ai_results:
-        if not isinstance(result, dict):
-            continue
-        order = result.get("sira")
-        if type(order) is int and 1 <= order <= len(articles):
-            rows_by_order.setdefault(order, []).append(result)
-        request_id = result.get("request_id")
-        if isinstance(request_id, str) and request_id in expected_by_id:
-            rows_by_id.setdefault(request_id, []).append(result)
-
-    def normalize_exact_title(value: str) -> str:
-        normalized = unicodedata.normalize("NFC", value)
-        normalized = normalized.replace("I", "ı").replace("İ", "i").lower().replace("i\u0307", "i")
-        return " ".join(normalized.split())
-
-    matched = []
-    for request_id, (expected_order, article) in expected_by_id.items():
-        rows = rows_by_id.get(request_id, [])
-        if len(rows) != 1 or len(rows_by_order.get(expected_order, [])) != 1:
-            continue
-        result = rows[0]
-        order = result.get("sira")
-        if type(order) is not int or order != expected_order:
-            continue
-        returned_title = result.get("baslik")
-        expected_title = article.get("title", "")
-        if not isinstance(returned_title, str) or not isinstance(expected_title, str):
-            continue
-        if normalize_exact_title(returned_title) != normalize_exact_title(expected_title):
-            continue
-        matched.append((result, article))
-    return matched
-
-
 def _score_batch_once(
     batch: list, prompt: str, batch_num: int
 ) -> tuple[Optional[list], str]:
@@ -411,6 +372,7 @@ def run_viral_scoring(articles: list) -> list:
         return []
 
     for article in eligible_articles:
+        _reset_scoring_fields(article)
         article["score_valid"] = False
 
     scorer_prompt = load_config("prompts").get("viral_scorer", "")
@@ -567,7 +529,7 @@ def _calculate_freshness_bonus(published_str: str) -> int:
 
     for max_hours, bonus in FRESHNESS_TIERS:
         if age_hours < max_hours:
-            return bonus
+            return min(FRESHNESS_POSITIVE_CAP, bonus)
 
     return FRESHNESS_OLD_MALUS
 
@@ -583,14 +545,20 @@ def _valid_scored_articles(scored_articles: list) -> list:
         and 0 <= article.get("score") <= 100
     ]
 
+def _bonus_already_applied(article: dict, applied_key: str, nominal_key: str) -> bool:
+    return applied_key in article and type(article.get(nominal_key)) is int
+
+
 def apply_freshness_bonus(scored_articles: list) -> list:
     valid_articles = _valid_scored_articles(scored_articles)
     if not valid_articles:
         return []
     for article in valid_articles:
+        if _bonus_already_applied(article, "freshness_bonus_applied", "freshness_bonus"):
+            continue
         bonus = _calculate_freshness_bonus(article.get("published", ""))
         article["freshness_bonus"] = bonus
-        _apply_component_delta(article, "guncellik", bonus)
+        article["freshness_bonus_applied"] = _apply_component_delta(article, "guncellik", bonus)
         if not isinstance(article.get("score_breakdown"), dict):
             article["score"] = _clamp_score(article.get("score", 0) + bonus)
     valid_articles.sort(key=lambda x: x.get("score", 0), reverse=True)
@@ -620,6 +588,9 @@ def apply_trend_bonus(scored_articles: list) -> list:
     if not scored_articles:
         return []
     for article in scored_articles:
+        if (_TREND_BONUS_INPUT_FIELD in article
+                or _bonus_already_applied(article, "trend_bonus_applied", "trend_bonus_raw")):
+            continue
         ai_score = _safe_int(article.get("score", 0), 0)
         trend_count = _safe_int(article.get("trend_count", 1), 1)
         incoming_trend_bonus = _safe_int(article.get("trend_bonus", 0), 0)
@@ -636,8 +607,9 @@ def apply_trend_bonus(scored_articles: list) -> list:
 
         article["trend_count"] = trend_count
         article["trend_bonus_raw"] = raw_trend_bonus
+        article[_TREND_BONUS_INPUT_FIELD] = {"incoming": article.get("trend_bonus"), "effective": effective_bonus}
         article["trend_bonus"] = effective_bonus
-        _apply_component_delta(article, "gundem_gucu", effective_bonus)
+        article["trend_bonus_applied"] = _apply_component_delta(article, "gundem_gucu", effective_bonus)
         if not isinstance(article.get("score_breakdown"), dict):
             article["score"] = _clamp_score(ai_score + effective_bonus)
 
@@ -651,11 +623,24 @@ def _get_active_threshold() -> int:
         today_post_count = None
     return active_threshold(today_post_count)
 
+def _is_threshold_eligible(article: dict, threshold: int) -> bool:
+    """F2: final score and base plus realized trend must both meet the threshold."""
+    score = article.get("score")
+    base = article.get("base_ai_score")
+    trend_applied = article.get("trend_bonus_applied")
+    return (
+        type(score) is int and 0 <= score <= 100 and score >= threshold
+        and type(base) is int and 0 <= base <= 100
+        and type(trend_applied) is int and 0 <= trend_applied <= TREND_BONUS_CAP
+        and base + trend_applied >= threshold
+    )
+
+
 def apply_thresholds(scored_articles: list) -> list:
     if not scored_articles:
         return []
     threshold = _get_active_threshold()
-    return [a for a in _valid_scored_articles(scored_articles) if a.get("score", 0) >= threshold]
+    return [a for a in _valid_scored_articles(scored_articles) if _is_threshold_eligible(a, threshold)]
 
 def _log_score_breakdown(scored_articles: list, threshold: int) -> None:
     if not _is_score_breakdown_enabled():
@@ -666,14 +651,17 @@ def _log_score_breakdown(scored_articles: list, threshold: int) -> None:
     log("=== SCORE BREAKDOWN (TOP 5) ===", "INFO")
     for idx, article in enumerate(scored_articles[:5], start=1):
         title = (article.get("title", "") or "")[:90]
-        base_ai = _safe_int(article.get("base_ai_score", article.get("score", 0)), 0)
-        freshness = _safe_int(article.get("freshness_bonus", 0), 0)
-        trend_eff = _safe_int(article.get("trend_bonus", 0), 0)
-        trend_raw = _safe_int(article.get("trend_bonus_raw", 0), 0)
+        base_ai = article.get("base_ai_score")
+        freshness = article.get("freshness_bonus")
+        freshness_applied = article.get("freshness_bonus_applied")
+        trend_eff = article.get("trend_bonus")
+        trend_applied = article.get("trend_bonus_applied")
+        trend_raw = article.get("trend_bonus_raw")
         final_score = _safe_int(article.get("score", 0), 0)
         trend_count = _safe_int(article.get("trend_count", 1), 1)
         log(
-            f"[SCORER] {idx}) score={final_score} (base={base_ai} + fresh={freshness} + trend={trend_eff}/{trend_raw}) "
+            f"[SCORER] {idx}) score={final_score} (base={base_ai} + fresh={freshness}/{freshness_applied} "
+            f"+ trend={trend_eff}/{trend_applied}/{trend_raw}) "
             f"trend_count={trend_count} threshold={threshold} | {title}",
             "INFO",
         )
@@ -769,7 +757,7 @@ def filter_and_score(articles: list) -> Tuple[Optional[dict], dict]:
         for a in top_articles
     ]
 
-    above_threshold = [a for a in scored if a.get("score", 0) >= threshold]
+    above_threshold = [a for a in scored if _is_threshold_eligible(a, threshold)]
     if not above_threshold:
         top = scored[0] if scored else {}
         return None, {

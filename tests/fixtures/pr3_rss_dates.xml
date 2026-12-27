@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>PR-3 RSS date fixture</title>
+    <link>https://fixture.example/rss</link>
+    <description>Offline RSS date validation; no live feed.</description>
+    <item>
+      <title>Toyota launches a city vehicle</title>
+      <link>https://fixture.example/rss/valid-rfc</link>
+      <description>Official Toyota city vehicle announcement with specifications.</description>
+      <pubDate>Fri, 25 Dec 2026 10:30:00 +0300</pubDate>
+    </item>
+    <item>
+      <title>Honda reveals a new battery design</title>
+      <link>https://fixture.example/rss/valid-iso</link>
+      <description>Honda describes its new battery design for electric cars.</description>
+      <pubDate>2026-12-25T07:15:00-04:00</pubDate>
+    </item>
+    <item>
+      <title>Volvo reports a safety update</title>
+      <link>https://fixture.example/rss/missing</link>
+      <description>Volvo reports a safety update without a publication timestamp.</description>
+    </item>
+    <item>
+      <title>BMW publishes a factory statement</title>
+      <link>https://fixture.example/rss/malformed</link>
+      <description>BMW publishes a factory statement with an unusable timestamp.</description>
+      <pubDate>not a date</pubDate>
+    </item>
+    <item>
+      <title>Renault announces a charging partnership</title>
+      <link>https://fixture.example/rss/invalid-calendar</link>
+      <description>Renault announces a partnership for public charging stations.</description>
+      <pubDate>2026-02-30T10:20:00Z</pubDate>
+    </item>
+    <item>
+      <title>Ford shares an engine report</title>
+      <link>https://fixture.example/rss/invalid-rfc</link>
+      <description>Ford shares an engine report with an invalid leap date.</description>
+      <pubDate>Sun, 29 Feb 2026 10:20:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Kia releases a delivery schedule</title>
+      <link>https://fixture.example/rss/invalid-hour</link>
+      <description>Kia releases a delivery schedule with an invalid clock hour.</description>
+      <pubDate>2026-12-25T24:30:00Z</pubDate>
+    </item>
+    <item>
+      <title>Fiat publishes an older production note</title>
+      <link>https://fixture.example/rss/old</link>
+      <description>Fiat publishes a production note from the previous day.</description>
+      <pubDate>2026-12-24T18:00:00Z</pubDate>
+    </item>
+    <item>
+      <title>Subaru publishes a Turkey time update</title>
+      <link>https://fixture.example/rss/trt</link>
+      <description>Subaru provides a publication with a named Turkish timezone.</description>
+      <pubDate>Fri, 25 Dec 2026 10:30:00 TRT</pubDate>
+    </item>
+    <item>
+      <title>Lexus publishes a Turkey time priority update</title>
+      <link>https://fixture.example/rss/trt-priority</link>
+      <description>Lexus provides a publication and later update with explicit timezones.</description>
+      <pubDate>Fri, 25 Dec 2026 10:30:00 TRT</pubDate>
+      <atom:updated>Fri, 25 Dec 2026 13:00:00 GMT</atom:updated>
+    </item>
+    <item>
+      <link>https://fixture.example/rss/no-title</link>
+      <description>This entry must not count because it has no title.</description>
+      <pubDate>2026-12-25T10:00:00Z</pubDate>
+    </item>
+    <item>
+      <title>Peugeot entry without a link</title>
+      <description>This entry must not count because it has no link.</description>
+      <pubDate>2026-12-25T10:00:00Z</pubDate>
+    </item>
+  </channel>
+</rss>

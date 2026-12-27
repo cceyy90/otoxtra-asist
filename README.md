@@ -1,6 +1,6 @@
 # 🚗 otoXtra Bot
 
-Detaylar için → [SCHEMA.md](SCHEMA.md)
+Detaylar için → [SCHEMA.md](SCHEMA.md) · PR-3 skor ve çevrimdışı A/B/C → [docs/PR3_SCORING.md](docs/PR3_SCORING.md)
 
 ## Çalışma şekli
 - Bot **kendi sunucumuzda** çalışır. Ana haber toplayıcı (`otoxtra-golge.timer` → `sunucu/golge_topla.sh` → `python -m core.shadow_collector`) gündüz ~90 dakika, gece 150 dakika ritmiyle 19 kaynağı tarayarak haber havuzunu (`data/news_cache.json`) günceller. Saatlik zamanlayıcı (`otoxtra.timer`) her saat başı `sunucu/calistir.sh` ile `python -m core.runner` komutunu çağırır; runner sadece `config/settings.json` → `posting.target_hours_tr` saatlerinde çalışır ve kaynakları ağdan tekrar çekmeden doğrudan haber havuzundan okur. Kod otomatik güncellenmez; güncelleme yalnızca Telegram `/guncelle` ile manuel yapılır.
