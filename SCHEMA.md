@@ -51,6 +51,7 @@ otoXtra-bot/
 │   ├── fetcher_scrape.py             ← v8.0 — Makale sayfası HTML tarama ve metin çıkarma
 │   │
 │   ├── agent_scorer.py               ← v6.0 — YZ viral puanlama (ANA KÖPRÜ)
+│   ├── scorer_contract.py            ← PR-3 — Üretim ve offline replay için ortak C/batch/başlık sözleşmesi
 │   ├── scorer_helpers.py             ← v6.0 — AI cevaplarını makalelerle eşleştirme, puan dökümü
 │   ├── scorer_engine.py              ← v6.0 — Batch puanlama motoru, tazelik/trend bonus hesaplama
 │   │
@@ -115,10 +116,10 @@ python -m core.orchestrator
          │   ├─ scorer_engine.py ile Haberleri 8'lik gruplar (batch) halinde YZ'ye gönder
          │   ├─ scorer_helpers.py ile AI yanıtlarını makalelerle eşleştir
          │   ├─ Viral puanlama: 0-100 arası tam sayı
-         │   ├─ Tazelik bonusu eklenir (1-10 puan arası, saate göre)
+         │   ├─ Tazelik bonusu eklenir (+4/+1/-4; nominal ve gerçek katkı ayrı)
          │   ├─ Trend bonusu eklenir (aynı konudan birden fazla kaynak varsa)
-         │   ├─ Eşiğin altındaki haberler elenir (publish_score / slow_day_score)
-         │   └─ Çıktı: pipeline.json → stages.score.output.articles[] (puanlı)
+         │   ├─ F2: final ve base + gerçek trend eşiği birlikte sağlamalı
+         │   └─ Çıktı: selected_article, top_articles, cooldown_candidates (puanlı)
          │
          ├─ 3. WRITE — agent_writer.py
          │   ├─ En yüksek puanlı haber seçilir
@@ -314,8 +315,8 @@ Hata sınıflandırması:
 ```jsonc
 {
   "thresholds": {
-    "publish_score": 35,    // Normal günde bu puanın üstündeki haberler paylaşılır
-    "slow_day_score": 25    // Günde 2'den az paylaşım varsa bu düşük eşik kullanılır
+    "publish_score": 40,    // Normal eşik; eşitlik geçerlidir
+    "slow_day_score": 35    // Doğrulanmış 0–2 paylaşımda kullanılır; >=3 normal
   }
 }
 ```
@@ -638,7 +639,7 @@ TEST_MODE=true                  → Filtreleri gevşetir, beklemeleri kapatır
 ---
 ### agents/ Modül Ailesi — SCORER (v6.0)
 **Ana Dosya:** `agent_scorer.py` (Köprü)
-**Alt Modüller:** `scorer_helpers.py`, `scorer_engine.py`
+**Alt Modüller:** `scorer_contract.py`, `scorer_helpers.py`, `scorer_engine.py`
 **Görev:** Haberleri YZ ile 0-100 arasında puanlar, tazelik ve trend bonusu ekler.
 **Kritik sabitler:**
 ```python
@@ -647,37 +648,60 @@ BATCH_DELAY_SECONDS = 3     # Batch'ler arası bekleme
 _SCORER_MAX_TOKENS = 4000   # Puanlama için token limiti
 CROSS_VALIDATE_THRESHOLD = 0.35  # Sıra eşleşmesi onayı için başlık benzerlik eşiği
 ```
-**Tazelik bonusu:**
+**C temel kriterleri (toplam 100):** `guncellik 15`, `etkilesim_potansiyeli 20`,
+`benzersizlik 25`, `gundem_gucu 25`, `paylasilabilirlik 15`. YZ bu beş kriteri ayrı
+puanlar; `puan`/`base_ai_score` yalnızca toplamdır. Tazelik ve trend YZ tarafından
+eklenmez. Detay yoksa geçmişe dönük oransal dağılım C ağırlıklarını kullanır ve
+0–100 aralığında toplamı korur; mevcut A kayıtları sessizce C'ye çevrilmez.
+
+**Tazelik bonusu (F1):**
 ```
-0-1 saat  → +10 puan
-1-3 saat  → +7 puan
-3-6 saat  → +4 puan
-6-12 saat → +1 puan
-12+ saat  → -4 puan
+0 <= yaş < 1 saat  → +4 puan
+1 <= yaş < 3 saat  → +4 puan
+3 <= yaş < 6 saat  → +4 puan
+6 <= yaş < 12 saat → +1 puan
+yaş >= 12 saat     → -4 puan
+geçersiz/gelecek   → 0
 ```
+`freshness_bonus` nominaldir; `freshness_bonus_applied` gerçek `guncellik` değişimidir
+(0–15 sınırı). RSS'te kaynak tarihi yok/bozuksa toplama zamanı yayın tarihi yapılmaz.
+
 **Trend bonusu (aynı konudan birden fazla kaynak):**
 ```
-5+ kaynak → +15 puan
-3+ kaynak → +10 puan
-2  kaynak → +5 puan
-Maksimum trend bonusu: +18 puan (TREND_BONUS_CAP)
+6+ kaynak → 12; 5+ → 10; 4+ → 8; 3+ → 6; 2+ → 3; aksi 0
+raw = min(18, max(fetcher trend_bonus, count mapping) + source priority)
+priority: high 2, medium 1, low/unknown 0
+nominal = round(raw * confidence); confidence: score <20 .6, <55 .85, aksi 1
+summary.strip() uzunluğu <25 ise nominal = max(0, nominal - 2)
 ```
+Confidence, tazelik sonrası final skorla hesaplanır. `trend_bonus` nominaldir;
+`trend_bonus_applied` yalnızca `gundem_gucu` bileşenindeki gerçek pozitif artıştır
+(0–25 sınırı); `trend_bonus_raw` ham değerdir. F2, nominal trendi kullanmaz.
+
+**F2 ve eşik:** `score >= T` **ve** `base_ai_score + trend_bonus_applied >= T`.
+Eşitlik geçerlidir; eksik/geçersiz base veya gerçek trend fail-closed'dur. Negatif
+tazelik final skoru düşürmeye devam eder. Varsayılan normal 40, sakin gün 35;
+0–2 doğrulanmış paylaşım sakin, >=3 normal, bozuk/okunamayan sayaç normaldır.
+Scorer ve publisher eşiği bağımsız değerlendirir; aradaki yarış korunur. Top3,
+F2 öncesi tüm geçerli skorları kullanır; cooldown da F2'den bağımsızdır.
+
 **Eşleşme algoritması (AI yanıtı ↔ makale):**
-1. `_match_by_order()` → `sira` alanı ile sıra eşleşmesi
-2. `_match_by_exact_title()` → Tam başlık eşleşmesi
-3. `_match_by_fuzzy_title()` → Bulanık başlık eşleşmesi (threshold=0.50)
+1. `request_id` tam eşleşmesi zorunlu; başka makaleye aktarılmaz.
+2. `sira` batch içinde tek ve tam sayı olmalı; başlık normalize edilmiş tam eşleşme.
+3. Eşleşmeyen yanıt için mevcut JSON onarımı; 1–10 ölçeği yalnızca retry ile düzeltilir.
 **Puan alanları (AI'dan beklenen JSON):**
 ```json
 {
+  "request_id": "pr2-000001",
   "sira": 1,
   "baslik": "Tam haber başlığı",
   "puan": 72,
   "gerekce": "Kısa Türkçe gerekçe",
   "detay": {
-    "guncellik": 18,
-    "etkilesim_potansiyeli": 20,
-    "benzersizlik": 14,
-    "gundem_gucu": 12,
+    "guncellik": 12,
+    "etkilesim_potansiyeli": 14,
+    "benzersizlik": 18,
+    "gundem_gucu": 20,
     "paylasilabilirlik": 8
   }
 }
@@ -947,7 +971,7 @@ IMAGE_TEST_MODE       → agent_image: Sadece test kartı üretir, gerçek görs
 | Ne Yapmak İstiyorsun            | Hangi Dosya    | Ne Değiştir                     |
 |---------------------------------|----------------|---------------------------------|
 | Günlük post sayısını artır      | settings.json  | posting.max_daily_posts         |
-| Puan eşiğini düşür              | scoring.json   | thresholds.publish_score (35→20) |
+| Puan eşiğini düşür              | scoring.json   | thresholds.publish_score (40→35) |
 | Yeni RSS kaynağı ekle           | sources.json   | feeds[] dizisine yeni obje ekle |
 | Nitter kaynağı ekle             | sources.json   | url = "https://nitter.kareem.one/kullanici/rss" |
 | Nitter instance havuzunu güncelle | settings.json | posting.nitter_instances (ölü instance'ları değiştir) |
@@ -982,7 +1006,7 @@ Token süresi    → FB_ACCESS_TOKEN 60 günde bir yenilenmeli! Takvime hatırla
 | Sorun                          | Çözüm                                                             |
 |--------------------------------|-------------------------------------------------------------------|
 | Facebook'a paylaşmıyor         | FB_ACCESS_TOKEN süresi dolmuş → yenile (60 günde bir!)           |
-| Hiç haber paylaşmıyor          | scoring.json → publish_score değerini düşür (35→20)              |
+| Hiç haber paylaşmıyor          | scoring.json → publish_score değerini düşür (40→35)              |
 | Çok fazla paylaşıyor           | settings.json → max_daily_posts değerini düşür                   |
 | Bot hiç çalışmıyor             | logs/otoxtra.log'a bak; `systemctl list-timers 'otoxtra*'` ile zamanlayıcı çalışıyor mu? Saat posting.target_hours_tr içinde mi? |
 | Görsel gelmiyor                | image_nitter.py instance failover + FxTwitter API deniyor, Nitter boş dönüyorsa x.com scrape |
@@ -1005,17 +1029,17 @@ Keyword filtresi                : VAR (include + exclude)
 Zaman filtresi                  : VAR (max_article_age_hours)
 Tekrar kontrolü                 : VAR (URL + başlık benzerliği + topic fingerprint)
 Konu parmak izi                 : VAR (stop-word temizlenmiş anahtar kümesi)
-Trend dedektörü                 : VAR (+5/10/15 puan, maks +18)
+Trend dedektörü                 : VAR (fetcher 5/10/15; scorer 3/6/8/10/12, ham maks +18)
 YZ puanlama                     : VAR (0-100, batch=8, Gemini birincil)
 YZ fallback zinciri             : VAR (Gemini 5 model → Groq 3 model → OpenRouter → HF)
 YZ Türkçe kalite kontrolü       : VAR (İngilizce oran, yabancı alfabe, uzunluk, satır)
-Tazelik bonusu                  : VAR (+10/+7/+4/+1/-4 puan, saate göre)
+Tazelik bonusu                  : VAR (+4/+4/+4/+1/-4 puan, saate göre)
 Facebook tek görsel paylaşımı   : VAR (Graph API v25.0)
 Facebook çoklu görsel            : VAR (kodda duruyor, MAX_IMAGES_PER_NEWS=1 ile kapalı)
 Facebook text-only paylaşımı    : VAR (görsel bulunamazsa)
 Logo watermark                  : VAR (pozisyon/boyut/opaklık ayarlanabilir)
 Günlük limit                    : VAR (max_daily_posts)
-Sakin gün modu                  : VAR (slow_day_score: günde <2 paylaşım varsa daha düşük eşik)
+Sakin gün modu                  : VAR (slow_day_score 35: 0–2 paylaşım; >=3 veya okunamazsa 40)
 Rastgele bekleme/atlama         : VAR (random_delay_max_minutes)
 Geçmiş temizlik                 : VAR (30 gün — 30 günden eski kayıtlar silinir)
 Haftalık rapor (Telegram)       : VAR (Pazartesi otomatik, actions/shares/errors/skips)

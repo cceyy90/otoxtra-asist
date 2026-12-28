@@ -10,10 +10,10 @@ from agents import agent_scorer, scorer_engine
 
 PRODUCT_TEXT = "Toyota announced the new model after publishing its official price for buyers."
 BREAKDOWN_72 = {
-    "guncellik": 18,
-    "etkilesim_potansiyeli": 20,
-    "benzersizlik": 14,
-    "gundem_gucu": 12,
+    "guncellik": 12,
+    "etkilesim_potansiyeli": 14,
+    "benzersizlik": 18,
+    "gundem_gucu": 20,
     "paylasilabilirlik": 8,
 }
 
@@ -63,7 +63,7 @@ def _config(name):
             "viral_scorer": "mock scorer",
         }
     if name == "scoring":
-        return {"thresholds": {"publish_score": 40, "slow_day_score": 30}}
+        return {"thresholds": {"publish_score": 40, "slow_day_score": 35}}
     return {}
 
 
@@ -85,9 +85,11 @@ class ScorerEngineGateTests(unittest.TestCase):
 
         self.assertIs(selected, first)
         self.assertEqual(selected["base_ai_score"], 72)
-        self.assertEqual(selected["score"], 81)
-        self.assertEqual(selected["freshness_bonus"], 10)
+        self.assertEqual(selected["score"], 80)
+        self.assertEqual(selected["freshness_bonus"], 4)
+        self.assertEqual(selected["freshness_bonus_applied"], 3)
         self.assertEqual(selected["trend_bonus"], 7)
+        self.assertEqual(selected["trend_bonus_applied"], 5)
         self.assertTrue(selected["gate_passed"] is True)
         self.assertEqual(meta["gate_summary"]["eligible"], 1)
         self.assertEqual(meta["gate_summary"]["ineligible"], 1)
@@ -196,8 +198,8 @@ class ScorerEngineGateTests(unittest.TestCase):
             _scorer_row(2, second["title"], 5, five_breakdown, request_id="gate-2"),
         ])
         strict = json.dumps([_scorer_row(1, second["title"], 80, {
-            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-            "gundem_gucu": 15, "paylasilabilirlik": 10,
+            "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+            "gundem_gucu": 20, "paylasilabilirlik": 10,
         }, request_id="gate-2")])
         with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
              mock.patch.object(scorer_engine, "ask_ai", side_effect=[initial, strict]) as ask, \
@@ -234,8 +236,8 @@ class ScorerEngineGateTests(unittest.TestCase):
             second["title"],
             80,
             {
-                "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-                "gundem_gucu": 15, "paylasilabilirlik": 10,
+                "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+                "gundem_gucu": 20, "paylasilabilirlik": 10,
             },
             request_id="gate-1",
         )])
@@ -264,8 +266,8 @@ class ScorerEngineGateTests(unittest.TestCase):
             "gundem_gucu": 1, "paylasilabilirlik": 1,
         }
         full_scale_breakdown = {
-            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-            "gundem_gucu": 15, "paylasilabilirlik": 10,
+            "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+            "gundem_gucu": 20, "paylasilabilirlik": 10,
         }
         initial = json.dumps([
             _scorer_row(1, first["title"], 8, ten_scale_breakdown, request_id="gate-1"),
@@ -293,8 +295,8 @@ class ScorerEngineGateTests(unittest.TestCase):
         second = _article(2, title="Full retry article", gate_passed=True, gate_request_id="gate-2")
         zero_breakdown = {key: 0 for key in BREAKDOWN_72}
         full_scale_breakdown = {
-            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-            "gundem_gucu": 15, "paylasilabilirlik": 10,
+            "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+            "gundem_gucu": 20, "paylasilabilirlik": 10,
         }
         ten_scale_breakdown = {
             "guncellik": 1, "etkilesim_potansiyeli": 1, "benzersizlik": 1,
@@ -421,8 +423,8 @@ class ScorerEngineGateTests(unittest.TestCase):
         second = _article(2, title="Second repair article", gate_passed=True, gate_request_id="gate-2")
         unmatched = json.dumps([{"sira": 99, "baslik": "unrelated", "puan": 80}])
         wrong_repair = json.dumps([_scorer_row(1, second["title"], 80, {
-            "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-            "gundem_gucu": 15, "paylasilabilirlik": 10,
+            "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+            "gundem_gucu": 20, "paylasilabilirlik": 10,
         })])
         with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
              mock.patch.object(scorer_engine, "ask_ai", side_effect=[unmatched, wrong_repair]) as ask, \
@@ -451,8 +453,8 @@ class ScorerEngineGateTests(unittest.TestCase):
             first["title"],
             80,
             {
-                "guncellik": 20, "etkilesim_potansiyeli": 20, "benzersizlik": 15,
-                "gundem_gucu": 15, "paylasilabilirlik": 10,
+                "guncellik": 15, "etkilesim_potansiyeli": 15, "benzersizlik": 20,
+                "gundem_gucu": 20, "paylasilabilirlik": 10,
             },
             request_id="gate-2",
         )])
@@ -476,7 +478,7 @@ class ScorerEngineGateTests(unittest.TestCase):
         response = json.dumps([
             _scorer_row(1, first["title"]),
             _scorer_row(2, second["title"], 72, {
-                "guncellik": 18, "etkilesim_potansiyeli": 20,
+                "guncellik": 12, "etkilesim_potansiyeli": 14,
             }),
         ])
         with mock.patch.object(scorer_engine, "load_config", side_effect=_config), \
@@ -492,10 +494,7 @@ class ScorerEngineGateTests(unittest.TestCase):
         scored = []
         for index, score in enumerate((90, 80, 70, 60), start=1):
             item = _article(index, gate_passed=True, gate_request_id=f"g{index}", score_valid=True, score=score)
-            item["score_breakdown"] = {
-                "guncellik": 20, "etkilesim_potansiyeli": 25, "benzersizlik": 20,
-                "gundem_gucu": 15, "paylasilabilirlik": 10,
-            }
+            item["score_breakdown"] = scorer_engine.validate_scorer_result({"puan": score})[1]
             item["base_ai_score"] = score
             scored.append(item)
         invalid = _article(9, gate_passed=False, score_valid=False, score=100)
@@ -692,7 +691,7 @@ class ScorerStageStatusTests(unittest.TestCase):
         with ExitStack() as stack:
             stack.enter_context(mock.patch.object(agent_scorer, "get_stage", return_value=self.fetch_stage))
             set_stage = stack.enter_context(mock.patch.object(agent_scorer, "set_stage"))
-            stack.enter_context(mock.patch.object(agent_scorer, "_get_active_threshold", return_value=30))
+            stack.enter_context(mock.patch.object(agent_scorer, "_get_active_threshold", return_value=35))
             stack.enter_context(mock.patch.object(agent_scorer, "filter_and_score", return_value=(None, {
                 "skipped": True,
                 "skip_reason": "No article above threshold (automotive eligibility rejected all candidates)",

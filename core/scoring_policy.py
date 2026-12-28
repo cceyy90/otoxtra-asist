@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 DEFAULT_PUBLISH_SCORE = 40
-DEFAULT_SLOW_DAY_SCORE = 30
+DEFAULT_SLOW_DAY_SCORE = 35
 
 
 def _valid_threshold(value: Any, default: int) -> int:
@@ -20,7 +20,7 @@ def _valid_threshold(value: Any, default: int) -> int:
 
 
 def normalize_thresholds(data: Any = None) -> dict[str, int]:
-    """Return one canonical pair of thresholds, defaulting safely to 40/30."""
+    """Return one canonical pair of thresholds, defaulting safely to 40/35."""
     if not isinstance(data, dict):
         data = {}
     raw = data.get("thresholds", data)

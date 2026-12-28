@@ -10,7 +10,9 @@ from typing import Optional
 from core.logger import log
 from core.state_manager import get_stage, set_stage
 from agents.scorer_helpers import _allow_skip_as_success, _safe_int
-from agents.scorer_engine import filter_and_score, _get_active_threshold
+from agents.scorer_engine import (
+    _TREND_BONUS_INPUT_FIELD, _get_active_threshold, _score_bonus_fields, filter_and_score,
+)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # OUTPUT BUILDERS
@@ -24,8 +26,7 @@ def _build_skip_output(meta: dict) -> dict:
         "score": 0,
         "title": "",
         "trend_count": 0,
-        "trend_bonus": 0,
-        "freshness_bonus": 0,
+        **_score_bonus_fields({}),
         "score_reason": "skipped",
         "skipped": True,
         "skip_reason": meta.get("skip_reason", "No article above threshold"),
@@ -36,16 +37,19 @@ def _build_skip_output(meta: dict) -> dict:
         "scored_count": _safe_int(meta.get("scored_count", 0), 0),
         "cooldown_candidates": meta.get("cooldown_candidates", []),
         "gate_summary": meta.get("gate_summary", {}),
+        "f2_rejected_count": _safe_int(meta.get("f2_rejected_count", 0), 0),
+        "f2_skip_reason": meta.get("f2_skip_reason"),
     }
 
 def _build_success_output(best_article: dict, meta: dict) -> dict:
+    selected_article = dict(best_article)
+    selected_article.pop(_TREND_BONUS_INPUT_FIELD, None)
     return {
-        "selected_article": best_article,
+        "selected_article": selected_article,
         "score": best_article.get("score", 0),
         "title": best_article.get("title", ""),
         "trend_count": best_article.get("trend_count", 1),
-        "trend_bonus": best_article.get("trend_bonus", 0),
-        "freshness_bonus": best_article.get("freshness_bonus", 0),
+        **_score_bonus_fields(best_article),
         "score_breakdown": best_article.get("score_breakdown", {}),
         "score_reason": best_article.get("score_reason", "unknown"),
         "score_explanation": best_article.get("score_explanation", ""),
@@ -55,6 +59,8 @@ def _build_success_output(best_article: dict, meta: dict) -> dict:
         "scored_count": _safe_int(meta.get("scored_count", 0), 0),
         "cooldown_candidates": meta.get("cooldown_candidates", []),
         "gate_summary": meta.get("gate_summary", {}),
+        "f2_rejected_count": _safe_int(meta.get("f2_rejected_count", 0), 0),
+        "f2_skip_reason": meta.get("f2_skip_reason"),
     }
 
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -11,10 +11,10 @@ from agents.scorer_helpers import (
 
 
 VALID_BREAKDOWN = {
-    "guncellik": 18,
-    "etkilesim_potansiyeli": 20,
-    "benzersizlik": 14,
-    "gundem_gucu": 12,
+    "guncellik": 12,
+    "etkilesim_potansiyeli": 14,
+    "benzersizlik": 18,
+    "gundem_gucu": 20,
     "paylasilabilirlik": 8,
 }
 
@@ -41,11 +41,11 @@ class StrictScoreTests(unittest.TestCase):
 
     def test_missing_null_and_empty_breakdown_use_historical_distribution(self):
         expected = {
-            "guncellik": 14,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 14,
-            "gundem_gucu": 14,
-            "paylasilabilirlik": 12,
+            "guncellik": 11,
+            "etkilesim_potansiyeli": 14,
+            "benzersizlik": 18,
+            "gundem_gucu": 18,
+            "paylasilabilirlik": 11,
         }
         for result in (
             {"puan": 72},
@@ -77,7 +77,7 @@ class StrictScoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "partial_breakdown"):
             validate_scorer_result({"puan": 64, "detay": partial})
 
-        for invalid in (True, "18", 18.0, None, math.nan, math.inf, -1, 21):
+        for invalid in (True, "12", 12.0, None, math.nan, math.inf, -1, 16, 21):
             with self.subTest(value=invalid):
                 breakdown = dict(VALID_BREAKDOWN)
                 breakdown["guncellik"] = invalid
@@ -85,13 +85,13 @@ class StrictScoreTests(unittest.TestCase):
                     validate_scorer_result({"puan": 72, "detay": breakdown})
 
         wrong_total = dict(VALID_BREAKDOWN)
-        wrong_total["guncellik"] = 17
+        wrong_total["guncellik"] = 11
         with self.assertRaisesRegex(ValueError, "breakdown_total_mismatch"):
             validate_scorer_result({"puan": 72, "detay": wrong_total})
 
     def test_duplicate_turkish_normalized_component_keys_are_rejected(self):
         breakdown = dict(VALID_BREAKDOWN)
-        breakdown["GÜNCELLİK"] = 18
+        breakdown["GÜNCELLİK"] = 12
         with self.assertRaisesRegex(ValueError, "duplicate_normalized_component"):
             validate_scorer_result({"puan": 72, "detay": breakdown})
 
@@ -99,24 +99,42 @@ class StrictScoreTests(unittest.TestCase):
         for raw in ("GÜNCELLİK", "Güncellik", "Guncellik", "GUNCELLİK"):
             self.assertEqual(_normalize_detail_key(raw), "guncellik")
 
-    def test_historical_distribution_preserves_python_rounding_and_legacy_total(self):
+    def test_historical_distribution_preserves_python_rounding_and_exact_total(self):
         self.assertEqual(sum(_extract_score_breakdown({"puan": 72}, 72).values()), 72)
         self.assertEqual(_extract_score_breakdown({"puan": 72}, 72), {
-            "guncellik": 14,
-            "etkilesim_potansiyeli": 18,
-            "benzersizlik": 14,
-            "gundem_gucu": 14,
-            "paylasilabilirlik": 12,
+            "guncellik": 11,
+            "etkilesim_potansiyeli": 14,
+            "benzersizlik": 18,
+            "gundem_gucu": 18,
+            "paylasilabilirlik": 11,
         })
-        legacy_97 = _extract_score_breakdown({"puan": 97}, 97)
-        self.assertEqual(legacy_97, {
-            "guncellik": 19,
-            "etkilesim_potansiyeli": 24,
-            "benzersizlik": 19,
-            "gundem_gucu": 19,
+        fallback_97 = _extract_score_breakdown({"puan": 97}, 97)
+        self.assertEqual(fallback_97, {
+            "guncellik": 15,
+            "etkilesim_potansiyeli": 19,
+            "benzersizlik": 24,
+            "gundem_gucu": 24,
             "paylasilabilirlik": 15,
         })
-        self.assertEqual(sum(legacy_97.values()), 96)
+        self.assertEqual(sum(fallback_97.values()), 97)
+
+    def test_all_fallback_bases_match_c_limits_and_exact_totals(self):
+        maxima = {"guncellik": 15, "etkilesim_potansiyeli": 20, "benzersizlik": 25,
+                  "gundem_gucu": 25, "paylasilabilirlik": 15}
+        for base in range(101):
+            with self.subTest(base=base):
+                score, breakdown = validate_scorer_result({"puan": base})
+                self.assertEqual(score, base)
+                self.assertEqual(sum(breakdown.values()), base)
+                self.assertEqual(set(breakdown), set(maxima))
+                self.assertTrue(all(type(value) is int and 0 <= value <= maxima[key]
+                                    for key, value in breakdown.items()))
+        self.assertEqual(validate_scorer_result({"puan": 100, "detay": maxima}), (100, maxima))
+        for key, maximum in maxima.items():
+            with self.subTest(key=key):
+                invalid = dict(maxima, **{key: maximum + 1})
+                with self.assertRaisesRegex(ValueError, "invalid_breakdown_component"):
+                    validate_scorer_result({"puan": 100, "detay": invalid})
 
 
 if __name__ == "__main__":

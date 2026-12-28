@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>PR-3 Atom date fixture</title>
+  <id>urn:fixture:pr3:atom</id>
+  <updated>2026-12-25T12:00:00Z</updated>
+  <entry>
+    <title>Mercedes announces a software release</title>
+    <id>urn:fixture:atom:published-priority</id>
+    <link href="https://fixture.example/atom/published-priority"/>
+    <summary>Mercedes announces a software release for its vehicles.</summary>
+    <published>2026-12-25T10:00:00+03:00</published>
+    <updated>2026-12-25T11:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Audi confirms an electric platform</title>
+    <id>urn:fixture:atom:invalid-published-valid-updated</id>
+    <link href="https://fixture.example/atom/invalid-published-valid-updated"/>
+    <summary>Audi confirms an electric platform after an invalid published date.</summary>
+    <published>2026-02-30T10:20:00Z</published>
+    <updated>2026-12-25T09:30:00Z</updated>
+  </entry>
+  <entry>
+    <title>Hyundai opens a research centre</title>
+    <id>urn:fixture:atom:updated-only</id>
+    <link href="https://fixture.example/atom/updated-only"/>
+    <summary>Hyundai opens a research centre with an updated-only timestamp.</summary>
+    <updated>2026-12-25T08:45:00-03:00</updated>
+  </entry>
+  <entry>
+    <title>Nissan reports a supplier change</title>
+    <id>urn:fixture:atom:invalid-both</id>
+    <link href="https://fixture.example/atom/invalid-both"/>
+    <summary>Nissan reports a supplier change with two invalid calendar dates.</summary>
+    <published>2026-02-29T10:20:00Z</published>
+    <updated>2026-13-01T10:20:00Z</updated>
+  </entry>
+  <entry>
+    <title>Skoda shares a maintenance guide</title>
+    <id>urn:fixture:atom:missing</id>
+    <link href="https://fixture.example/atom/missing"/>
+    <summary>Skoda shares a maintenance guide without dates.</summary>
+  </entry>
+  <entry>
+    <title>Mazda schedules a future briefing</title>
+    <id>urn:fixture:atom:future</id>
+    <link href="https://fixture.example/atom/future"/>
+    <summary>Mazda schedules a future briefing for the automotive press.</summary>
+    <published>2026-12-25T14:00:00Z</published>
+  </entry>
+  <entry>
+    <title>Opel confirms a fleet trial</title>
+    <id>urn:fixture:atom:naive</id>
+    <link href="https://fixture.example/atom/naive"/>
+    <summary>Opel confirms a fleet trial with a timezone-free timestamp.</summary>
+    <published>2026-12-25T10:00:00</published>
+  </entry>
+  <entry>
+    <title>Subaru publishes a Turkey time priority update</title>
+    <id>urn:fixture:atom:trt-priority</id>
+    <link href="https://fixture.example/atom/trt-priority"/>
+    <summary>Subaru provides a publication and later update with explicit timezones.</summary>
+    <published>Fri, 25 Dec 2026 10:30:00 TRT</published>
+    <updated>Fri, 25 Dec 2026 13:00:00 GMT</updated>
+  </entry>
+  <entry>
+    <title>Lexus publishes the equivalent numeric timezone update</title>
+    <id>urn:fixture:atom:numeric-offset</id>
+    <link href="https://fixture.example/atom/numeric-offset"/>
+    <summary>Lexus provides the same publication instant with a numeric offset.</summary>
+    <published>2026-12-25T10:30:00+03:00</published>
+    <updated>2026-12-25T13:00:00Z</updated>
+  </entry>
+  <entry>
+    <id>urn:fixture:atom:no-title</id>
+    <link href="https://fixture.example/atom/no-title"/>
+    <summary>This entry must not count because it has no title.</summary>
+    <updated>2026-12-25T10:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Tesla entry without a link</title>
+    <id></id>
+    <summary>This entry must not count because it has no link.</summary>
+    <updated>2026-12-25T10:00:00Z</updated>
+  </entry>
+</feed>

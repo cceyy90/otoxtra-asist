@@ -9,14 +9,14 @@ import random
 import re
 import feedparser
 import requests
+from collections.abc import Mapping
 from datetime import datetime, timezone, timedelta
-from calendar import timegm
 from urllib.parse import urlparse
 from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
-from core.news_cache import MAX_AGE_HOURS, canonicalize_url, read_articles, write_observed_variants
+from core.news_cache import MAX_AGE_HOURS, _is_iso_date_only, canonicalize_url, read_articles, write_observed_variants
 from core.shadow_metrics import latest_source_health
 from core.helpers import (
     _fingerprint_similarity, _NORMALIZED_STOP_WORDS, _TR_MAP, clean_html,
@@ -117,24 +117,188 @@ def _extract_image_from_entry(entry) -> str:
 
     return ""
 
-def _extract_published_date(entry, fallback_iso: str) -> str:
-    struct = entry.get("published_parsed") or entry.get("updated_parsed")
-    if struct:
-        try:
-            ts = timegm(struct)
-            dt = datetime.fromtimestamp(ts, tz=timezone.utc)
-            return dt.isoformat()
-        except Exception:
-            pass
-    date_str = entry.get("published", "") or entry.get("updated", "") or ""
-    if date_str:
-        try:
-            dt = dateutil_parser.parse(date_str)
-            if dt.tzinfo is None: dt = dt.replace(tzinfo=timezone.utc)
-            return dt.isoformat()
-        except (ValueError, OverflowError):
-            pass
-    return fallback_iso
+_FEED_TZ_HOURS = {
+    "UT": 0, "UTC": 0, "GMT": 0, "Z": 0,
+    "ADT": -3, "AST": -4, "AT": -4, "EDT": -4, "EST": -5, "ET": -5,
+    "CDT": -5, "CST": -6, "CT": -6, "MDT": -6, "MST": -7, "MT": -7,
+    "PDT": -7, "PST": -8, "PT": -8, "A": -1, "N": 1, "M": -12, "Y": 12,
+    "MET": 1, "MEST": 2, "CET": 1, "CEST": 2, "EET": 2, "EEST": 3,
+    "WET": 0, "WEST": 1, "BST": 1, "JST": 9, "KST": 9, "TRT": 3,
+}
+
+
+def _feed_timezone(name, offset):
+    if name is None:
+        return offset
+    if name.upper() in _FEED_TZ_HOURS:
+        return _FEED_TZ_HOURS[name.upper()] * 3600
+    raise ValueError("unknown feed timezone")
+
+
+_FEED_CLOCK = r"(?<!\d)\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?"
+_FEED_COMMENT_OFFSET = re.compile(r"(?:(?:Etc/)?(?:GMT|UTC)\s*)?[+-]\d{1,2}(?::?\d{1,2})?", re.I)
+_FEED_COMMENT_OFFSET_PREFIX = re.compile(r"^(?:(?:Etc/)?(?:GMT|UTC)\s*)?[+-]", re.I)
+
+
+def _feed_date_comments(value):
+    """Separate RFC comments from a possible timezone; never infer UTC from an unknown token."""
+    timezone = None
+    unknown = False
+    while True:
+        comment = re.search(r"\s*\(([^()]*)\)\s*$", value)
+        if comment:
+            name = comment.group(1).strip()
+        else:
+            nested = re.search(r"\s*(?P<opens>\(+)(?P<name>[^()]+)(?P<closes>\)+)\s*$", value)
+            if not nested or len(nested.group("opens")) != len(nested.group("closes")):
+                break
+            comment = nested
+            name = nested.group("name").strip()
+        value = value[:comment.start()].rstrip()
+        upper = name.upper()
+        if upper in _FEED_TZ_HOURS:
+            if timezone is None:
+                timezone = upper
+        elif re.fullmatch(r"Etc/(?:GMT|UTC)", name, re.I):
+            if timezone is None:
+                timezone = upper.split("/")[-1]
+        elif _FEED_COMMENT_OFFSET.fullmatch(name) or _FEED_COMMENT_OFFSET_PREFIX.match(name):
+            # Malformed offsets stay candidates so the strict suffix validator rejects them.
+            if timezone is None:
+                timezone = name
+        elif (re.fullmatch(r"[A-Za-z]{1,5}", name)
+              or re.fullmatch(r"[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)+", name)):
+            unknown = True
+    return value, timezone, unknown
+
+
+def _parse_feed_date_raw(value):
+    """Validate a complete calendar date and time without filling from today."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    value = value.strip()
+    value, comment_timezone, unknown_timezone = _feed_date_comments(value)
+    # Numeric or named timezone outside comments takes precedence. A known
+    # abbreviation/offset inside trailing comments can supply a sole timezone.
+    if re.search(_FEED_CLOCK + r"$", value):
+        if comment_timezone:
+            value += " " + comment_timezone
+        elif unknown_timezone:
+            return None
+    if _is_iso_date_only(value):
+        return None
+    # feedparser's historical RFC two-digit year pivot is 90, not dateutil's.
+    month = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+    year_match = (re.search(rf"\b\d{{1,2}}[-\s]+{month}[-\s]+(\d{{2}})(?=\s|$)", value, re.I)
+                  or re.search(rf"\b{month}\s+\d{{1,2}},?\s+(\d{{2}})(?=\s|$)", value, re.I))
+    if year_match:
+        year = int(year_match.group(1))
+        expanded = str(year + (1900 if year >= 90 else 2000))
+        value = value[:year_match.start(1)] + expanded + value[year_match.end(1):]
+    # feedparser treats GMT/UTC+offset as an explicit offset (not dateutil's
+    # POSIX sign). Normalize compact/short variants before parsing and reject
+    # malformed offsets rather than letting dateutil or feedparser roll them over.
+    value = re.sub(r"\bEtc/(GMT|UTC)\b", r"\1", value, flags=re.I)
+    suffix = re.search(_FEED_CLOCK + r"\s*(?P<offset>(?:(?:GMT|UTC)\s*)?[+-]\S*)$", value, re.I)
+    if suffix:
+        offset = re.fullmatch(
+            r"(?:(?:GMT|UTC)\s*)?(?P<sign>[+-])(?P<hours>\d{1,2})"
+            r"(?::(?P<colon_minutes>\d{1,2})|(?P<compact_minutes>\d{2})|(?P<short_minutes>\d))?",
+            suffix.group("offset"), re.I,
+        )
+        if offset is None:
+            return None
+        hours = int(offset.group("hours"))
+        minutes = int(offset.group("colon_minutes") or offset.group("compact_minutes")
+                      or offset.group("short_minutes") or 0)
+        if hours > 23 or minutes > 59:
+            return None
+        value = value[:suffix.start("offset")] + f"{offset.group('sign')}{hours:02d}{minutes:02d}"
+    try:
+        # Two distinct defaults expose missing year/month/day; explicit dates are
+        # identical in both parses. Never let dateutil borrow the collection date.
+        first = dateutil_parser.parse(value, default=datetime(2000, 1, 1), tzinfos=_feed_timezone)
+        second = dateutil_parser.parse(value, default=datetime(2004, 2, 2), tzinfos=_feed_timezone)
+        if (first.year, first.month, first.day) != (second.year, second.month, second.day):
+            return None
+        if first.tzinfo is None:
+            first = first.replace(tzinfo=timezone.utc)
+        first.astimezone(timezone.utc)  # guard offsets at datetime's boundaries
+        return first
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _parse_feed_date_struct(value):
+    """feedparser tuples are UTC; datetime rejects calendar/clock rollover."""
+    if not isinstance(value, (tuple, list)) or len(value) < 6:
+        return None
+    if any(type(part) is not int for part in value[:6]):
+        return None
+    try:
+        return datetime(*value[:6], tzinfo=timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _feed_publication_dates(entry) -> tuple[str, str]:
+    """Return (effective date, verified published date) without conflating updated."""
+    if not isinstance(entry, Mapping):
+        return "", ""
+
+    def field_value(field):
+        # FeedParserDict can alias updated to published. Only explicit keys are
+        # evidence for that field; checking keys also works for plain mappings.
+        if field not in entry.keys():
+            return None
+        return entry.get(field)
+
+    def selected_date(value, field):
+        effective = value.isoformat()
+        if field == "published":
+            # The existing cache alias is reserved for explicit publication
+            # evidence. UTC makes repeated corrections stable across offsets.
+            return effective, value.astimezone(timezone.utc).isoformat()
+        return effective, ""
+
+    for field in ("published", "updated"):
+        raw_value = field_value(field)
+        raw_present = raw_value is not None and not (isinstance(raw_value, str) and not raw_value.strip())
+        raw_date = None
+        if raw_present:
+            raw_date = _parse_feed_date_raw(raw_value)
+            # feedparser can normalize invalid ISO dates (e.g. Feb 30 -> Mar 2).
+            # A supplied invalid raw date must not turn that tuple into evidence.
+            if raw_date is None:
+                if isinstance(raw_value, str):
+                    base, comment_timezone, unknown_timezone = _feed_date_comments(raw_value.strip())
+                    if (unknown_timezone and not comment_timezone and re.search(_FEED_CLOCK + r"$", base)
+                            and _parse_feed_date_raw(base) is not None):
+                        # An unknown sole comment is not UTC evidence by itself. A
+                        # separately supplied valid parsed tuple may still be kept.
+                        parsed = _parse_feed_date_struct(field_value(field + "_parsed"))
+                        if parsed is not None:
+                            return selected_date(parsed, field)
+                continue
+        parsed = _parse_feed_date_struct(field_value(field + "_parsed"))
+        if raw_date is not None:
+            # Feedparser can lose timezone information (e.g. TRT). A mismatch
+            # does not invalidate a valid raw date or let updated take priority.
+            # Keep the existing UTC representation only when they agree to the
+            # second; otherwise retain the raw date's timezone and precision.
+            raw_utc = raw_date.astimezone(timezone.utc).replace(microsecond=0)
+            if parsed == raw_utc:
+                return selected_date(parsed, field)
+            return selected_date(raw_date, field)
+        if parsed is not None:
+            return selected_date(parsed, field)
+    return "", ""
+
+
+def _extract_published_date(entry, fallback_iso: str = "") -> str:
+    """Use only feed-provided dates; a fetch timestamp is not a publication date."""
+    # Keep the legacy call signature, but never label collection time as publication.
+    return _feed_publication_dates(entry)[0]
 
 # ── FEED AYARLARI & BEKLEMELER ────────────────────────────────────────────────
 
@@ -532,6 +696,7 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                     status_match = re.search(r"/([^/]+)/status/(\d+)(?:/|$)", urlparse(canonical_link).path)
                     status_id = status_match.group(2) if status_match else ""
                     x_account = status_match.group(1) if status_match else ""
+                    published, verified_published = _feed_publication_dates(entry)
                     article = {
                         "title": title,
                         "link": canonical_link,
@@ -540,7 +705,7 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                         "x_account_info": ({"handle": x_account} if x_account else {}),
                         "nitter_url": nitter_page_url or "",
                         "source_instance": served_instance,
-                        "published": _extract_published_date(entry, now_iso),
+                        "published": published,
                         "summary": summary,
                         "image_url": primary_image or "",
                         "rss_image_url": normalized_rss_image or rss_image_url or "",
@@ -554,6 +719,10 @@ def fetch_all_feeds() -> tuple[list[dict], dict]:
                         "trend_bonus": 0,
                         "topic_fingerprint": generate_topic_fingerprint(title),
                     }
+                    if verified_published and not is_nitter_feed:
+                        # Existing cache alias: explicit RSS/Atom publication only.
+                        # Updated fallback stays in published and cannot overwrite.
+                        article["published_at"] = verified_published
                     all_articles.append(article)
                     entry_count += 1
                     if served_instance and not feed_instance:
