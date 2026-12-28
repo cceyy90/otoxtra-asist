@@ -16,7 +16,7 @@ from dateutil import parser as dateutil_parser
 from bs4 import BeautifulSoup
 
 from core.config_loader import load_config
-from core.news_cache import MAX_AGE_HOURS, canonicalize_url, read_articles, write_observed_variants
+from core.news_cache import MAX_AGE_HOURS, _is_iso_date_only, canonicalize_url, read_articles, write_observed_variants
 from core.shadow_metrics import latest_source_health
 from core.helpers import (
     _fingerprint_similarity, _NORMALIZED_STOP_WORDS, _TR_MAP, clean_html,
@@ -135,13 +135,58 @@ def _feed_timezone(name, offset):
     raise ValueError("unknown feed timezone")
 
 
+_FEED_CLOCK = r"(?<!\d)\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?"
+_FEED_COMMENT_OFFSET = re.compile(r"(?:(?:Etc/)?(?:GMT|UTC)\s*)?[+-]\d{1,2}(?::?\d{1,2})?", re.I)
+_FEED_COMMENT_OFFSET_PREFIX = re.compile(r"^(?:(?:Etc/)?(?:GMT|UTC)\s*)?[+-]", re.I)
+
+
+def _feed_date_comments(value):
+    """Separate RFC comments from a possible timezone; never infer UTC from an unknown token."""
+    timezone = None
+    unknown = False
+    while True:
+        comment = re.search(r"\s*\(([^()]*)\)\s*$", value)
+        if comment:
+            name = comment.group(1).strip()
+        else:
+            nested = re.search(r"\s*(?P<opens>\(+)(?P<name>[^()]+)(?P<closes>\)+)\s*$", value)
+            if not nested or len(nested.group("opens")) != len(nested.group("closes")):
+                break
+            comment = nested
+            name = nested.group("name").strip()
+        value = value[:comment.start()].rstrip()
+        upper = name.upper()
+        if upper in _FEED_TZ_HOURS:
+            if timezone is None:
+                timezone = upper
+        elif re.fullmatch(r"Etc/(?:GMT|UTC)", name, re.I):
+            if timezone is None:
+                timezone = upper.split("/")[-1]
+        elif _FEED_COMMENT_OFFSET.fullmatch(name) or _FEED_COMMENT_OFFSET_PREFIX.match(name):
+            # Malformed offsets stay candidates so the strict suffix validator rejects them.
+            if timezone is None:
+                timezone = name
+        elif (re.fullmatch(r"[A-Za-z]{1,5}", name)
+              or re.fullmatch(r"[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)+", name)):
+            unknown = True
+    return value, timezone, unknown
+
+
 def _parse_feed_date_raw(value):
-    """Validate a complete calendar date without filling missing parts from today."""
+    """Validate a complete calendar date and time without filling from today."""
     if not isinstance(value, str) or not value.strip():
         return None
     value = value.strip()
-    # RFC dates may include a trailing timezone comment; it is not date data.
-    value = re.sub(r"\s*\([^()]*\)\s*$", "", value).strip()
+    value, comment_timezone, unknown_timezone = _feed_date_comments(value)
+    # Numeric or named timezone outside comments takes precedence. A known
+    # abbreviation/offset inside trailing comments can supply a sole timezone.
+    if re.search(_FEED_CLOCK + r"$", value):
+        if comment_timezone:
+            value += " " + comment_timezone
+        elif unknown_timezone:
+            return None
+    if _is_iso_date_only(value):
+        return None
     # feedparser's historical RFC two-digit year pivot is 90, not dateutil's.
     month = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
     year_match = (re.search(rf"\b\d{{1,2}}[-\s]+{month}[-\s]+(\d{{2}})(?=\s|$)", value, re.I)
@@ -150,11 +195,25 @@ def _parse_feed_date_raw(value):
         year = int(year_match.group(1))
         expanded = str(year + (1900 if year >= 90 else 2000))
         value = value[:year_match.start(1)] + expanded + value[year_match.end(1):]
-    # feedparser and RSS also accept GMT/UTC followed by a numeric offset.
-    value = re.sub(r"\b(?:GMT|UTC)\s*([+-]\d{2}:?\d{2})\b", r"\1", value, flags=re.I)
-    offset = re.search(r"\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?\s*([+-])(\d{2})(?::?(\d{2}))?(?=\s|$)", value)
-    if offset and (int(offset.group(2)) > 23 or int(offset.group(3) or 0) > 59):
-        return None
+    # feedparser treats GMT/UTC+offset as an explicit offset (not dateutil's
+    # POSIX sign). Normalize compact/short variants before parsing and reject
+    # malformed offsets rather than letting dateutil or feedparser roll them over.
+    value = re.sub(r"\bEtc/(GMT|UTC)\b", r"\1", value, flags=re.I)
+    suffix = re.search(_FEED_CLOCK + r"\s*(?P<offset>(?:(?:GMT|UTC)\s*)?[+-]\S*)$", value, re.I)
+    if suffix:
+        offset = re.fullmatch(
+            r"(?:(?:GMT|UTC)\s*)?(?P<sign>[+-])(?P<hours>\d{1,2})"
+            r"(?::(?P<colon_minutes>\d{1,2})|(?P<compact_minutes>\d{2})|(?P<short_minutes>\d))?",
+            suffix.group("offset"), re.I,
+        )
+        if offset is None:
+            return None
+        hours = int(offset.group("hours"))
+        minutes = int(offset.group("colon_minutes") or offset.group("compact_minutes")
+                      or offset.group("short_minutes") or 0)
+        if hours > 23 or minutes > 59:
+            return None
+        value = value[:suffix.start("offset")] + f"{offset.group('sign')}{hours:02d}{minutes:02d}"
     try:
         # Two distinct defaults expose missing year/month/day; explicit dates are
         # identical in both parses. Never let dateutil borrow the collection date.
@@ -211,6 +270,15 @@ def _feed_publication_dates(entry) -> tuple[str, str]:
             # feedparser can normalize invalid ISO dates (e.g. Feb 30 -> Mar 2).
             # A supplied invalid raw date must not turn that tuple into evidence.
             if raw_date is None:
+                if isinstance(raw_value, str):
+                    base, comment_timezone, unknown_timezone = _feed_date_comments(raw_value.strip())
+                    if (unknown_timezone and not comment_timezone and re.search(_FEED_CLOCK + r"$", base)
+                            and _parse_feed_date_raw(base) is not None):
+                        # An unknown sole comment is not UTC evidence by itself. A
+                        # separately supplied valid parsed tuple may still be kept.
+                        parsed = _parse_feed_date_struct(field_value(field + "_parsed"))
+                        if parsed is not None:
+                            return selected_date(parsed, field)
                 continue
         parsed = _parse_feed_date_struct(field_value(field + "_parsed"))
         if raw_date is not None:

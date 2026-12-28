@@ -636,6 +636,29 @@ def _is_threshold_eligible(article: dict, threshold: int) -> bool:
     )
 
 
+def _f2_rejected(article: dict, threshold: int) -> bool:
+    """A valid final reached the threshold but F2 could not confirm eligibility."""
+    score = article.get("score")
+    return (type(score) is int and 0 <= score <= 100 and score >= threshold
+            and not _is_threshold_eligible(article, threshold))
+
+
+def _score_bonus_fields(article: dict) -> dict:
+    return {
+        "base_ai_score": article.get("base_ai_score"),
+        "freshness_bonus": article.get("freshness_bonus", 0),
+        "freshness_bonus_applied": article.get("freshness_bonus_applied"),
+        "trend_bonus": article.get("trend_bonus", 0),
+        "trend_bonus_raw": article.get("trend_bonus_raw"),
+        "trend_bonus_applied": article.get("trend_bonus_applied"),
+    }
+
+
+def _f2_fields(article: dict, threshold: int) -> dict:
+    return {"f2_eligible": _is_threshold_eligible(article, threshold),
+            "f2_rejected": _f2_rejected(article, threshold)}
+
+
 def apply_thresholds(scored_articles: list) -> list:
     if not scored_articles:
         return []
@@ -666,22 +689,25 @@ def _log_score_breakdown(scored_articles: list, threshold: int) -> None:
             "INFO",
         )
 
-def _build_cooldown_candidates(scored: list, selected_article: Optional[dict] = None, limit: int = 50) -> list[dict]:
+def _build_cooldown_candidates(scored: list, selected_article: Optional[dict] = None, limit: int = 50,
+                                *, threshold: Optional[int] = None) -> list[dict]:
     selected_id = id(selected_article) if selected_article is not None else None
     candidates: list[dict] = []
     for article in _valid_scored_articles(scored):
         if selected_id is not None and id(article) == selected_id:
             continue
-        candidates.append(
-            {
-                "title": article.get("title", ""),
-                "link": article.get("link", ""),
-                "score": _safe_int(article.get("score", 0), 0),
-                "score_reason": article.get("score_reason", ""),
-                "source_name": article.get("source_name", ""),
-                "topic_fingerprint": article.get("topic_fingerprint", ""),
-            }
-        )
+        candidate = {
+            "title": article.get("title", ""),
+            "link": article.get("link", ""),
+            "score": _safe_int(article.get("score", 0), 0),
+            "score_reason": article.get("score_reason", ""),
+            "source_name": article.get("source_name", ""),
+            "topic_fingerprint": article.get("topic_fingerprint", ""),
+            **_score_bonus_fields(article),
+        }
+        if threshold is not None:
+            candidate.update(_f2_fields(article, threshold))
+        candidates.append(candidate)
         if len(candidates) >= limit:
             break
     return candidates
@@ -753,11 +779,26 @@ def filter_and_score(articles: list) -> Tuple[Optional[dict], dict]:
             "title": a.get("title", ""),
             "score": _safe_int(a.get("score", 0), 0),
             "score_breakdown": a.get("score_breakdown", {}),
+            **_score_bonus_fields(a),
+            **_f2_fields(a, threshold),
         }
         for a in top_articles
     ]
 
     above_threshold = [a for a in scored if _is_threshold_eligible(a, threshold)]
+    f2_rejected = [a for a in scored if _f2_rejected(a, threshold)]
+    for article in f2_rejected:
+        base = article.get("base_ai_score")
+        trend_applied = article.get("trend_bonus_applied")
+        log(
+            "[SCORER] " + json.dumps({
+                "event": "f2_rejected", "request_id": article.get("gate_request_id", ""),
+                "score": article.get("score"), "base_ai_score": base if type(base) is int else None,
+                "trend_bonus_applied": trend_applied if type(trend_applied) is int else None,
+                "threshold": threshold,
+            }, ensure_ascii=False, separators=(",", ":")),
+            "INFO",
+        )
     if not above_threshold:
         top = scored[0] if scored else {}
         return None, {
@@ -768,8 +809,10 @@ def filter_and_score(articles: list) -> Tuple[Optional[dict], dict]:
             "top_title": top.get("title", ""),
             "top_articles": top_summary,
             "scored_count": len(scored),
-            "cooldown_candidates": _build_cooldown_candidates(scored),
+            "cooldown_candidates": _build_cooldown_candidates(scored, threshold=threshold),
             "gate_summary": gate_summary,
+            "f2_rejected_count": len(f2_rejected),
+            "f2_skip_reason": "f2_rejected" if f2_rejected else None,
         }
 
     selected = above_threshold[0]
@@ -778,6 +821,8 @@ def filter_and_score(articles: list) -> Tuple[Optional[dict], dict]:
         "threshold": threshold,
         "top_articles": top_summary,
         "scored_count": len(scored),
-        "cooldown_candidates": _build_cooldown_candidates(scored, selected),
+        "cooldown_candidates": _build_cooldown_candidates(scored, selected, threshold=threshold),
         "gate_summary": gate_summary,
+        "f2_rejected_count": len(f2_rejected),
+        "f2_skip_reason": None,
     }

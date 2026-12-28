@@ -293,6 +293,16 @@ def _parse_iso(ts: str) -> Optional[datetime]:
         return None
 
 
+_ISO_DATE_ONLY = re.compile(
+    r"(?:\d{4}-\d{2}-\d{2}|\d{8}|\d{4}-?W\d{2}(?:-?\d)?|\d{4}-?\d{3}|\d{4}-?\d{2}|\d{4})"
+    r"T?(?:Z|[+-]\d{1,2}(?::?\d{2})?)?", re.I,
+)
+
+
+def _is_iso_date_only(value: Any) -> bool:
+    return isinstance(value, str) and bool(_ISO_DATE_ONLY.fullmatch(value.strip()))
+
+
 def prune_expired(cache: dict[str, Any], max_age_hours: int = MAX_AGE_HOURS) -> int:
     """36 saatlik budama. Referans zaman: once yayin tarihi, yoksa alim zamani."""
     items = cache.get("items", {})
@@ -598,10 +608,12 @@ def _merge_keep_filled(existing: str, incoming: str) -> str:
 
 def _merge_published_at(existing: str, incoming: str, published_at_verified: bool = False) -> str:
     """Only explicit publication evidence may replace an existing valid date."""
+    if _is_iso_date_only(incoming):
+        return existing
     incoming_dt = _parse_iso(incoming)
-    if published_at_verified and incoming_dt is not None:
-        return incoming
-    if _parse_iso(existing) is not None:
+    if published_at_verified:
+        return incoming if incoming_dt is not None else existing
+    if _parse_iso(existing) is not None and not _is_iso_date_only(existing):
         return existing
     if incoming_dt is not None:
         return incoming
@@ -611,6 +623,8 @@ def _merge_published_at(existing: str, incoming: str, published_at_verified: boo
 def _verified_published_at(article: dict[str, Any]) -> str:
     """The existing published_at input alias carries explicit RSS/Atom evidence."""
     value = _as_text(article.get("published_at"))
+    if _is_iso_date_only(value):
+        return ""
     parsed = _parse_iso(value)
     if parsed is None:
         return ""
@@ -650,6 +664,8 @@ def _normalize_incoming(article: dict[str, Any], key: str) -> dict[str, Any]:
 
     verified_published = _verified_published_at(article)
     fallback_published = _as_text(article.get("published"))
+    if _is_iso_date_only(fallback_published):
+        fallback_published = ""
     incoming: dict[str, Any] = {
         "canonical_key": key,
         "title": str(article.get("title") or "").strip(),
@@ -741,7 +757,7 @@ def _merged_list(existing_values: Any, incoming_values: Any, normalizer) -> list
 
 
 def merge_item(existing: dict[str, Any], incoming: dict[str, Any],
-               published_at_verified: Optional[bool] = None) -> dict[str, Any]:
+               published_at_verified: bool = False) -> dict[str, Any]:
     """Mevcut kayitla gelen kaydi guvenli sekilde birlestirir (zenginlestirme).
 
     Kurallar:
@@ -749,6 +765,7 @@ def merge_item(existing: dict[str, Any], incoming: dict[str, Any],
       - Icerik (text/summary) icin dolu ve daha zengin olan korunur.
       - fetched_at yeni alim zamani, published_at gercek yayin zamanidir.
       - Yalnizca acik yayin tarihi mevcut gecerli tarihi duzeltir; fallback ezmez.
+        Dogrulama, normalize kaydin alanindan degil, cagiranin bayragindan gelir.
       - Listeler birlestirilir ve tekrarsiz tutulur; mevcut gorsel adaylari ve
         kaynak varyantlari kaybolmaz.
       - Semada tanimli olmayan mevcut alanlar da korunur (veri kaybi yok).
@@ -774,9 +791,7 @@ def merge_item(existing: dict[str, Any], incoming: dict[str, Any],
         if field == "fetched_at":
             merged[field] = _merge_fetched_at(old_value, new_value)
         elif field == "published_at":
-            verified = (bool(_verified_published_at(incoming)) if published_at_verified is None
-                        else published_at_verified)
-            merged[field] = _merge_published_at(old_value, new_value, verified)
+            merged[field] = _merge_published_at(old_value, new_value, published_at_verified)
         elif field == "text" or field in _CONTENT_TEXT_FIELDS:
             merged[field] = _merge_text(old_value, new_value)
         else:

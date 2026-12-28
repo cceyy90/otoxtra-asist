@@ -309,6 +309,68 @@ class RssAtomDateIntegrationTests(unittest.TestCase):
         self.assertEqual(by_key["atom/updated-only"]["published"], "2026-12-25T11:45:00+00:00")
         self.ai.assert_not_called()
 
+    def test_direct_merge_requires_explicit_verification_to_replace_existing_date(self):
+        old = "2026-12-25T13:00:00+00:00"
+        corrected = "2026-12-25T07:30:00+00:00"
+        existing = {"published_at": old}
+        incoming = {"published_at": corrected}
+        self.assertEqual(news_cache.merge_item(existing, incoming)["published_at"], old)
+        self.assertEqual(news_cache.merge_item(existing, incoming, published_at_verified=False)["published_at"], old)
+        self.assertEqual(news_cache.merge_item(existing, incoming, published_at_verified=True)["published_at"], corrected)
+        self.assertEqual(news_cache.merge_item({}, incoming)["published_at"], corrected)
+        self.assertEqual(news_cache.merge_item(existing, {"published_at": "2026-12-25"},
+                                                published_at_verified=True)["published_at"], old)
+        self.assertEqual(news_cache.merge_item({}, {"published_at": "2026-12-25"},
+                                                published_at_verified=True)["published_at"], "")
+        self.assertEqual(news_cache.merge_item({}, {"published_at": "invalid"},
+                                                published_at_verified=True)["published_at"], "")
+        self.assertEqual(existing, {"published_at": old})
+        self.assertEqual(incoming, {"published_at": corrected})
+
+    def test_date_only_values_cannot_seed_cache_or_publication_evidence(self):
+        values = ("2026-12-25", "20261225", "2026-12-25Z", "2026-12-25+03:00",
+                  "2026-W52-5", "2026-359", "2026-12", "2026", "2026-12-25T")
+        valid = "2026-12-25T07:30:00+00:00"
+        for index, value in enumerate(values):
+            with self.subTest(value=value):
+                self.assertEqual(news_cache._verified_published_at({"published_at": value}), "")
+                for flag in (None, False, True):
+                    kwargs = {} if flag is None else {"published_at_verified": flag}
+                    self.assertEqual(news_cache.merge_item({}, {"published_at": value}, **kwargs)["published_at"], "")
+                    self.assertEqual(news_cache.merge_item({"published_at": valid}, {"published_at": value},
+                                                           **kwargs)["published_at"], valid)
+                for alias in ("published_at", "published"):
+                    url = f"https://fixture.example/date-only/{index}/{alias}"
+                    news_cache.upsert_articles([{"title": f"Date only {index} {alias}", "link": url, alias: value}])
+                    record = next(item for item in news_cache.read_articles() if item["url"] == url)
+                    self.assertEqual(record["published_at"], "")
+                    self.assertEqual(record["fetched_at"], NOW.isoformat())
+                    self.assertEqual(agent_fetcher._publisher_article_from_cache(record)["published"], "")
+        self.assertEqual(news_cache.merge_item({"published_at": "2026-12-25"},
+                                               {"published_at": valid})["published_at"], valid)
+        self.ai.assert_not_called()
+
+    def test_date_only_aliases_cannot_overwrite_valid_cache_and_later_time_can_fill(self):
+        valid = "2026-12-25T07:30:00+00:00"
+        for index, alias in enumerate(("published_at", "published")):
+            url = f"https://fixture.example/date-only-existing/{index}"
+            with self.subTest(alias=alias):
+                news_cache.upsert_articles([{"title": f"Existing {alias}", "link": url, "published_at": valid}])
+                news_cache.upsert_articles([{"title": f"Existing {alias}", "link": url, alias: "20261225"}])
+                record = next(item for item in news_cache.read_articles() if item["url"] == url)
+                self.assertEqual(record["published_at"], valid)
+                self.assertEqual(agent_fetcher._publisher_article_from_cache(record)["published"], valid)
+
+        url = "https://fixture.example/date-only-then-valid"
+        news_cache.upsert_articles([{"title": "Later timestamp", "link": url, "published": "2026-12-25"}])
+        self.assertEqual(next(item for item in news_cache.read_articles() if item["url"] == url)["published_at"], "")
+        news_cache.upsert_articles([{"title": "Later timestamp", "link": url,
+                                     "published_at": "2026-12-25T10:30:00+03:00"}])
+        record = next(item for item in news_cache.read_articles() if item["url"] == url)
+        self.assertEqual(record["published_at"], valid)
+        self.assertEqual(agent_fetcher._publisher_article_from_cache(record)["published"], valid)
+        self.ai.assert_not_called()
+
     def test_cache_existing_alias_is_authoritative_only_when_explicit_and_valid(self):
         url = "https://fixture.example/direct"
         other = "https://fixture.example/other"
@@ -329,6 +391,10 @@ class RssAtomDateIntegrationTests(unittest.TestCase):
         news_cache.upsert_articles([{"title": "Direct", "link": url,
                                      "published": "2026-12-25T14:00:00+00:00",
                                      "published_at": "2026-02-30T10:20:00Z"}])
+        self.assertEqual(news_cache.read_articles()[0]["published_at"], corrected)
+        news_cache.upsert_articles([{"title": "Direct", "link": url,
+                                     "published": "2026-12-25T14:00:00+00:00",
+                                     "published_at": "2026-12-25"}])
         self.assertEqual(news_cache.read_articles()[0]["published_at"], corrected)
         news_cache.upsert_articles([{"title": "Direct", "link": url,
                                      "published_at": "2026-12-25T07:30:00Z"}])

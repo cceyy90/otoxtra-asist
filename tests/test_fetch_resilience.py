@@ -241,6 +241,108 @@ class TestPublicationDateEvidence(unittest.TestCase):
         self.assertEqual(agent_fetcher._feed_publication_dates(entry),
                          ("2026-12-25T13:00:00+00:00", ""))
 
+    def test_iso_date_only_cannot_become_midnight_or_publication_evidence(self):
+        midnight = (2026, 12, 25, 0, 0, 0)
+        updated = "2026-12-25T13:00:00Z"
+        for raw in ("2026-12-25", "20261225", "2026-12-25Z", "2026-12-25+03:00",
+                    "2026-W52-5", "2026-359"):
+            with self.subTest(raw=raw):
+                self.assertEqual(agent_fetcher._feed_publication_dates({
+                    "published": raw, "published_parsed": midnight,
+                }), ("", ""))
+                self.assertEqual(agent_fetcher._feed_publication_dates({
+                    "published": raw, "published_parsed": midnight,
+                    "updated": updated, "updated_parsed": (2026, 12, 25, 13, 0, 0),
+                }), ("2026-12-25T13:00:00+00:00", ""))
+        xml = ('<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+               '<pubDate>2026-12-25</pubDate></item></channel></rss>')
+        entry = feedparser.parse(xml).entries[0]
+        self.assertEqual(entry["published_parsed"][:6], midnight)
+        self.assertEqual(agent_fetcher._feed_publication_dates(entry), ("", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({"published": "2026-12-25T10:30:00"}),
+                         ("2026-12-25T10:30:00+00:00", "2026-12-25T10:30:00+00:00"))
+
+    def test_timezone_suffix_variants_and_invalid_offsets_are_not_feedparser_defaults(self):
+        cases = (
+            ("GMT+3", 3, 0), ("UTC-5", -5, 0), ("GMT+030", 3, 0),
+            ("UTC-053", -5, -3), ("GMT+3:30", 3, 30), ("GMT+03:3", 3, 3),
+            ("Etc/GMT+0300", 3, 0), ("Etc/GMT", 0, 0), ("(EST)", -5, 0),
+            ("(EST) (comment)", -5, 0), ("+0300 (EET)", 3, 0),
+            ("+0300 (EET) (comment)", 3, 0), ("+0330", 3, 30),
+        )
+        for suffix, hours, minutes in cases:
+            raw = f"Fri, 25 Dec 2026 10:30:00 {suffix}"
+            expected = timedelta(hours=hours, minutes=minutes)
+            with self.subTest(suffix=suffix):
+                raw_only = agent_fetcher._feed_publication_dates({"published": raw})
+                self.assertEqual(datetime.fromisoformat(raw_only[0]).utcoffset(), expected)
+                xml = ('<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+                       f'<pubDate>{raw}</pubDate></item></channel></rss>')
+                entry = feedparser.parse(xml).entries[0]
+                selected = agent_fetcher._feed_publication_dates(entry)
+                expected_utc = datetime(2026, 12, 25, 10, 30, tzinfo=timezone(expected)).astimezone(timezone.utc)
+                self.assertEqual(datetime.fromisoformat(selected[0]).astimezone(timezone.utc), expected_utc)
+                self.assertEqual(datetime.fromisoformat(selected[1]), expected_utc)
+        for suffix in ("+0360", "+03:60", "GMT+03:60", "UTC-24:00", "+03000"):
+            raw = f"Fri, 25 Dec 2026 10:30:00 {suffix}"
+            with self.subTest(suffix=suffix):
+                self.assertEqual(agent_fetcher._feed_publication_dates({
+                    "published": raw, "published_parsed": (2026, 12, 25, 7, 30, 0),
+                }), ("", ""))
+
+    def test_parenthesized_offsets_are_parsed_and_unknown_comments_are_not_utc_evidence(self):
+        cases = (
+            ("(GMT+3)", 3, 0), ("(UTC-5)", -5, 0), ("(GMT+3:30)", 3, 30),
+            ("(UTC-053)", -5, -3), ("(+0300)", 3, 0), ("(Etc/GMT+0300)", 3, 0),
+            ("(GMT+3) (comment)", 3, 0), ("((GMT+3))", 3, 0), ("(XYZ) (EST)", -5, 0),
+            ("+0300 (XYZ)", 3, 0),
+        )
+        for suffix, hours, minutes in cases:
+            raw = f"Fri, 25 Dec 2026 10:30:00 {suffix}"
+            expected = timedelta(hours=hours, minutes=minutes)
+            with self.subTest(suffix=suffix):
+                raw_only = agent_fetcher._feed_publication_dates({"published": raw})
+                self.assertEqual(datetime.fromisoformat(raw_only[0]).utcoffset(), expected)
+                xml = ('<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+                       f'<pubDate>{raw}</pubDate></item></channel></rss>')
+                entry = feedparser.parse(xml).entries[0]
+                selected = agent_fetcher._feed_publication_dates(entry)
+                expected_utc = datetime(2026, 12, 25, 10, 30, tzinfo=timezone(expected)).astimezone(timezone.utc)
+                self.assertEqual(datetime.fromisoformat(selected[0]).astimezone(timezone.utc), expected_utc)
+                self.assertEqual(datetime.fromisoformat(selected[1]), expected_utc)
+
+        for suffix in ("(XYZ)", "(xyz)", "(XYZ) (comment)", "((XYZ))", "(Q)", "(Europe/Istanbul)"):
+            raw = f"Fri, 25 Dec 2026 10:30:00 {suffix}"
+            with self.subTest(unknown=suffix):
+                self.assertIsNone(agent_fetcher._parse_feed_date_raw(raw))
+                self.assertEqual(agent_fetcher._feed_publication_dates({"published": raw}), ("", ""))
+                self.assertEqual(agent_fetcher._feed_publication_dates({
+                    "published": raw, "published_parsed": (2026, 12, 25, 7, 30, 0),
+                }), ("2026-12-25T07:30:00+00:00", "2026-12-25T07:30:00+00:00"))
+
+        xml = ('<rss version="2.0"><channel><title>T</title><item><title>A</title>'
+               '<pubDate>Fri, 25 Dec 2026 10:30:00 (XYZ)</pubDate></item></channel></rss>')
+        entry = feedparser.parse(xml).entries[0]
+        parsed = agent_fetcher._parse_feed_date_struct(entry["published_parsed"])
+        self.assertIsNotNone(parsed)
+        self.assertEqual(agent_fetcher._feed_publication_dates(entry), (parsed.isoformat(), parsed.isoformat()))
+
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": "2026-02-30T10:30:00 (XYZ)", "published_parsed": (2026, 3, 2, 10, 30, 0),
+        }), ("", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": "Fri, 25 Dec 2026 10:30:00 XYZ", "published_parsed": (2026, 12, 25, 10, 30, 0),
+        }), ("", ""))
+        for suffix in ("(GMT+99)", "(+0360)", "(UTC-24:00)"):
+            with self.subTest(invalid=suffix):
+                self.assertEqual(agent_fetcher._feed_publication_dates({
+                    "published": f"Fri, 25 Dec 2026 10:30:00 {suffix}",
+                    "published_parsed": (2026, 12, 25, 10, 30, 0),
+                }), ("", ""))
+        self.assertEqual(agent_fetcher._feed_publication_dates({
+            "published": "Fri, 25 Dec 2026 10:30:00 (comment)",
+        }), ("2026-12-25T10:30:00+00:00", "2026-12-25T10:30:00+00:00"))
+
 
 class TestSmartCutoffAnchor(unittest.TestCase):
     def _run_filter(self, articles, posted_data):

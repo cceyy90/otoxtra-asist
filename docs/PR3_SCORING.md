@@ -19,12 +19,20 @@ mevcut temizleme davranışı değiştirilmemiştir; B/C temizleme yalnızca aş
 - Trend formülü değişmedi: fetcher/scorer maksimumu, kaynak önceliği, tazelik
   sonrası confidence, kısa özet cezası, ham tavan 18 ve scorer sayım eşlemesi
   korunur. `trend_bonus` nominal, `trend_bonus_applied` gerçek `gundem_gucu`
-  artışıdır (0–25). Nominal trend F2'ye sokulmaz. Aynı adayda bonusların tekrar
-  çağrılması puanı değiştirmez; yeni skor turu önceki efektif trendi fetcher girdisi
-  sanmaz ve gerçek gelen değeri korur.
+  artışıdır (0–25). `trend_bonus_raw` güven/özet öncesi ham değerdir; nominal ve
+  gerçek alanlar seçilen haber, top3 ve cooldown çıktılarında aynı adlarla taşınır.
+  Nominal trend F2'ye sokulmaz. Aynı adayda bonusların tekrar çağrılması puanı
+  değiştirmez; yeni skor turu önceki efektif trendi fetcher girdisi sanmaz ve gerçek
+  gelen değeri korur. İç trend girdisi yalnızca pipeline'a verilen kopyadan çıkarılır;
+  motorun orijinal adayındaki durum ve diğer alanlar korunur.
 - F2: `score >= T` **ve** `base_ai_score + trend_bonus_applied >= T`. Eşitlik
   geçerlidir; eksik/geçersiz base veya gerçek trend fail-closed'dur. F2, skor,
   breakdown veya `score_valid` alanını değiştirmez ve AI/model hatası değildir.
+  Final eşik üstündeyken base+gerçek trend nedeniyle elenenler `f2_rejected_count`
+  ve `f2_rejected` loguyla görünür; top3/cooldown satırlarında `f2_eligible` ve
+  `f2_rejected` ayrıdır. Hiç aday kalmazsa mevcut `skip_reason` korunur ve ek
+  `f2_skip_reason` yalnızca bu durumda `f2_rejected` olur. Seçilen haber yoksa
+  mevcut nominal sıfırlar korunur; base ve gerçek/ham bonus alanları `null` olur.
 - Varsayılan eşik normal 40, sakin gün 35. Doğrulanmış 0–2 sakin, >=3 normal,
   bozuk/okunamayan sayaç normal. Scorer ve publisher bağımsız değerlendirir;
   aradaki yarış bilinçli olarak korunur.
@@ -58,11 +66,28 @@ kaynak-tarih bayrağı olmadığı için kesin kanıt değil, güçlü şüphedi
 Bu nedenle yalnızca RSS tarih çıkarımı düzeltildi: kaynakta geçerli yayın/güncelleme
 tarihi yoksa boş döner; `now_iso` artık RSS yayın tarihi olarak kullanılmaz. Parsed
 UTC tuple ve ham RSS/Atom tarihleri gerçek takvim/saat sınırlarıyla doğrulanır;
-feedparser'ın geçersiz ISO tarihini sonraki güne/aya taşıması kabul edilmez. Geçerli
-`updated` tarihi, timezone ve mevcut zaman filtresinin tarih yoksa davranışı korunur.
-X HTML parser'ı zaten tarih gerektirir; X altyapısı değiştirilmedi. Eski cache
-kayıtlarındaki geçerli görünen fallback değerleri, kaynak bayrağı olmadan geriye
-dönük olarak silinmez/yeniden yazılmaz.
+feedparser'ın geçersiz ISO tarihini sonraki güne/aya taşıması kabul edilmez. Yalnızca
+ISO tarih (`2026-12-25`, `20261225` gibi) da geçerli yayın zamanı değildir: saat
+olmadığından gece yarısı uydurulmaz; feedparser'ın ürettiği tuple bile kullanılmaz.
+Aynı kural cache'in `published_at` ve legacy `published` girişlerinde de uygulanır;
+yalnız tarih yeni kayıt oluşturmaz ve mevcut saatli tarihi ezmez. Geçerli `updated`
+tarihi etkili tarih olarak kullanılabilir, ancak açık yayın kanıtı değildir.
+Parantez içindeki bilinen offsetler (`GMT+3`, `UTC-5`) doğru işlenir. Bilinmeyen
+tek timezone yorumu (`XYZ`) ham tarihten UTC üretmez; geçerli bir parsed tuple ayrı
+kanıt olarak varsa korunur, yoksa tarih reddedilir. Açık sayısal/isimli timezone,
+yorumdan önce gelir; sıradan açıklama yorumları mevcut davranışla yok sayılır.
+
+Tarihsiz RSS haberleri akıştan düşmez: publisher'ın mevcut zaman filtresi onları
+geçirir (tarihli adaylar olsa da); F1 nominal ve gerçek katkısı `0` olur. Cache'de
+`published_at` boş kalır, `fetched_at` ayrı alım zamanı olarak yazılır. Aynı URL için
+sonraki geçerli açık yayın tarihi mevcut tarihi düzeltebilir; tarihsiz/geçersiz veya
+`updated`-only kayıt mevcut tarihi silmez/ezmez. `merge_item` varsayılan olarak
+kanıt varsaymaz; yalnızca çağıranın açık doğrulama bayrağı mevcut tarihi değiştirebilir.
+Cache yaşı için tarih yoksa mevcut `fetched_at` referansı korunur; yeni tutma veya
+ilk görülme alanı eklenmez. X HTML
+parser'ı zaten tarih gerektirir; X altyapısı değiştirilmedi. Eski cache kayıtlarındaki
+geçerli görünen fallback değerleri, kaynak bayrağı olmadan geriye dönük olarak
+silinmez/yeniden yazılmaz.
 
 ## Çevrimdışı A/B/C
 

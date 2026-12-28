@@ -227,6 +227,22 @@ class F2Tests(unittest.TestCase):
                          [first["title"], fourth["title"], third["title"]])
         self.assertTrue(all(a["score_valid"] for a in (first, second, third, fourth)))
         self.assertEqual(meta["scored_count"], 4)
+        self.assertEqual(meta["f2_rejected_count"], 1)
+        self.assertIsNone(meta["f2_skip_reason"])
+        self.assertEqual(agent_scorer._build_success_output(selected, meta)["f2_rejected_count"], 1)
+        self.assertTrue(meta["top_articles"][0]["f2_rejected"])
+        self.assertFalse(meta["top_articles"][0]["f2_eligible"])
+        self.assertFalse(meta["top_articles"][1]["f2_rejected"])
+        self.assertTrue(meta["top_articles"][1]["f2_eligible"])
+        self.assertTrue(meta["cooldown_candidates"][0]["f2_rejected"])
+        for row, article in zip(meta["top_articles"], (first, second, fourth)):
+            for field in ("base_ai_score", "freshness_bonus", "freshness_bonus_applied",
+                          "trend_bonus", "trend_bonus_raw", "trend_bonus_applied"):
+                self.assertEqual(row[field], article[field])
+        for row, article in zip(meta["cooldown_candidates"], (first, fourth, third)):
+            for field in ("base_ai_score", "freshness_bonus", "freshness_bonus_applied",
+                          "trend_bonus", "trend_bonus_raw", "trend_bonus_applied"):
+                self.assertEqual(row[field], article[field])
 
     def test_all_f2_blocked_is_soft_skip_with_top3_and_all_cooldown(self):
         first = _article(1, 38, published=(NOW - timedelta(minutes=30)).isoformat())
@@ -239,10 +255,46 @@ class F2Tests(unittest.TestCase):
         self.assertEqual(meta["top_score"], 43)
         self.assertEqual([row["score"] for row in meta["top_articles"]], [43, 40])
         self.assertEqual(len(meta["cooldown_candidates"]), 2)
+        self.assertEqual(meta["f2_rejected_count"], 2)
+        self.assertEqual(meta["f2_skip_reason"], "f2_rejected")
         with mock.patch.object(agent_scorer, "_get_active_threshold", return_value=40):
             output = agent_scorer._build_skip_output(meta)
         self.assertEqual(output["top_score"], 43)
         self.assertEqual(output["top_articles"], meta["top_articles"])
+        self.assertEqual(output["f2_rejected_count"], 2)
+        self.assertEqual(output["f2_skip_reason"], "f2_rejected")
+        self.assertIsNone(output["base_ai_score"])
+        self.assertIsNone(output["freshness_bonus_applied"])
+        self.assertIsNone(output["trend_bonus_applied"])
+        self.assertIsNone(output["trend_bonus_raw"])
+        self.assertEqual(output["freshness_bonus"], 0)
+        self.assertEqual(output["trend_bonus"], 0)
+
+    def test_f2_logs_only_final_threshold_candidates_without_changing_scores(self):
+        blocked = _article(1, 38, published=(NOW - timedelta(minutes=30)).isoformat())
+        low = _article(2, 30)
+        with mock.patch.object(scorer_engine, "log") as log:
+            selected, meta = _run_filter([blocked, low])
+        self.assertIsNone(selected)
+        self.assertEqual(meta["f2_rejected_count"], 1)
+        self.assertFalse(meta["top_articles"][1]["f2_rejected"])
+        self.assertFalse(meta["top_articles"][1]["f2_eligible"])
+        events = [json.loads(call.args[0].removeprefix("[SCORER] ")) for call in log.call_args_list
+                  if call.args[0].startswith("[SCORER] {\"event\":\"f2_rejected\"")]
+        self.assertEqual(events, [{"event": "f2_rejected", "request_id": "gate-1", "score": 43,
+                                   "base_ai_score": 38, "trend_bonus_applied": 1, "threshold": 40}])
+        self.assertTrue(blocked["score_valid"])
+        self.assertEqual(blocked["score"], 43)
+        self.assertEqual(blocked["score_reason"], "ai_scored")
+        invalid = _article(3, 38, published=(NOW - timedelta(minutes=30)).isoformat())
+        invalid["base_ai_score"] = object()
+        with mock.patch.object(scorer_engine, "log") as log:
+            selected, meta = _run_filter([invalid])
+        self.assertIsNone(selected)
+        self.assertEqual(meta["f2_rejected_count"], 1)
+        event = next(json.loads(call.args[0].removeprefix("[SCORER] ")) for call in log.call_args_list
+                     if call.args[0].startswith("[SCORER] {\"event\":\"f2_rejected\""))
+        self.assertIsNone(event["base_ai_score"])
 
     def test_slow_threshold_equality_and_negative_final(self):
         for base, expected in ((34, False), (35, True)):
@@ -256,6 +308,8 @@ class F2Tests(unittest.TestCase):
         self.assertIsNone(selected)
         self.assertEqual(article["score"], 36)
         self.assertTrue(meta["skipped"])
+        self.assertEqual(meta["f2_rejected_count"], 0)
+        self.assertIsNone(meta["f2_skip_reason"])
 
     def test_nominal_trend_cannot_substitute_for_real_agenda_increase(self):
         article = _article(1, 39, published=(NOW - timedelta(minutes=30)).isoformat(), count=3,
@@ -310,6 +364,29 @@ class PorscheInvariantTests(unittest.TestCase):
         self.assertEqual(output["score"], 72)
         self.assertEqual(output["freshness_bonus_applied"], 3)
         self.assertEqual(output["trend_bonus_applied"], 1)
+
+    def test_pipeline_copy_strips_only_internal_trend_state_and_exposes_bonus_fields(self):
+        article = _article(1, 68, published=(NOW - timedelta(hours=2)).isoformat(),
+                           incoming=8, breakdown={"guncellik": 12, "etkilesim_potansiyeli": 14,
+                                                  "benzersizlik": 17, "gundem_gucu": 17, "paylasilabilirlik": 8})
+        article["_other_private"] = "preserved"
+        with mock.patch.object(scorer_engine, "get_turkey_now", return_value=NOW):
+            scorer_engine.apply_freshness_bonus([article])
+        scorer_engine.apply_trend_bonus([article])
+        state = article[scorer_engine._TREND_BONUS_INPUT_FIELD]
+        self.assertEqual(state, {"incoming": 8, "effective": 9})
+        output = agent_scorer._build_success_output(article, {"threshold": 40})
+        self.assertIsNot(output["selected_article"], article)
+        self.assertNotIn(scorer_engine._TREND_BONUS_INPUT_FIELD, output["selected_article"])
+        self.assertIn(scorer_engine._TREND_BONUS_INPUT_FIELD, article)
+        self.assertIs(article[scorer_engine._TREND_BONUS_INPUT_FIELD], state)
+        self.assertEqual(output["selected_article"]["_other_private"], "preserved")
+        for field in ("base_ai_score", "freshness_bonus", "freshness_bonus_applied", "trend_bonus",
+                      "trend_bonus_raw", "trend_bonus_applied", "score_breakdown"):
+            self.assertEqual(output[field], article[field])
+            self.assertEqual(output["selected_article"][field], article[field])
+        self.assertEqual(output["trend_bonus_raw"], 9)
+        self.assertNotIn(scorer_engine._TREND_BONUS_INPUT_FIELD, json.dumps(output))
 
     def test_historical_a_final_breakdown_is_not_silently_converted_to_c(self):
         # Exported Porsche final breakdown; this is not an AI raw response.
